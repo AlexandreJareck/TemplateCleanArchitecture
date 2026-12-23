@@ -2,7 +2,14 @@ import angular from 'angular-eslint';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'src/app/infrastructure/api/generated/**'] },
+  {
+    ignores: [
+      'coverage/**',
+      'dist/**',
+      'node_modules/**',
+      'src/app/infrastructure/api/generated/**',
+    ],
+  },
   {
     files: ['**/*.ts'],
     extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],

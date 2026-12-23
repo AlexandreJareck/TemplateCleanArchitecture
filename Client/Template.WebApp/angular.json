@@ -70,7 +70,23 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": [
+              "src/app/**/*.spec.ts",
+              "src/app/presentation/testing/**",
+              "src/app/presentation/shared-ui/**",
+              "src/app/infrastructure/api/generated/**"
+            ],
+            "coverageReporters": ["text", "json-summary"],
+            "coverageThresholds": {
+              "statements": 77,
+              "branches": 68,
+              "functions": 67,
+              "lines": 79
+            }
+          }
         }
       }
     }
