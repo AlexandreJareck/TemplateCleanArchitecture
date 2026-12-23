@@ -102,13 +102,71 @@
     "audit": "Auditoria"
   },
   "dashboard": {
-    "title": "Painel",
-    "welcome": "Olá, {{name}}. Acesse os módulos disponíveis para suas permissões.",
+    "title": "Painel de compras",
+    "now": "Faça primeiro",
+    "next": "Depois disso",
+    "more": "E mais {{count}} pendências nas telas de cada área.",
+    "moreOne": "E mais 1 pendência nas telas de cada área.",
+    "clearTitle": "Tudo em dia",
+    "clearBody": "Nenhuma pendência para você agora. As próximas aparecem aqui.",
+    "loading": "Carregando suas pendências",
+    "partial": "Parte do painel não carregou.",
+    "retry": "Tentar de novo",
     "shortcuts": "Atalhos",
+    "invitations": "{{count}} fornecedores convidados",
+    "invitationsOne": "1 fornecedor convidado",
+    "due": {
+      "overdue": "Atrasado desde {{date}}",
+      "today": "Vence hoje",
+      "later": "Até {{date}}",
+      "none": "Sem prazo"
+    },
+    "work": {
+      "approve": {
+        "title": "Aprovar a escolha do fornecedor",
+        "action": "Decidir"
+      },
+      "choose-supplier": {
+        "title": "Escolher o fornecedor",
+        "action": "Comparar"
+      },
+      "issue-order": {
+        "title": "Emitir o pedido de compra",
+        "action": "Revisar"
+      },
+      "receive": {
+        "title": "Registrar o recebimento",
+        "action": "Receber"
+      },
+      "start-sourcing": {
+        "title": "Iniciar a cotação",
+        "action": "Iniciar"
+      },
+      "publish-rfq": {
+        "title": "Publicar a cotação",
+        "action": "Continuar"
+      },
+      "follow-quotes": {
+        "title": "Acompanhar as propostas",
+        "action": "Abrir"
+      },
+      "finish-draft": {
+        "title": "Concluir o rascunho",
+        "action": "Continuar"
+      }
+    },
+    "progress": {
+      "title": "{{count}} requisições em andamento",
+      "titleOne": "1 requisição em andamento"
+    },
+    "budget": {
+      "title": "Orçamento usado",
+      "hint": "Centros de custo com menor saldo em {{period}}",
+      "free": "{{amount}} livres",
+      "nearLimit": "Quase no limite"
+    },
+    "recent": "Requisições recentes",
     "cards": {
-      "newRequisition": "Abra um pedido de compra com reserva de orçamento.",
-      "myRequisitions": "Acompanhe rascunhos, submissões e aprovações.",
-      "budgetAllocations": "Veja total, reservado, comprometido e disponível.",
       "suppliers": "Fornecedores, contatos, endereços e categorias.",
       "items": "Itens de catálogo, unidades e categorias.",
       "departments": "Estrutura organizacional e responsáveis.",
