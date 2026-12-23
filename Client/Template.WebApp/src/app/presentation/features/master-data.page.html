@@ -75,20 +75,7 @@
     </table>
   </div>
 }
-<nav class="pager" aria-label="Paginação">
-  <button hlmBtn variant="outline" type="button" [disabled]="page().page <= 1" (click)="move(-1)">
-    ←</button
-  ><span>{{ page().page }} / {{ page().totalPages || 1 }}</span
-  ><button
-    hlmBtn
-    variant="outline"
-    type="button"
-    [disabled]="page().page >= page().totalPages"
-    (click)="move(1)"
-  >
-    →
-  </button>
-</nav>
+<app-pager [page]="page()" (moved)="move($event)" />
 @if (canManage) {
   <app-form-drawer
     [open]="drawerOpen()"
