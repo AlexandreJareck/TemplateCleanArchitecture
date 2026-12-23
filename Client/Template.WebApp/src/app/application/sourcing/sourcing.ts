@@ -233,6 +233,7 @@ export interface RfqQuery {
   readonly status?: string;
   readonly requisitionId?: string;
   readonly q?: string;
+  readonly sort?: string;
 }
 
 /** Client use-case needs for sourcing; every change carries the version it was read with (If-Match). */

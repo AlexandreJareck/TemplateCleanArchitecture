@@ -48,6 +48,9 @@
   --status-success: #8ce8d0;
   --status-warning: #ffd24a;
   --status-danger: #ff8f87;
+  /* Data shapes on a card (3:1 against it); the bright fills are too light for thin lines in the light theme. */
+  --chart-magenta: #db3a8c;
+  --chart-blue: #2f6be0;
   --sidebar: var(--card);
   --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--primary);
@@ -99,6 +102,8 @@
   --info: #9cc4ff;
   --info-soft: #24365a;
   --danger-soft: #4d2430;
+  --chart-magenta: var(--brand-magenta);
+  --chart-blue: var(--brand-blue);
   --shadow-lg: 0 18px 40px rgb(0 0 0 / 0.5);
   --overlay: rgb(0 0 0 / 0.6);
 }

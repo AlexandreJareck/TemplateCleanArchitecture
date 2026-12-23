@@ -270,7 +270,7 @@ export interface BudgetPort {
     signal?: AbortSignal,
   ): Promise<Result<FiscalPeriod>>;
   listAllocations(
-    request: { page: number; pageSize: number; fiscalPeriodId?: string },
+    request: { page: number; pageSize: number; fiscalPeriodId?: string; sort?: string },
     signal?: AbortSignal,
   ): Promise<Result<Page<BudgetAllocation>>>;
   getAllocation(id: string, signal?: AbortSignal): Promise<Result<BudgetAllocation>>;
