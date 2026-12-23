@@ -331,6 +331,26 @@ test('delegation lists only eligible approvers as choices', async ({ page }) => 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test('the dashboard puts the overdue approval first and opens it, in both themes and on mobile', async ({
+  page,
+}) => {
+  await installFixture(page, APPROVER_PERMISSIONS);
+  await login(page);
+  const first = page.getByRole('region', { name: 'Aprovar a escolha do fornecedor' });
+  await expect(first).toContainText('Atrasado desde');
+  await expect(first).toContainText('REQ-2027-000001');
+  await expect(first).toContainText('16.200,00');
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await first.getByRole('link', { name: 'Decidir: REQ-2027-000001' }).click();
+  await expect(page.getByRole('heading', { name: 'Aprovação REQ-2027-000001' })).toBeVisible();
+});
+
 test('a user without approvals.decide sees no approval inbox', async ({ page }) => {
   await installFixture(page, ['organization.read']);
   await login(page);
