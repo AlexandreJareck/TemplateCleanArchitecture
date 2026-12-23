@@ -21,21 +21,6 @@
 @if (!drawerOpen()) {
   <app-problem-feedback [error]="error()" (reload)="load()" />
 }
-<nav class="pager" aria-label="Paginação">
-  <button hlmBtn variant="outline" type="button" [disabled]="page().page <= 1" (click)="move(-1)">
-    ←
-  </button>
-  <span>{{ page().page }} / {{ page().totalPages || 1 }}</span>
-  <button
-    hlmBtn
-    variant="outline"
-    type="button"
-    [disabled]="page().page >= page().totalPages"
-    (click)="move(1)"
-  >
-    →
-  </button>
-</nav>
 @if (loading()) {
   <p role="status">{{ 'common.loading' | transloco }}</p>
 } @else if (page().items.length === 0) {
@@ -79,6 +64,7 @@
     </table>
   </div>
 }
+<app-pager [page]="page()" (moved)="move($event)" />
 <app-form-drawer
   [open]="drawerOpen()"
   [wide]="true"

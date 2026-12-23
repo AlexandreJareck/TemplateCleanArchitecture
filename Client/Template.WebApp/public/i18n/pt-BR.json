@@ -200,7 +200,11 @@
     "optional": "opcional",
     "searchIn": "Buscar {{field}}",
     "choose": "Selecione…",
-    "any": "Todos"
+    "any": "Todos",
+    "all": "Todas",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "range": "{{from}} a {{to}} de {{total}}"
   },
   "fields": {
     "code": "Código",
@@ -416,7 +420,6 @@
     "new": "Nova requisição",
     "editDraft": "Editar rascunho",
     "searchNumber": "Número da requisição",
-    "allStatuses": "Todos os status",
     "emptyHelp": "Crie uma requisição para iniciar uma compra.",
     "number": "Número",
     "costCenter": "Centro de custo",
@@ -465,7 +468,10 @@
     "confirmWithdraw": "Retirar submissão",
     "withdrawHelp": "A requisição volta para rascunho com nova revisão e a reserva é liberada.",
     "linesTable": "Tabela de itens",
-    "lengthHint": "Tamanho do arquivo em bytes."
+    "lengthHint": "Tamanho do arquivo em bytes.",
+    "listSummary": "{{open}} em andamento, {{approval}} em aprovação",
+    "finished": "Finalizadas",
+    "noMatch": "Nenhuma requisição com esses filtros. Escolha outro status ou limpe a busca."
   },
   "budget": {
     "availability": "Disponibilidade orçamentária",
@@ -523,25 +529,20 @@
     "policy": "Política",
     "closedEarly": "Encerrada antes do prazo",
     "statusAtInvitation": "Situação no convite",
-    "removed": "removido",
     "remove": "Remover",
     "supplier": "Fornecedor",
     "invite": "Convidar",
     "publish": "Publicar",
     "waiverReason": "Justificativa da dispensa",
     "publishHelp": "O prazo deve ficar entre 24 horas e 30 dias a partir de agora; o servidor valida a regra.",
-    "deadlineActions": "Prazo e lembretes",
     "newDeadline": "Novo prazo",
     "extend": "Prorrogar prazo",
     "remind": "Enviar lembrete",
-    "quotes": "Propostas registradas",
     "validUntil": "Válida até",
-    "days": "dias",
     "received": "Recebida em",
     "taxesIncluded": "Impostos inclusos (informativo)",
     "revise": "Registrar revisão",
     "withdrawQuote": "Retirar proposta",
-    "noQuotes": "Nenhuma proposta registrada.",
     "enterQuote": "Registrar proposta",
     "reviseQuote": "Registrar revisão da proposta",
     "currency": "Moeda",
@@ -633,7 +634,45 @@
       "cancelled": "Cancelada"
     },
     "queueTable": "Tabela de requisições aguardando cotação",
-    "rfqsTable": "Tabela de solicitações de cotação"
+    "rfqsTable": "Tabela de solicitações de cotação",
+    "steps": {
+      "label": "Etapas da cotação",
+      "done": "Concluída",
+      "prepare": "Preparar",
+      "invite": "Convidar",
+      "quotes": "Receber propostas",
+      "compare": "Comparar",
+      "submit": "Enviar",
+      "items": "{{count}} itens",
+      "itemsOne": "1 item",
+      "invited": "{{count}} de {{required}} no mínimo",
+      "afterPublishing": "Após a publicação",
+      "received": "{{count}} de {{total}} recebidas",
+      "restricted": "Acesso restrito",
+      "valid": "{{count}} válidas",
+      "afterClosing": "Após o encerramento",
+      "toApproval": "Para aprovação"
+    },
+    "inviteHeading": "Convide os fornecedores",
+    "inviteHelp": "{{count}} convidados; o mínimo é {{required}}.",
+    "quotesHelp": "Lembre o fornecedor ou registre a proposta que chegou.",
+    "allReceived": "Todas as propostas chegaram",
+    "missingOne": "Falta uma proposta",
+    "missingMany": "Faltam {{count}} propostas",
+    "noInvitations": "Nenhum fornecedor convidado ainda.",
+    "viewQuote": "Ver proposta",
+    "supplierStates": {
+      "removed": "Convite removido",
+      "waiting": "Aguardando proposta",
+      "received": "Recebida em",
+      "withdrawn": "Proposta retirada",
+      "missing": "Sem proposta"
+    },
+    "closesIn": "Encerra em",
+    "today": "hoje",
+    "oneDay": "1 dia",
+    "manyDays": "{{count}} dias",
+    "deadlinePassed": "Prazo encerrado"
   },
   "reports": {
     "request": "Solicitar relatório",
@@ -698,7 +737,6 @@
   "approvals": {
     "inbox": "Caixa de aprovações",
     "pending": "Aprovações pendentes",
-    "escalatedOnly": "Somente escalonadas",
     "empty": "Nenhuma aprovação pendente para você.",
     "inboxTable": "Tabela de aprovações pendentes",
     "requisition": "Requisição",
@@ -806,7 +844,8 @@
       "step-already-decided": "Esta etapa já foi decidida.",
       "instance-ended": "Esta aprovação já foi encerrada.",
       "workflow-unavailable": "O serviço de fluxo de aprovação está indisponível. Tente novamente em instantes."
-    }
+    },
+    "escalatedFilter": "Escalonadas"
   },
   "purchasing": {
     "ordersTitle": "Pedidos de compra",
@@ -987,7 +1026,8 @@
     },
     "openOrder": "Abrir o pedido de compra",
     "linesTable": "Tabela de itens do pedido",
-    "receiptLinesTable": "Tabela de itens recebidos"
+    "receiptLinesTable": "Tabela de itens recebidos",
+    "searchLabel": "Número, requisição ou fornecedor"
   },
   "navGroups": {
     "requisitions": "Requisições",

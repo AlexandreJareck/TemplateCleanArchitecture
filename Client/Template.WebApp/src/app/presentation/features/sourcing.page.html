@@ -1,11 +1,10 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.sourcing' | transloco }}</p>
+<header class="page-head">
   <h1>{{ 'nav.sourcing' | transloco }}</h1>
 </header>
 <app-problem-feedback [error]="error()" (reload)="load()" />
 
 @if (session.can('sourcing.rfqs.manage') && session.can('requisitions.read-all')) {
-  <section class="panel" aria-labelledby="queue-title">
+  <section class="list-card" aria-labelledby="queue-title">
     <h2 id="queue-title">{{ 'sourcing.queue' | transloco }}</h2>
     @if (queue().items.length === 0) {
       <p class="empty">{{ 'sourcing.queueEmpty' | transloco }}</p>
@@ -22,7 +21,7 @@
               <th hlmTh>{{ 'requisition.number' | transloco }}</th>
               <th hlmTh>{{ 'requisition.costCenter' | transloco }}</th>
               <th hlmTh>{{ 'requisition.neededBy' | transloco }}</th>
-              <th hlmTh>{{ 'requisition.total' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'requisition.total' | transloco }}</th>
               <th hlmTh>{{ 'common.actions' | transloco }}</th>
             </tr>
           </thead>
@@ -30,7 +29,9 @@
             @for (item of queue().items; track item.id) {
               <tr hlmTr>
                 <td hlmTd [attr.data-label]="'requisition.number' | transloco">
-                  <a [routerLink]="['/requisitions', item.id]">{{ item.number }}</a>
+                  <a class="record-link" [routerLink]="['/requisitions', item.id]">{{
+                    item.number
+                  }}</a>
                 </td>
                 <td hlmTd [attr.data-label]="'requisition.costCenter' | transloco">
                   {{ item.costCenter.code }} — {{ item.costCenter.name }}
@@ -38,7 +39,7 @@
                 <td hlmTd [attr.data-label]="'requisition.neededBy' | transloco">
                   {{ item.neededBy | localDate }}
                 </td>
-                <td hlmTd [attr.data-label]="'requisition.total' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'requisition.total' | transloco">
                   {{ item.estimatedTotal | money }}
                 </td>
                 <td hlmTd class="actions">
@@ -64,23 +65,16 @@
   </section>
 }
 
-<section class="panel" aria-labelledby="rfqs-title">
+<section class="list-card" aria-labelledby="rfqs-title">
   <h2 id="rfqs-title">{{ 'sourcing.rfqs' | transloco }}</h2>
-  <div class="toolbar">
-    <label for="rfqStatus" class="sr-only">{{ 'fields.status' | transloco }}</label>
-    <hlm-native-select
-      class="w-full"
-      selectId="rfqStatus"
-      [value]="status()"
-      (valueChange)="filter($any($event))"
-    >
-      @for (option of statuses; track option) {
-        <option hlmNativeSelectOption [value]="option">
-          {{ (option ? 'statuses.' + option : 'requisition.allStatuses') | transloco }}
-        </option>
-      }
-    </hlm-native-select>
-  </div>
+  <app-filter-pills
+    class="pills-row"
+    [options]="filters"
+    [value]="status()"
+    [counts]="counts()"
+    [label]="'fields.status' | transloco"
+    (selected)="filter($event)"
+  />
   @if (rfqs().items.length === 0) {
     <p class="empty">{{ 'common.empty' | transloco }}</p>
   } @else {
@@ -94,21 +88,23 @@
         <thead hlmTHead>
           <tr hlmTr>
             <th hlmTh>{{ 'sourcing.number' | transloco }}</th>
-            <th hlmTh>{{ 'requisition.number' | transloco }}</th>
+            <th hlmTh>{{ 'approvals.requisition' | transloco }}</th>
             <th hlmTh>{{ 'sourcing.method' | transloco }}</th>
             <th hlmTh>{{ 'sourcing.deadline' | transloco }}</th>
             <th hlmTh>{{ 'sourcing.invitations' | transloco }}</th>
             <th hlmTh>{{ 'fields.status' | transloco }}</th>
-            <th hlmTh>{{ 'common.actions' | transloco }}</th>
           </tr>
         </thead>
         <tbody hlmTBody>
           @for (item of rfqs().items; track item.id) {
             <tr hlmTr>
               <td hlmTd [attr.data-label]="'sourcing.number' | transloco">
-                {{ item.number }} · R{{ item.roundNumber }}
+                <a class="record-link" [routerLink]="['/sourcing', item.id]">{{ item.number }}</a>
+                @if (item.roundNumber > 1) {
+                  · {{ 'sourcing.round' | transloco }} {{ item.roundNumber }}
+                }
               </td>
-              <td hlmTd [attr.data-label]="'requisition.number' | transloco">
+              <td hlmTd [attr.data-label]="'approvals.requisition' | transloco">
                 {{ item.requisitionNumber }}
               </td>
               <td hlmTd [attr.data-label]="'sourcing.method' | transloco">
@@ -123,11 +119,6 @@
               <td hlmTd [attr.data-label]="'fields.status' | transloco">
                 <app-status-badge [status]="item.status" />
               </td>
-              <td hlmTd>
-                <a hlmBtn size="sm" variant="outline" [routerLink]="['/sourcing', item.id]">{{
-                  'common.details' | transloco
-                }}</a>
-              </td>
             </tr>
           }
         </tbody>
@@ -135,3 +126,4 @@
     </div>
   }
 </section>
+<app-pager [page]="rfqs()" (moved)="move($event)" />

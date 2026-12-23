@@ -188,6 +188,11 @@ async function render<T>(component: Type<T>, current: Rfq, permissions: readonly
   return { fixture, port, requisitions, navigate, root: fixture.nativeElement as HTMLElement };
 }
 
+const supplierButton = (root: HTMLElement, supplier: string, label: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>(`[data-supplier=${supplier}] button`)].find(
+    (button) => text(button) === label,
+  )!;
+
 describe('SourcingPage (SRC-001)', () => {
   it('hides the buyer queue from readers', async () => {
     const { root, requisitions } = await render(SourcingPage, rfq([]), ['sourcing.quotes.read']);
@@ -216,11 +221,13 @@ describe('SourcingPage (SRC-001)', () => {
     );
   });
 
-  it('filters the rounds by status on the server', async () => {
+  it('filters the rounds by status on the server and shows the count of each one', async () => {
     const { fixture, root, port } = await render(SourcingPage, rfq([]));
-    type(root, '#rfqStatus', 'Closed');
+    expect(text(find(root, '[data-filter=Published] .count'))).toBe('1');
+    find(root, '[data-filter=Closed]').click();
     await settle(fixture);
     expect(port.list).toHaveBeenLastCalledWith({ page: 1, pageSize: 50, status: 'Closed' });
+    expect(find(root, '[data-filter=Closed]').getAttribute('aria-pressed')).toBe('true');
   });
 });
 
@@ -262,15 +269,16 @@ describe('RfqDetailPage (SRC-003..022)', () => {
   it('enters a quote for an invited supplier with an advisory preview', async () => {
     const current = rfq(['enter-quote']);
     const { fixture, root, port } = await render(RfqDetailPage, current);
-    const suppliers = [...find<HTMLSelectElement>(root, '#quoteSupplier').options];
-    expect(suppliers.map((option) => option.value)).toEqual(['', 'A', 'B']);
-    type(root, '#quoteSupplier', 'A');
+    expect(root.querySelector('#quote-form')).toBeNull();
+    supplierButton(root, 'A', 'sourcing.enterQuote').click();
+    await settle(fixture);
+    expect(text(root.querySelector('[role=dialog] h2'))).toContain('Fornecedor A');
     type(root, '#price-1', '850.25');
     type(root, '#quoteCurrency', 'usd');
     type(root, '#deliveryDays', '7');
     await settle(fixture);
     expect(text(root.querySelector('[data-testid=quote-preview]'))).toContain('1700.50');
-    submit(root, 'form[aria-labelledby=quote-form-title]');
+    submit(root, '#quote-form');
     await settle(fixture);
     expect(port.enterQuote).toHaveBeenCalledWith(
       current,
@@ -283,13 +291,75 @@ describe('RfqDetailPage (SRC-003..022)', () => {
     );
   });
 
+  it('shows who answered and offers a revision, never a second first quote (SRC-009)', async () => {
+    const revision = {
+      id: 'rev1',
+      revisionNumber: 1,
+      status: 'Withdrawn' as const,
+      currency: 'BRL',
+      lines: [],
+      subtotal: brl('900.00'),
+      freight: brl('0.00'),
+      discount: brl('0.00'),
+      taxesIncluded: brl('0.00'),
+      total: brl('900.00'),
+      validUntil: '2027-01-31',
+      deliveryDays: 5,
+      paymentTerms: '30 dias',
+      source: 'Email' as const,
+      receivedAt: '2026-12-02T12:00:00Z',
+      enteredAt: '2026-12-02T12:00:00Z',
+    };
+    const current = rfq(['enter-quote', 'revise-quote', 'remind'], {
+      quotes: [
+        {
+          id: 'q1',
+          supplierId: 'A',
+          supplierLegalName: 'Fornecedor A',
+          latestStatus: 'Withdrawn',
+          revisions: [revision],
+        },
+      ],
+    });
+    const { fixture, root, port } = await render(RfqDetailPage, current);
+    expect(find(root, '[data-supplier=A]').dataset['state']).toBe('withdrawn');
+    expect(find(root, '[data-supplier=B]').dataset['state']).toBe('waiting');
+    expect(find(root, '[data-supplier=Z]').dataset['state']).toBe('removed');
+    expect(supplierButton(root, 'A', 'sourcing.enterQuote')).toBeUndefined();
+    supplierButton(root, 'A', 'sourcing.viewQuote').click();
+    await settle(fixture);
+    expect(text(find(root, '.quote'))).toContain('900,00');
+    supplierButton(root, 'A', 'sourcing.revise').click();
+    await settle(fixture);
+    type(root, '#price-1', '800');
+    await settle(fixture);
+    submit(root, '#quote-form');
+    await settle(fixture);
+    expect(port.reviseQuote).toHaveBeenCalledWith(current, 'q1', expect.anything());
+    expect(port.enterQuote).not.toHaveBeenCalled();
+    expect(root.querySelector('[role=dialog]')).toBeNull();
+  });
+
+  it('marks the current step and counts the days to the deadline', async () => {
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const open = await render(RfqDetailPage, rfq([], { deadline: soon }));
+    expect(text(open.root.querySelector('[aria-current=step] strong'))).toBe(
+      'sourcing.steps.quotes',
+    );
+    expect(open.fixture.componentInstance.daysLeft()).toBe(3);
+    TestBed.resetTestingModule();
+    const past = await render(RfqDetailPage, rfq([], { deadline: '2020-01-01T12:00:00Z' }));
+    expect(text(past.root.querySelector('.deadline-card h2'))).toBe('sourcing.deadlinePassed');
+  });
+
   it('keeps the typed quote when the API rejects it', async () => {
     const { fixture, root, port } = await render(RfqDetailPage, rfq(['enter-quote']));
     port.enterQuote.mockResolvedValueOnce(problem('validation', 'validation.failed') as never);
-    type(root, '#quoteSupplier', 'A');
+    supplierButton(root, 'A', 'sourcing.enterQuote').click();
+    await settle(fixture);
     type(root, '#price-1', '850.25');
     await settle(fixture);
-    submit(root, 'form[aria-labelledby=quote-form-title]');
+    submit(root, '#quote-form');
     await settle(fixture);
     expect(find<HTMLInputElement>(root, '#price-1').value).toBe('850.25');
     expect(root.querySelector('[data-testid=problem-feedback]')).not.toBeNull();
@@ -297,7 +367,8 @@ describe('RfqDetailPage (SRC-003..022)', () => {
 
   it('hides commercial details the caller may not see (SRC-021)', async () => {
     const { root } = await render(RfqDetailPage, rfq([], { commercialDetailsVisible: false }));
-    expect(root.querySelector('#rfq-quotes')).toBeNull();
+    expect(text(root)).not.toContain('sourcing.supplierStates.waiting');
+    expect(text(root.querySelector('.steps'))).toContain('sourcing.steps.restricted');
     expect(root.querySelector('[data-testid=comparison-table]')).toBeNull();
   });
 
@@ -359,19 +430,19 @@ describe('RfqDetailPage (SRC-003..022)', () => {
   it('extends, reminds, closes and cancels with the reasons each action needs', async () => {
     const current = rfq(['extend-deadline', 'remind', 'close', 'close-early', 'cancel']);
     const { fixture, root, port } = await render(RfqDetailPage, current);
+    click(root, 'sourcing.extend');
+    await settle(fixture);
     type(root, '#newDeadline', '2027-01-20T12:00');
     type(root, '#extendReason', 'Fornecedores pediram prazo');
     await settle(fixture);
-    find(root, '#extendReason')
-      .closest('section')!
-      .querySelector<HTMLButtonElement>('button')!
-      .click();
+    submit(root, '#extend-form');
     await settle(fixture);
     expect(port.extendDeadline).toHaveBeenCalledWith(
       current,
       new Date('2027-01-20T12:00').toISOString(),
       'Fornecedores pediram prazo',
     );
+    expect(root.querySelector('[role=dialog]')).toBeNull();
     await fixture.componentInstance.remind();
     expect(port.remind).toHaveBeenCalledWith(current);
     click(root, 'sourcing.close');

@@ -1,25 +1,20 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.approvals' | transloco }}</p>
+<header class="page-head">
   <h1>{{ 'approvals.inbox' | transloco }}</h1>
+  <button hlmBtn variant="outline" type="button" (click)="load()">
+    {{ 'common.refresh' | transloco }}
+  </button>
 </header>
+<app-filter-pills
+  [options]="filters"
+  [value]="filter()"
+  [counts]="counts()"
+  [label]="'approvals.pending' | transloco"
+  (selected)="changeFilter($event)"
+/>
 <app-problem-feedback [error]="error()" (reload)="load()" />
 
-<section class="panel" aria-labelledby="inbox-title">
+<section class="list-card" aria-labelledby="inbox-title">
   <h2 id="inbox-title">{{ 'approvals.pending' | transloco }}</h2>
-  <div class="toolbar">
-    <label for="escalatedOnly">
-      <input
-        id="escalatedOnly"
-        type="checkbox"
-        [checked]="escalatedOnly()"
-        (change)="toggleEscalated($any($event.target).checked)"
-      />
-      {{ 'approvals.escalatedOnly' | transloco }}
-    </label>
-    <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">
-      {{ 'common.refresh' | transloco }}
-    </button>
-  </div>
   @if (items().items.length === 0) {
     <p class="empty">{{ 'approvals.empty' | transloco }}</p>
   } @else {
@@ -33,7 +28,7 @@
         <thead hlmTHead>
           <tr hlmTr>
             <th hlmTh>{{ 'approvals.requisition' | transloco }}</th>
-            <th hlmTh>{{ 'approvals.amount' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'approvals.amount' | transloco }}</th>
             <th hlmTh>{{ 'approvals.level' | transloco }}</th>
             <th hlmTh>{{ 'approvals.assignee' | transloco }}</th>
             <th hlmTh>{{ 'approvals.dueAt' | transloco }}</th>
@@ -44,9 +39,11 @@
           @for (item of items().items; track item.id) {
             <tr hlmTr [attr.data-approval]="item.id">
               <td hlmTd [attr.data-label]="'approvals.requisition' | transloco">
-                {{ item.requisitionNumber }}
+                <a class="record-link" [routerLink]="['/approvals', item.id]">{{
+                  item.requisitionNumber
+                }}</a>
               </td>
-              <td hlmTd [attr.data-label]="'approvals.amount' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'approvals.amount' | transloco">
                 {{ item.amount | money }}
               </td>
               <td hlmTd [attr.data-label]="'approvals.level' | transloco">
@@ -82,3 +79,4 @@
     </div>
   }
 </section>
+<app-pager [page]="items()" (moved)="move($event)" />

@@ -126,28 +126,60 @@ describe('RequisitionsPage (REQ-011)', () => {
     const { fixture, root, port } = await render(RequisitionsPage);
     port.list.mockImplementation((async (query: { page: number }) =>
       success({ ...page([summary]), page: query.page, totalPages: 3 })) as never);
-    expect(action(root, '←')!.disabled).toBe(true);
-    click(root, '→');
+    click(root, 'common.search');
+    await settle(fixture);
+    expect(action(root, 'common.previous')!.disabled).toBe(true);
+    click(root, 'common.next');
     await settle(fixture);
     expect(port.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), undefined);
 
-    type(root, 'input', ' 000001 ');
-    type(root, '#statusFilter', 'Submitted');
-    click(root, 'common.search');
+    find(root, '[data-filter=Submitted]').click();
     await settle(fixture);
     expect(port.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, q: '000001', status: 'Submitted' }),
+      expect.objectContaining({ page: 1, status: 'Submitted' }),
+      undefined,
+    );
+
+    type(root, 'input', ' 000001 ');
+    click(root, 'common.search');
+    await settle(fixture);
+    expect(port.list).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, pageSize: 20, q: '000001', status: 'Submitted' }),
       undefined,
     );
   });
 
+  it('sums the open requisitions from the server counts, and only when all are known', async () => {
+    const { fixture, root, port } = await render(RequisitionsPage);
+    const counts: Record<string, number> = { Draft: 4, PendingApproval: 3 };
+    port.list.mockImplementation((async (query: { pageSize: number; status: string }) =>
+      success({
+        ...page([summary]),
+        totalItems: query.pageSize === 1 ? (counts[query.status] ?? 0) : 7,
+      })) as never);
+    await fixture.componentInstance.load();
+    await settle(fixture);
+    expect(text(find(root, '[data-filter=Draft] .count'))).toBe('4');
+    expect(root.querySelector('.page-head p')).not.toBeNull();
+
+    port.list.mockImplementation((async (query: { pageSize: number; status: string }) =>
+      query.status === 'Draft' ? problem('unavailable', 'x') : success(page([summary]))) as never);
+    await fixture.componentInstance.load();
+    await settle(fixture);
+    expect(root.querySelector('[data-filter=Draft] .count')).toBeNull();
+    expect(root.querySelector('.page-head p')).toBeNull();
+  });
+
   it('shows an empty state and a failure', async () => {
     const { fixture, root, port } = await render(RequisitionsPage);
-    port.list.mockResolvedValueOnce(success({ ...page([]), totalPages: 0 }));
+    port.list.mockResolvedValue(success({ ...page([]), totalPages: 0 }));
     click(root, 'common.search');
     await settle(fixture);
     expect(text(root.querySelector('.empty'))).toContain('requisition.emptyHelp');
-    port.list.mockResolvedValueOnce(problem('unavailable', 'service.unavailable') as never);
+    find(root, '[data-filter=Draft]').click();
+    await settle(fixture);
+    expect(text(root.querySelector('.empty'))).toContain('requisition.noMatch');
+    port.list.mockResolvedValue(problem('unavailable', 'service.unavailable') as never);
     click(root, 'common.search');
     await settle(fixture);
     expect(text(root.querySelector('[data-testid=problem-feedback]'))).toContain(

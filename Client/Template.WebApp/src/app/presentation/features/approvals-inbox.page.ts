@@ -10,6 +10,13 @@ import type { Page } from '@application/master-data/master-data';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { MoneyPipe, ProblemFeedback } from '../shared/procurement-ui';
+import {
+  countByFilter,
+  FilterPills,
+  Pager,
+  type FilterCounts,
+  type FilterOption,
+} from '../shared/list-controls';
 import { APPROVAL_PORT } from '../state/ports';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { InstantPipe } from '../shared/display';
@@ -21,6 +28,12 @@ const EMPTY: Page<ApprovalSummary> = {
   totalItems: 0,
   totalPages: 0,
 };
+
+const ESCALATED = 'escalated';
+const FILTERS: readonly FilterOption[] = [
+  { value: '', labelKey: 'common.all' },
+  { value: ESCALATED, labelKey: 'approvals.escalatedFilter' },
+];
 
 /**
  * Approval inbox (Phase 31, `/approvals/inbox`): pending steps assigned to the caller or to one of the caller's role
@@ -38,16 +51,20 @@ const EMPTY: Page<ApprovalSummary> = {
     HlmButton,
     MoneyPipe,
     ProblemFeedback,
+    FilterPills,
+    Pager,
   ],
   templateUrl: './approvals-inbox.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './list-pages.css'],
 })
 export class ApprovalsInboxPage {
   private readonly approvals = inject(APPROVAL_PORT);
   private readonly transloco = inject(TranslocoService);
 
   readonly items = signal<Page<ApprovalSummary>>(EMPTY);
-  readonly escalatedOnly = signal(false);
+  readonly filters = FILTERS;
+  readonly filter = signal('');
+  readonly counts = signal<FilterCounts>({});
   readonly error = signal<ApplicationError | undefined>(undefined);
 
   constructor() {
@@ -55,20 +72,38 @@ export class ApprovalsInboxPage {
   }
 
   async load() {
-    const result = await this.approvals.inbox({
-      page: 1,
-      pageSize: 50,
+    await Promise.all([this.loadPage(), this.loadCounts()]);
+  }
+
+  private request(page: number, pageSize: number, filter: string) {
+    return this.approvals.inbox({
+      page,
+      pageSize,
       status: 'Pending',
-      escalated: this.escalatedOnly() ? true : undefined,
+      escalated: filter === ESCALATED ? true : undefined,
     });
+  }
+
+  private async loadCounts() {
+    this.counts.set(await countByFilter(FILTERS, (filter) => this.request(1, 1, filter)));
+  }
+
+  private async loadPage() {
+    const result = await this.request(this.items().page, 50, this.filter());
     if (!result.ok) return this.error.set(result.error);
     this.error.set(undefined);
     this.items.set(result.value);
   }
 
-  toggleEscalated(value: boolean) {
-    this.escalatedOnly.set(value);
-    void this.load();
+  changeFilter(value: string) {
+    this.filter.set(value);
+    this.items.update((page) => ({ ...page, page: 1 }));
+    void this.loadPage();
+  }
+
+  move(delta: number) {
+    this.items.update((page) => ({ ...page, page: page.page + delta }));
+    void this.loadPage();
   }
 
   due(dueAt: string | undefined): DueState {

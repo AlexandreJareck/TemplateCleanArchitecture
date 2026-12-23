@@ -200,7 +200,11 @@
     "optional": "optional",
     "searchIn": "Search {{field}}",
     "choose": "Select…",
-    "any": "All"
+    "any": "All",
+    "all": "All",
+    "previous": "Previous",
+    "next": "Next",
+    "range": "{{from}} to {{to}} of {{total}}"
   },
   "fields": {
     "code": "Code",
@@ -416,7 +420,6 @@
     "new": "New requisition",
     "editDraft": "Edit draft",
     "searchNumber": "Requisition number",
-    "allStatuses": "All statuses",
     "emptyHelp": "Create a requisition to start a purchase.",
     "number": "Number",
     "costCenter": "Cost center",
@@ -465,7 +468,10 @@
     "confirmWithdraw": "Withdraw submission",
     "withdrawHelp": "The requisition returns to draft with a new revision and the reservation is released.",
     "linesTable": "Lines table",
-    "lengthHint": "File size in bytes."
+    "lengthHint": "File size in bytes.",
+    "listSummary": "{{open}} in progress, {{approval}} in approval",
+    "finished": "Finished",
+    "noMatch": "No requisition matches these filters. Choose another status or clear the search."
   },
   "budget": {
     "availability": "Budget availability",
@@ -523,25 +529,20 @@
     "policy": "Policy",
     "closedEarly": "Closed before the deadline",
     "statusAtInvitation": "Status at invitation",
-    "removed": "removed",
     "remove": "Remove",
     "supplier": "Supplier",
     "invite": "Invite",
     "publish": "Publish",
     "waiverReason": "Waiver reason",
     "publishHelp": "The deadline must be 24 hours to 30 days from now; the server validates the rule.",
-    "deadlineActions": "Deadline and reminders",
     "newDeadline": "New deadline",
     "extend": "Extend deadline",
     "remind": "Send reminder",
-    "quotes": "Recorded quotes",
     "validUntil": "Valid until",
-    "days": "days",
     "received": "Received at",
     "taxesIncluded": "Taxes included (informational)",
     "revise": "Record revision",
     "withdrawQuote": "Withdraw quote",
-    "noQuotes": "No quote recorded.",
     "enterQuote": "Record quote",
     "reviseQuote": "Record quote revision",
     "currency": "Currency",
@@ -633,7 +634,45 @@
       "cancelled": "Cancelled"
     },
     "queueTable": "Requisitions waiting for sourcing table",
-    "rfqsTable": "Requests for quotation table"
+    "rfqsTable": "Requests for quotation table",
+    "steps": {
+      "label": "Quotation steps",
+      "done": "Done",
+      "prepare": "Prepare",
+      "invite": "Invite",
+      "quotes": "Receive quotes",
+      "compare": "Compare",
+      "submit": "Submit",
+      "items": "{{count}} items",
+      "itemsOne": "1 item",
+      "invited": "{{count}} of at least {{required}}",
+      "afterPublishing": "After publishing",
+      "received": "{{count}} of {{total}} received",
+      "restricted": "Restricted access",
+      "valid": "{{count}} valid",
+      "afterClosing": "After closing",
+      "toApproval": "For approval"
+    },
+    "inviteHeading": "Invite the suppliers",
+    "inviteHelp": "{{count}} invited; the minimum is {{required}}.",
+    "quotesHelp": "Remind the supplier or record the quote that arrived.",
+    "allReceived": "Every quote has arrived",
+    "missingOne": "One quote is missing",
+    "missingMany": "{{count}} quotes are missing",
+    "noInvitations": "No supplier invited yet.",
+    "viewQuote": "View quote",
+    "supplierStates": {
+      "removed": "Invitation removed",
+      "waiting": "Waiting for quote",
+      "received": "Received",
+      "withdrawn": "Quote withdrawn",
+      "missing": "No quote"
+    },
+    "closesIn": "Closes in",
+    "today": "today",
+    "oneDay": "1 day",
+    "manyDays": "{{count}} days",
+    "deadlinePassed": "Deadline passed"
   },
   "reports": {
     "request": "Request a report",
@@ -698,7 +737,6 @@
   "approvals": {
     "inbox": "Approval inbox",
     "pending": "Pending approvals",
-    "escalatedOnly": "Escalated only",
     "empty": "No approvals waiting for you.",
     "inboxTable": "Pending approvals table",
     "requisition": "Requisition",
@@ -806,7 +844,8 @@
       "step-already-decided": "This step was already decided.",
       "instance-ended": "This approval has already ended.",
       "workflow-unavailable": "The approval workflow service is unavailable. Try again shortly."
-    }
+    },
+    "escalatedFilter": "Escalated"
   },
   "purchasing": {
     "ordersTitle": "Purchase orders",
@@ -987,7 +1026,8 @@
     },
     "openOrder": "Open the purchase order",
     "linesTable": "Order lines table",
-    "receiptLinesTable": "Received lines table"
+    "receiptLinesTable": "Received lines table",
+    "searchLabel": "Number, requisition or supplier"
   },
   "navGroups": {
     "requisitions": "Requisitions",

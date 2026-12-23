@@ -15,6 +15,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
+import { Pager } from '../shared/list-controls';
 import { MASTER_DATA_PORT } from '../state/ports';
 import { SessionFacade } from '../state/session.facade';
 import { ActionConfirmation } from '../shared/action-confirmation';
@@ -39,6 +40,7 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     FormDrawer,
     NgIcon,
     ProblemFeedback,
+    Pager,
     StatusBadge,
   ],
   providers: [provideIcons({ lucidePlus })],

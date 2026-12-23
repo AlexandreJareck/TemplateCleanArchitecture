@@ -1,448 +1,103 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    <a routerLink="/sourcing">{{ 'nav.sourcing' | transloco }}</a> / {{ rfq()?.number }}
-  </p>
-  <h1>{{ rfq()?.number ?? ('common.loading' | transloco) }}</h1>
-</header>
-<app-problem-feedback [error]="error()" (reload)="load()" />
-@if (notice()) {
-  <p class="notice" role="status">{{ notice()! | transloco }}</p>
-}
-@if (rfq(); as current) {
-  @if (
-    current.comparison && session.can('reports.request') && session.can('sourcing.quotes.read')
-  ) {
-    <div class="toolbar">
-      <a
-        hlmBtn
-        variant="outline"
-        size="sm"
-        routerLink="/reports"
-        [queryParams]="{ type: 'QuoteComparisonPdf', rfqId: current.id }"
-        >{{ 'reports.comparisonPdf' | transloco }}</a
-      >
-    </div>
-  }
-  <section class="panel" aria-labelledby="rfq-summary">
-    <h2 id="rfq-summary">{{ 'sourcing.summary' | transloco }}</h2>
-    <dl class="summary-grid">
-      <div>
-        <dt>{{ 'fields.status' | transloco }}</dt>
-        <dd><app-status-badge [status]="current.status" /></dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.method' | transloco }}</dt>
-        <dd>{{ 'sourcing.methods.' + current.method | transloco }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.round' | transloco }}</dt>
-        <dd>{{ current.roundNumber }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'approvals.requisition' | transloco }}</dt>
-        <dd>
-          <a [routerLink]="['/requisitions', current.requisition.id]">{{
-            current.requisition.number
-          }}</a>
-          · rev. {{ current.requisition.revision }}
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'requisition.serverTotal' | transloco }}</dt>
-        <dd>{{ current.requisition.estimatedTotal | money }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.threshold' | transloco }}</dt>
-        <dd data-testid="threshold">
-          {{
-            (current.aboveThreshold ? 'sourcing.aboveThreshold' : 'sourcing.belowThreshold')
-              | transloco
-          }}
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.requiredInvitations' | transloco }}</dt>
-        <dd>{{ current.requiredInvitations }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.deadline' | transloco }}</dt>
-        <dd data-testid="deadline">{{ current.deadline | instant }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'sourcing.policy' | transloco }}</dt>
-        <dd>SourcingPolicy v{{ current.policyVersion }}</dd>
-      </div>
-    </dl>
-    @if (current.closeReason) {
-      <p class="notice">{{ 'sourcing.closedEarly' | transloco }}: {{ current.closeReason }}</p>
-    }
-    @if (current.cancellationReason) {
-      <p class="warning">
-        {{ 'statuses.Cancelled' | transloco }}: {{ current.cancellationReason }}
+<header class="head">
+  <div>
+    <h1>{{ rfq()?.number ?? ('common.loading' | transloco) }}</h1>
+    @if (rfq(); as current) {
+      <p>
+        <a [routerLink]="['/requisitions', current.requisition.id]">{{
+          current.requisition.number
+        }}</a>
+        · {{ 'statuses.' + current.status | transloco }}
       </p>
     }
-  </section>
-
-  <section class="panel" aria-labelledby="rfq-lines">
-    <h2 id="rfq-lines">{{ 'requisition.lines' | transloco }}</h2>
-    <div
-      class="table-scroll"
-      role="region"
-      tabindex="0"
-      [attr.aria-label]="'requisition.linesTable' | transloco"
-    >
-      <table hlmTable class="responsive-table">
-        <thead hlmTHead>
-          <tr hlmTr>
-            <th hlmTh>#</th>
-            <th hlmTh>{{ 'requisition.description' | transloco }}</th>
-            <th hlmTh>{{ 'requisition.quantity' | transloco }}</th>
-            <th hlmTh>{{ 'requisition.unitPrice' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody hlmTBody>
-          @for (line of current.lines; track line.lineNumber) {
-            <tr hlmTr>
-              <td hlmTd data-label="#">{{ line.lineNumber }}</td>
-              <td hlmTd [attr.data-label]="'requisition.description' | transloco">
-                {{ line.description }}
-              </td>
-              <td hlmTd [attr.data-label]="'requisition.quantity' | transloco">
-                {{ line.quantity }} {{ line.unitCode }}
-              </td>
-              <td hlmTd [attr.data-label]="'requisition.unitPrice' | transloco">
-                {{ line.estimatedUnitPrice | money }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="rfq-invitations">
-    <h2 id="rfq-invitations">{{ 'sourcing.invitations' | transloco }}</h2>
-    <ul class="plain-list">
-      @for (invitation of current.invitations; track $index) {
-        <li [class.muted]="!invitation.isActive">
-          {{ invitation.supplierLegalName }} · {{ invitation.supplierTaxId }} ·
-          {{ 'sourcing.statusAtInvitation' | transloco }}:
-          {{ 'supplierStatuses.' + invitation.supplierStatusAtInvitation | transloco }}
-          @if (!invitation.isActive) {
-            · {{ 'sourcing.removed' | transloco }}
-          } @else if (can('remove-invitation')) {
-            <button
-              hlmBtn
-              size="sm"
-              variant="ghost"
-              type="button"
-              (click)="removeInvitation(invitation.supplierId)"
-            >
-              {{ 'sourcing.remove' | transloco }}
-            </button>
-          }
-        </li>
-      }
-    </ul>
-    @if (can('invite')) {
-      <div class="toolbar">
-        <label for="inviteSupplier">{{ 'sourcing.supplier' | transloco }}</label>
-        <hlm-native-select
-          class="w-full"
-          selectId="inviteSupplier"
-          [value]="inviteSupplier()"
-          (valueChange)="inviteSupplier.set($any($event))"
-        >
-          <option hlmNativeSelectOption value="">—</option>
-          @for (supplier of eligibleSuppliers(); track supplier.id) {
-            <option hlmNativeSelectOption [value]="supplier.id">{{ supplier.legalName }}</option>
-          }
-        </hlm-native-select>
-        <button hlmBtn type="button" [disabled]="!inviteSupplier()" (click)="invite()">
-          {{ 'sourcing.invite' | transloco }}
-        </button>
-      </div>
-    }
-  </section>
-
-  @if (can('publish')) {
-    <section class="panel" aria-labelledby="rfq-publish">
-      <h2 id="rfq-publish">{{ 'sourcing.publish' | transloco }}</h2>
-      <div class="form-grid">
-        <label for="deadline">{{ 'sourcing.deadline' | transloco }}</label>
-        <input
-          id="deadline"
-          hlmInput
-          type="datetime-local"
-          [value]="deadline()"
-          (input)="deadline.set($any($event.target).value)"
-        />
-        @if (current.requiredPublishWaiver) {
-          <label for="waiverReason"
-            >{{ 'sourcing.waiverReason' | transloco }} ({{ current.requiredPublishWaiver }})</label
-          >
-          <input
-            id="waiverReason"
-            hlmInput
-            [value]="waiverReason()"
-            (input)="waiverReason.set($any($event.target).value)"
-          />
-        }
-      </div>
-      <p class="hint">{{ 'sourcing.publishHelp' | transloco }}</p>
-      <button hlmBtn type="button" [disabled]="!deadline()" (click)="publish()">
-        {{ 'sourcing.publish' | transloco }}
-      </button>
-    </section>
-  }
-
-  @if (can('extend-deadline') || can('remind')) {
-    <section class="panel" aria-labelledby="rfq-deadline">
-      <h2 id="rfq-deadline">{{ 'sourcing.deadlineActions' | transloco }}</h2>
-      @if (can('extend-deadline')) {
-        <div class="form-grid">
-          <label for="newDeadline">{{ 'sourcing.newDeadline' | transloco }}</label>
-          <input
-            id="newDeadline"
-            hlmInput
-            type="datetime-local"
-            [value]="deadline()"
-            (input)="deadline.set($any($event.target).value)"
-          />
-          <label for="extendReason">{{ 'common.reason' | transloco }}</label>
-          <input
-            id="extendReason"
-            hlmInput
-            [value]="reason()"
-            (input)="reason.set($any($event.target).value)"
-          />
-        </div>
-        <button
+  </div>
+  @if (rfq(); as current) {
+    <div class="head-actions">
+      @if (
+        current.comparison && session.can('reports.request') && session.can('sourcing.quotes.read')
+      ) {
+        <a
           hlmBtn
           variant="outline"
-          type="button"
-          [disabled]="!deadline() || !reason().trim()"
-          (click)="extend()"
+          routerLink="/reports"
+          [queryParams]="{ type: 'QuoteComparisonPdf', rfqId: current.id }"
+          >{{ 'reports.comparisonPdf' | transloco }}</a
         >
+      }
+      @if (can('extend-deadline')) {
+        <button hlmBtn variant="outline" type="button" (click)="askExtend()">
           {{ 'sourcing.extend' | transloco }}
         </button>
       }
-      @if (can('remind')) {
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          [disabled]="pendingSuppliers().length === 0"
-          (click)="remind()"
-        >
-          {{ 'sourcing.remind' | transloco }} ({{ pendingSuppliers().length }})
+      @if (can('close-early')) {
+        <button hlmBtn variant="outline" type="button" (click)="pending.set('close-early')">
+          {{ 'sourcing.closeEarly' | transloco }}
         </button>
       }
-    </section>
+      @if (can('cancel')) {
+        <button hlmBtn variant="outline" type="button" (click)="pending.set('cancel')">
+          {{ 'sourcing.cancel' | transloco }}
+        </button>
+      }
+      @if (can('close')) {
+        <button hlmBtn type="button" (click)="close()">{{ 'sourcing.close' | transloco }}</button>
+      }
+    </div>
+  }
+</header>
+@if (!drawerOpen()) {
+  <app-problem-feedback [error]="error()" (reload)="load()" />
+}
+@if (notice()) {
+  <p class="done-notice" role="status">{{ notice()! | transloco }}</p>
+}
+@if (rfq(); as current) {
+  <ol class="steps" [attr.aria-label]="'sourcing.steps.label' | transloco">
+    @for (item of steps(); track item.step; let index = $index) {
+      <li
+        [attr.data-state]="item.state"
+        [attr.aria-current]="item.state === 'current' ? 'step' : null"
+      >
+        <span class="step-mark" aria-hidden="true">
+          @if (item.state === 'done') {
+            <ng-icon name="lucideCheck" />
+          } @else {
+            {{ index + 1 }}
+          }
+        </span>
+        <span class="step-text">
+          <strong>{{ 'sourcing.steps.' + item.step | transloco }}</strong>
+          @if (item.state === 'done') {
+            <span class="sr-only">{{ 'sourcing.steps.done' | transloco }}</span>
+          }
+          <span>{{ stepDetail(item.step, current) }}</span>
+        </span>
+      </li>
+    }
+  </ol>
+  @if (current.closeReason) {
+    <p class="notice">{{ 'sourcing.closedEarly' | transloco }}: {{ current.closeReason }}</p>
+  }
+  @if (current.cancellationReason) {
+    <p class="warning">{{ 'statuses.Cancelled' | transloco }}: {{ current.cancellationReason }}</p>
   }
 
-  @if (current.commercialDetailsVisible) {
-    <section class="panel" aria-labelledby="rfq-quotes">
-      <h2 id="rfq-quotes">{{ 'sourcing.quotes' | transloco }}</h2>
-      @for (quote of current.quotes; track quote.id) {
-        <article class="quote">
-          <h3>
-            {{ quote.supplierLegalName }} · <app-status-badge [status]="quote.latestStatus" />
-          </h3>
-          <ol>
-            @for (revision of quote.revisions; track revision.id) {
-              <li>
-                rev. {{ revision.revisionNumber }} ·
-                <app-status-badge [status]="revision.status" /> · {{ revision.total | money }} ·
-                {{ 'sourcing.validUntil' | transloco }} {{ revision.validUntil }} ·
-                {{ revision.deliveryDays }} {{ 'sourcing.days' | transloco }} ·
-                {{ revision.paymentTerms }} ·
-                {{ 'sourcing.sources.' + revision.source | transloco }} ·
-                {{ 'sourcing.received' | transloco }} {{ revision.receivedAt }}
-                @if (revision.taxesIncluded.amount !== '0.00') {
-                  · {{ 'sourcing.taxesIncluded' | transloco }}
-                  {{ revision.taxesIncluded | money }}
-                }
-                @if (revision.withdrawalReason) {
-                  · “{{ revision.withdrawalReason }}”
-                }
-              </li>
-            }
-          </ol>
-          <div class="actions">
-            @if (can('revise-quote')) {
-              <button
-                hlmBtn
-                size="sm"
-                variant="outline"
-                type="button"
-                (click)="editQuote(quote.id, quote.supplierId)"
-              >
-                {{ 'sourcing.revise' | transloco }}
-              </button>
-            }
-            @if (can('withdraw-quote') && quote.latestStatus === 'Current') {
-              <button
-                hlmBtn
-                size="sm"
-                variant="outline"
-                type="button"
-                (click)="askWithdraw(quote.id)"
-              >
-                {{ 'sourcing.withdrawQuote' | transloco }}
-              </button>
-            }
-          </div>
-        </article>
-      } @empty {
-        <p class="empty">{{ 'sourcing.noQuotes' | transloco }}</p>
+  @if (current.awards.length > 0 || current.waivers.length > 0) {
+    <section class="panel" aria-labelledby="rfq-awards">
+      <h2 id="rfq-awards">{{ 'sourcing.award' | transloco }}</h2>
+      @for (award of current.awards; track award.id) {
+        <p data-testid="award">
+          <app-status-badge [status]="award.status" /> {{ award.supplierLegalName }}
+          @if (award.awardedTotal) {
+            · {{ award.awardedTotal | money }} · {{ award.normalizedTotal | money }} ·
+            {{ award.requisitionCurrencyTotal | money }}
+          }
+          @if (award.justification) {
+            · “{{ award.justification }}”
+          }
+        </p>
       }
-
-      @if (can('enter-quote') && quoteForm(); as form) {
-        <form
-          class="editor"
-          aria-labelledby="quote-form-title"
-          (submit)="$event.preventDefault(); saveQuote()"
-        >
-          <h3 id="quote-form-title">
-            {{ (form.quoteId ? 'sourcing.reviseQuote' : 'sourcing.enterQuote') | transloco }}
-          </h3>
-          <div class="form-grid">
-            @if (!form.quoteId) {
-              <label for="quoteSupplier">{{ 'sourcing.supplier' | transloco }}</label>
-              <hlm-native-select
-                class="w-full"
-                selectId="quoteSupplier"
-                [value]="form.supplierId"
-                (valueChange)="patch({ supplierId: $any($event) })"
-              >
-                <option hlmNativeSelectOption value="">—</option>
-                @for (invitation of pendingSuppliers(); track invitation.supplierId) {
-                  <option hlmNativeSelectOption [value]="invitation.supplierId">
-                    {{ invitation.supplierLegalName }}
-                  </option>
-                }
-              </hlm-native-select>
-            }
-            <label for="quoteCurrency">{{ 'sourcing.currency' | transloco }}</label>
-            <input
-              id="quoteCurrency"
-              hlmInput
-              [value]="form.currency"
-              (input)="patch({ currency: $any($event.target).value })"
-            />
-            @for (line of form.lines; track line.rfqLineNumber; let index = $index) {
-              <label [for]="'qty-' + line.rfqLineNumber"
-                >{{ 'sourcing.quantityOffered' | transloco }} #{{ line.rfqLineNumber }}</label
-              >
-              <input
-                [id]="'qty-' + line.rfqLineNumber"
-                hlmInput
-                inputmode="decimal"
-                [value]="line.quantityOffered"
-                (input)="patchLine(index, { quantityOffered: $any($event.target).value })"
-              />
-              <label [for]="'price-' + line.rfqLineNumber"
-                >{{ 'requisition.unitPrice' | transloco }} #{{ line.rfqLineNumber }}</label
-              >
-              <input
-                [id]="'price-' + line.rfqLineNumber"
-                hlmInput
-                inputmode="decimal"
-                [value]="line.unitPrice"
-                (input)="patchLine(index, { unitPrice: $any($event.target).value })"
-              />
-            }
-            <label for="freight">{{ 'sourcing.freight' | transloco }}</label>
-            <input
-              id="freight"
-              hlmInput
-              inputmode="decimal"
-              [value]="form.freight"
-              (input)="patch({ freight: $any($event.target).value })"
-            />
-            <label for="discount">{{ 'sourcing.discount' | transloco }}</label>
-            <input
-              id="discount"
-              hlmInput
-              inputmode="decimal"
-              [value]="form.discount"
-              (input)="patch({ discount: $any($event.target).value })"
-            />
-            <label for="taxes">{{ 'sourcing.taxesIncluded' | transloco }}</label>
-            <input
-              id="taxes"
-              hlmInput
-              inputmode="decimal"
-              [value]="form.taxesIncluded"
-              (input)="patch({ taxesIncluded: $any($event.target).value })"
-            />
-            <label for="validUntil">{{ 'sourcing.validUntil' | transloco }}</label>
-            <input
-              id="validUntil"
-              hlmInput
-              type="date"
-              [value]="form.validUntil"
-              (input)="patch({ validUntil: $any($event.target).value })"
-            />
-            <label for="deliveryDays">{{ 'sourcing.deliveryDays' | transloco }}</label>
-            <input
-              id="deliveryDays"
-              hlmInput
-              inputmode="numeric"
-              [value]="form.deliveryDays"
-              (input)="patch({ deliveryDays: $any($event.target).value })"
-            />
-            <label for="paymentTerms">{{ 'sourcing.paymentTerms' | transloco }}</label>
-            <input
-              id="paymentTerms"
-              hlmInput
-              [value]="form.paymentTerms"
-              (input)="patch({ paymentTerms: $any($event.target).value })"
-            />
-            <label for="source">{{ 'sourcing.source' | transloco }}</label>
-            <hlm-native-select
-              class="w-full"
-              selectId="source"
-              [value]="form.source"
-              (valueChange)="patch({ source: $any($event) })"
-            >
-              @for (source of sources; track source) {
-                <option hlmNativeSelectOption [value]="source">
-                  {{ 'sourcing.sources.' + source | transloco }}
-                </option>
-              }
-            </hlm-native-select>
-            <label for="receivedAt">{{ 'sourcing.received' | transloco }}</label>
-            <input
-              id="receivedAt"
-              hlmInput
-              type="datetime-local"
-              [value]="form.receivedAt"
-              (input)="patch({ receivedAt: $any($event.target).value })"
-            />
-            <label for="notes">{{ 'sourcing.notes' | transloco }}</label>
-            <input
-              id="notes"
-              hlmInput
-              [value]="form.notes"
-              (input)="patch({ notes: $any($event.target).value })"
-            />
-          </div>
-          <p class="hint" data-testid="quote-preview">
-            {{ 'sourcing.preview' | transloco }} — {{ 'requisition.previewTotal' | transloco }}:
-            {{ quotePreview() }} {{ form.currency }}
-          </p>
-          <div class="actions">
-            <button hlmBtn type="submit" [disabled]="!form.quoteId && !form.supplierId">
-              {{ 'common.save' | transloco }}
-            </button>
-            <button hlmBtn variant="outline" type="button" (click)="resetQuote()">
-              {{ 'common.cancel' | transloco }}
-            </button>
-          </div>
-        </form>
+      @for (waiver of current.waivers; track $index) {
+        <p class="notice">{{ waiver.type }} ({{ waiver.ruleId }}): {{ waiver.reason }}</p>
       }
     </section>
   }
@@ -462,7 +117,7 @@
         <p class="warning" data-testid="comparison-warning">{{ warningLabel(warning) }}</p>
       }
       <div
-        class="table-scroll"
+        class="table-scroll comparison"
         role="region"
         tabindex="0"
         [attr.aria-label]="'sourcing.comparison' | transloco"
@@ -472,9 +127,9 @@
             <tr hlmTr>
               <th hlmTh>{{ 'sourcing.rank' | transloco }}</th>
               <th hlmTh>{{ 'sourcing.supplier' | transloco }}</th>
-              <th hlmTh>{{ 'sourcing.rawTotal' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'sourcing.rawTotal' | transloco }}</th>
               <th hlmTh>{{ 'sourcing.rate' | transloco }}</th>
-              <th hlmTh>{{ 'sourcing.normalizedTotal' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'sourcing.normalizedTotal' | transloco }}</th>
               <th hlmTh>{{ 'sourcing.deliveryDays' | transloco }}</th>
               <th hlmTh>{{ 'sourcing.coverage' | transloco }}</th>
               <th hlmTh>{{ 'sourcing.validity' | transloco }}</th>
@@ -498,13 +153,13 @@
                     <strong> · {{ 'sourcing.recommended' | transloco }}</strong>
                   }
                 </td>
-                <td hlmTd [attr.data-label]="'sourcing.rawTotal' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'sourcing.rawTotal' | transloco">
                   {{ entry.rawTotal | money }}
                 </td>
                 <td hlmTd [attr.data-label]="'sourcing.rate' | transloco">
                   {{ entry.rate ?? '—' }}
                 </td>
-                <td hlmTd [attr.data-label]="'sourcing.normalizedTotal' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'sourcing.normalizedTotal' | transloco">
                   {{ entry.normalizedTotal | money }}
                 </td>
                 <td hlmTd [attr.data-label]="'sourcing.deliveryDays' | transloco">
@@ -543,40 +198,48 @@
           <h3 id="manual-rate-title">{{ 'sourcing.manualRate' | transloco }}</h3>
           <p class="hint">{{ 'sourcing.manualRateHelp' | transloco }}</p>
           <div class="form-grid">
-            <label for="rateCurrency">{{ 'sourcing.currency' | transloco }}</label>
-            <hlm-native-select
-              class="w-full"
-              selectId="rateCurrency"
-              [value]="rateCurrency()"
-              (valueChange)="rateCurrency.set($any($event))"
-            >
-              @for (currency of comparison.missingRateCurrencies; track currency) {
-                <option hlmNativeSelectOption [value]="currency">{{ currency }}</option>
-              }
-            </hlm-native-select>
-            <label for="rateValue">{{ 'sourcing.rate' | transloco }}</label>
-            <input
-              id="rateValue"
-              hlmInput
-              inputmode="decimal"
-              [value]="rateValue()"
-              (input)="rateValue.set($any($event.target).value)"
-            />
-            <label for="rateDate">{{ 'sourcing.rateDate' | transloco }}</label>
-            <input
-              id="rateDate"
-              hlmInput
-              type="date"
-              [value]="rateDate()"
-              (input)="rateDate.set($any($event.target).value)"
-            />
-            <label for="rateReason">{{ 'common.reason' | transloco }}</label>
-            <input
-              id="rateReason"
-              hlmInput
-              [value]="reason()"
-              (input)="reason.set($any($event.target).value)"
-            />
+            <div class="field">
+              <label for="rateCurrency">{{ 'sourcing.currency' | transloco }}</label>
+              <hlm-native-select
+                class="w-full"
+                selectId="rateCurrency"
+                [value]="rateCurrency()"
+                (valueChange)="rateCurrency.set($any($event))"
+              >
+                @for (currency of comparison.missingRateCurrencies; track currency) {
+                  <option hlmNativeSelectOption [value]="currency">{{ currency }}</option>
+                }
+              </hlm-native-select>
+            </div>
+            <div class="field">
+              <label for="rateValue">{{ 'sourcing.rate' | transloco }}</label>
+              <input
+                id="rateValue"
+                hlmInput
+                inputmode="decimal"
+                [value]="rateValue()"
+                (input)="rateValue.set($any($event.target).value)"
+              />
+            </div>
+            <div class="field">
+              <label for="rateDate">{{ 'sourcing.rateDate' | transloco }}</label>
+              <input
+                id="rateDate"
+                hlmInput
+                type="date"
+                [value]="rateDate()"
+                (input)="rateDate.set($any($event.target).value)"
+              />
+            </div>
+            <div class="field">
+              <label for="rateReason">{{ 'common.reason' | transloco }}</label>
+              <input
+                id="rateReason"
+                hlmInput
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+              />
+            </div>
           </div>
           <button hlmBtn type="submit" [disabled]="!rateValue() || !rateDate() || !reason().trim()">
             {{ 'sourcing.recordRate' | transloco }}
@@ -585,6 +248,328 @@
       }
     </section>
   }
+
+  <div class="columns">
+    <div class="main-column">
+      <section class="panel" aria-labelledby="rfq-suppliers">
+        <h2 id="rfq-suppliers">{{ supplierHeading(current) }}</h2>
+        @if (current.status === 'Draft') {
+          <p class="hint">
+            {{
+              'sourcing.inviteHelp'
+                | transloco: { count: activeCount(), required: current.requiredInvitations }
+            }}
+          </p>
+        } @else if (current.status === 'Published' && can('enter-quote')) {
+          <p class="hint">{{ 'sourcing.quotesHelp' | transloco }}</p>
+        }
+        <ul class="suppliers">
+          @for (row of supplierRows(); track $index) {
+            <li [attr.data-supplier]="row.invitation.supplierId" [attr.data-state]="row.state">
+              <span class="avatar" [attr.data-color]="$index % 4" aria-hidden="true">{{
+                row.invitation.supplierLegalName.charAt(0)
+              }}</span>
+              <div class="supplier-name">
+                <strong>{{ row.invitation.supplierLegalName }}</strong>
+                <span
+                  >CNPJ {{ row.invitation.supplierTaxId }}
+                  @if (row.invitation.supplierStatusAtInvitation !== 'Active') {
+                    · {{ 'sourcing.statusAtInvitation' | transloco }}:
+                    {{
+                      'supplierStatuses.' + row.invitation.supplierStatusAtInvitation | transloco
+                    }}
+                  }
+                </span>
+              </div>
+              @if (row.state !== 'invited') {
+                <span class="supplier-state">
+                  {{ 'sourcing.supplierStates.' + row.state | transloco }}
+                  @if (row.state === 'received') {
+                    {{ row.latest?.receivedAt | instant }}
+                  }
+                </span>
+              }
+              <div class="supplier-actions">
+                @if (row.invitation.isActive && can('remove-invitation')) {
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="
+                      ('sourcing.remove' | transloco) + ': ' + row.invitation.supplierLegalName
+                    "
+                    (click)="removeInvitation(row.invitation.supplierId)"
+                  >
+                    {{ 'sourcing.remove' | transloco }}
+                  </button>
+                }
+                @if (row.quote) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [attr.aria-expanded]="openSupplier() === row.invitation.supplierId"
+                    [attr.aria-label]="
+                      ('sourcing.viewQuote' | transloco) + ': ' + row.invitation.supplierLegalName
+                    "
+                    (click)="toggleQuote(row.invitation.supplierId)"
+                  >
+                    {{ 'sourcing.viewQuote' | transloco }}
+                  </button>
+                } @else if (canEnterQuote(row)) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    [attr.aria-label]="
+                      ('sourcing.enterQuote' | transloco) + ': ' + row.invitation.supplierLegalName
+                    "
+                    (click)="openQuote(row.invitation.supplierId)"
+                  >
+                    {{ 'sourcing.enterQuote' | transloco }}
+                  </button>
+                }
+              </div>
+              @if (row.quote && openSupplier() === row.invitation.supplierId) {
+                <div class="quote">
+                  @for (revision of row.quote.revisions; track revision.id) {
+                    <article>
+                      <h3>
+                        {{ 'requisition.revision' | transloco }} {{ revision.revisionNumber }}
+                        <app-status-badge [status]="revision.status" />
+                      </h3>
+                      <dl class="summary-grid">
+                        <div>
+                          <dt>{{ 'purchasing.total' | transloco }}</dt>
+                          <dd>{{ revision.total | money }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'sourcing.validUntil' | transloco }}</dt>
+                          <dd>{{ revision.validUntil | localDate }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'sourcing.deliveryDays' | transloco }}</dt>
+                          <dd>{{ revision.deliveryDays }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'sourcing.paymentTerms' | transloco }}</dt>
+                          <dd>{{ revision.paymentTerms }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'sourcing.received' | transloco }}</dt>
+                          <dd>
+                            {{ revision.receivedAt | instant }} ·
+                            {{ 'sourcing.sources.' + revision.source | transloco }}
+                          </dd>
+                        </div>
+                        @if (revision.taxesIncluded.amount !== '0.00') {
+                          <div>
+                            <dt>{{ 'sourcing.taxesIncluded' | transloco }}</dt>
+                            <dd>{{ revision.taxesIncluded | money }}</dd>
+                          </div>
+                        }
+                      </dl>
+                      @if (revision.withdrawalReason) {
+                        <p>“{{ revision.withdrawalReason }}”</p>
+                      }
+                    </article>
+                  }
+                  <div class="actions">
+                    @if (can('revise-quote')) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        (click)="openQuote(row.invitation.supplierId, row.quote.id)"
+                      >
+                        {{ 'sourcing.revise' | transloco }}
+                      </button>
+                    }
+                    @if (can('withdraw-quote') && row.quote.latestStatus === 'Current') {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        (click)="askWithdraw(row.quote.id)"
+                      >
+                        {{ 'sourcing.withdrawQuote' | transloco }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="no-suppliers">{{ 'sourcing.noInvitations' | transloco }}</li>
+          }
+        </ul>
+        @if (can('invite')) {
+          <div class="invite">
+            <label for="inviteSupplier">{{ 'sourcing.supplier' | transloco }}</label>
+            <hlm-native-select
+              class="w-full"
+              selectId="inviteSupplier"
+              [value]="inviteSupplier()"
+              (valueChange)="inviteSupplier.set($any($event))"
+            >
+              <option hlmNativeSelectOption value="">—</option>
+              @for (supplier of eligibleSuppliers(); track supplier.id) {
+                <option hlmNativeSelectOption [value]="supplier.id">
+                  {{ supplier.legalName }}
+                </option>
+              }
+            </hlm-native-select>
+            <button hlmBtn type="button" [disabled]="!inviteSupplier()" (click)="invite()">
+              {{ 'sourcing.invite' | transloco }}
+            </button>
+          </div>
+        }
+        @if (can('remind') && pendingSuppliers().length > 0) {
+          <button hlmBtn variant="outline" type="button" (click)="remind()">
+            <ng-icon name="lucideBell" aria-hidden="true" />{{ 'sourcing.remind' | transloco }} ({{
+              pendingSuppliers().length
+            }})
+          </button>
+        }
+      </section>
+
+      @if (can('publish')) {
+        <section class="panel" aria-labelledby="rfq-publish">
+          <h2 id="rfq-publish">{{ 'sourcing.publish' | transloco }}</h2>
+          <div class="drawer-form publish-form">
+            <label for="deadline">{{ 'sourcing.deadline' | transloco }}</label>
+            <input
+              id="deadline"
+              hlmInput
+              type="datetime-local"
+              [value]="deadline()"
+              (input)="deadline.set($any($event.target).value)"
+            />
+            @if (current.requiredPublishWaiver) {
+              <label for="waiverReason"
+                >{{ 'sourcing.waiverReason' | transloco }} ({{
+                  current.requiredPublishWaiver
+                }})</label
+              >
+              <input
+                id="waiverReason"
+                hlmInput
+                [value]="waiverReason()"
+                (input)="waiverReason.set($any($event.target).value)"
+              />
+            }
+          </div>
+          <p class="hint">{{ 'sourcing.publishHelp' | transloco }}</p>
+          <button hlmBtn type="button" [disabled]="!deadline()" (click)="publish()">
+            {{ 'sourcing.publish' | transloco }}
+          </button>
+        </section>
+      }
+    </div>
+    <div class="side-column">
+      @if (current.status === 'Published') {
+        <section class="deadline-card" aria-labelledby="rfq-deadline">
+          <h2 id="rfq-deadline">
+            {{
+              (daysLeft() === undefined ? 'sourcing.deadlinePassed' : 'sourcing.closesIn')
+                | transloco
+            }}
+          </h2>
+          @if (daysLeft() !== undefined) {
+            <p class="days">
+              {{
+                (daysLeft() === 0
+                  ? 'sourcing.today'
+                  : daysLeft() === 1
+                    ? 'sourcing.oneDay'
+                    : 'sourcing.manyDays'
+                ) | transloco: { count: daysLeft() }
+              }}
+            </p>
+          }
+          <p>{{ current.deadline | instant }}</p>
+        </section>
+      }
+      <section class="panel" aria-labelledby="rfq-summary">
+        <h2 id="rfq-summary">{{ 'sourcing.summary' | transloco }}</h2>
+        <dl class="facts">
+          <div>
+            <dt>{{ 'approvals.requisition' | transloco }}</dt>
+            <dd>{{ current.requisition.number }} · rev. {{ current.requisition.revision }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'requisition.serverTotal' | transloco }}</dt>
+            <dd>{{ current.requisition.estimatedTotal | money }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.method' | transloco }}</dt>
+            <dd>{{ 'sourcing.methods.' + current.method | transloco }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.requiredInvitations' | transloco }}</dt>
+            <dd>{{ current.requiredInvitations }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.threshold' | transloco }}</dt>
+            <dd data-testid="threshold">
+              {{
+                (current.aboveThreshold ? 'sourcing.aboveThreshold' : 'sourcing.belowThreshold')
+                  | transloco
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.deadline' | transloco }}</dt>
+            <dd data-testid="deadline">{{ current.deadline | instant }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.round' | transloco }}</dt>
+            <dd>{{ current.roundNumber }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'sourcing.policy' | transloco }}</dt>
+            <dd>SourcingPolicy v{{ current.policyVersion }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="rfq-lines">
+    <h2 id="rfq-lines">{{ 'requisition.lines' | transloco }}</h2>
+    <div
+      class="table-scroll"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'requisition.linesTable' | transloco"
+    >
+      <table hlmTable class="responsive-table">
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh>#</th>
+            <th hlmTh>{{ 'requisition.description' | transloco }}</th>
+            <th hlmTh>{{ 'requisition.quantity' | transloco }}</th>
+            <th hlmTh>{{ 'requisition.unitPrice' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (line of current.lines; track line.lineNumber) {
+            <tr hlmTr>
+              <td hlmTd data-label="#">{{ line.lineNumber }}</td>
+              <td hlmTd [attr.data-label]="'requisition.description' | transloco">
+                {{ line.description }}
+              </td>
+              <td hlmTd [attr.data-label]="'requisition.quantity' | transloco">
+                {{ line.quantity }} {{ line.unitCode }}
+              </td>
+              <td hlmTd [attr.data-label]="'requisition.unitPrice' | transloco">
+                {{ line.estimatedUnitPrice | money }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   @if (current.exchangeRates.length > 0) {
     <section class="panel" aria-labelledby="rfq-rates">
@@ -597,27 +582,6 @@
           </li>
         }
       </ul>
-    </section>
-  }
-
-  @if (current.awards.length > 0 || current.waivers.length > 0) {
-    <section class="panel" aria-labelledby="rfq-awards">
-      <h2 id="rfq-awards">{{ 'sourcing.award' | transloco }}</h2>
-      @for (award of current.awards; track award.id) {
-        <p data-testid="award">
-          <app-status-badge [status]="award.status" /> {{ award.supplierLegalName }}
-          @if (award.awardedTotal) {
-            · {{ award.awardedTotal | money }} · {{ award.normalizedTotal | money }} ·
-            {{ award.requisitionCurrencyTotal | money }}
-          }
-          @if (award.justification) {
-            · “{{ award.justification }}”
-          }
-        </p>
-      }
-      @for (waiver of current.waivers; track $index) {
-        <p class="notice">{{ waiver.type }} ({{ waiver.ruleId }}): {{ waiver.reason }}</p>
-      }
     </section>
   }
 
@@ -642,75 +606,249 @@
       }
     </ol>
   </section>
-
-  <div class="actions panel">
-    @if (can('close')) {
-      <button hlmBtn type="button" (click)="close()">{{ 'sourcing.close' | transloco }}</button>
+}
+<app-form-drawer
+  [open]="!!quoteForm()"
+  [wide]="true"
+  [title]="quoteTitle()"
+  (closed)="closeDrawer()"
+>
+  @if (quoteForm(); as form) {
+    @if (rfq(); as current) {
+      <app-problem-feedback [error]="error()" (reload)="load()" />
+      <form id="quote-form" (submit)="$event.preventDefault(); saveQuote()">
+        <div class="form-grid quote-grid">
+          @for (line of form.lines; track line.rfqLineNumber; let index = $index) {
+            <p class="item-title">
+              {{ line.rfqLineNumber }}. {{ current.lines[index]?.description }}
+            </p>
+            <div class="field">
+              <label [for]="'qty-' + line.rfqLineNumber"
+                >{{ 'sourcing.quantityOffered' | transloco }} #{{ line.rfqLineNumber }}</label
+              >
+              <input
+                [id]="'qty-' + line.rfqLineNumber"
+                hlmInput
+                inputmode="decimal"
+                [value]="line.quantityOffered"
+                (input)="patchLine(index, { quantityOffered: $any($event.target).value })"
+              />
+            </div>
+            <div class="field">
+              <label [for]="'price-' + line.rfqLineNumber"
+                >{{ 'requisition.unitPrice' | transloco }} #{{ line.rfqLineNumber }}</label
+              >
+              <input
+                [id]="'price-' + line.rfqLineNumber"
+                hlmInput
+                inputmode="decimal"
+                [value]="line.unitPrice"
+                (input)="patchLine(index, { unitPrice: $any($event.target).value })"
+              />
+            </div>
+          }
+          <div class="field">
+            <label for="quoteCurrency">{{ 'sourcing.currency' | transloco }}</label>
+            <input
+              id="quoteCurrency"
+              hlmInput
+              [value]="form.currency"
+              (input)="patch({ currency: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="freight">{{ 'sourcing.freight' | transloco }}</label>
+            <input
+              id="freight"
+              hlmInput
+              inputmode="decimal"
+              [value]="form.freight"
+              (input)="patch({ freight: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="discount">{{ 'sourcing.discount' | transloco }}</label>
+            <input
+              id="discount"
+              hlmInput
+              inputmode="decimal"
+              [value]="form.discount"
+              (input)="patch({ discount: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="taxes">{{ 'sourcing.taxesIncluded' | transloco }}</label>
+            <input
+              id="taxes"
+              hlmInput
+              inputmode="decimal"
+              [value]="form.taxesIncluded"
+              (input)="patch({ taxesIncluded: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="validUntil">{{ 'sourcing.validUntil' | transloco }}</label>
+            <input
+              id="validUntil"
+              hlmInput
+              type="date"
+              [value]="form.validUntil"
+              (input)="patch({ validUntil: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="deliveryDays">{{ 'sourcing.deliveryDays' | transloco }}</label>
+            <input
+              id="deliveryDays"
+              hlmInput
+              inputmode="numeric"
+              [value]="form.deliveryDays"
+              (input)="patch({ deliveryDays: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="paymentTerms">{{ 'sourcing.paymentTerms' | transloco }}</label>
+            <input
+              id="paymentTerms"
+              hlmInput
+              [value]="form.paymentTerms"
+              (input)="patch({ paymentTerms: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="source">{{ 'sourcing.source' | transloco }}</label>
+            <hlm-native-select
+              class="w-full"
+              selectId="source"
+              [value]="form.source"
+              (valueChange)="patch({ source: $any($event) })"
+            >
+              @for (source of sources; track source) {
+                <option hlmNativeSelectOption [value]="source">
+                  {{ 'sourcing.sources.' + source | transloco }}
+                </option>
+              }
+            </hlm-native-select>
+          </div>
+          <div class="field">
+            <label for="receivedAt">{{ 'sourcing.received' | transloco }}</label>
+            <input
+              id="receivedAt"
+              hlmInput
+              type="datetime-local"
+              [value]="form.receivedAt"
+              (input)="patch({ receivedAt: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="notes">{{ 'sourcing.notes' | transloco }}</label>
+            <input
+              id="notes"
+              hlmInput
+              [value]="form.notes"
+              (input)="patch({ notes: $any($event.target).value })"
+            />
+          </div>
+        </div>
+        <p class="hint" data-testid="quote-preview">
+          {{ 'sourcing.preview' | transloco }} — {{ 'requisition.previewTotal' | transloco }}:
+          {{ quotePreview() }} {{ form.currency }}
+        </p>
+        <div class="actions">
+          <button hlmBtn type="submit">
+            {{ 'common.save' | transloco }}
+          </button>
+          <button hlmBtn variant="outline" type="button" (click)="closeDrawer()">
+            {{ 'common.cancel' | transloco }}
+          </button>
+        </div>
+      </form>
     }
-    @if (can('close-early')) {
-      <button hlmBtn variant="outline" type="button" (click)="pending.set('close-early')">
-        {{ 'sourcing.closeEarly' | transloco }}
-      </button>
-    }
-    @if (can('cancel')) {
-      <button hlmBtn variant="outline" type="button" (click)="pending.set('cancel')">
-        {{ 'sourcing.cancel' | transloco }}
-      </button>
-    }
-  </div>
-
+  }
+</app-form-drawer>
+<app-form-drawer
+  [open]="pending() === 'extend'"
+  [title]="'sourcing.extend' | transloco"
+  (closed)="closeDrawer()"
+>
+  @if (pending() === 'extend') {
+    <app-problem-feedback [error]="error()" (reload)="load()" />
+    <form id="extend-form" class="drawer-form" (submit)="$event.preventDefault(); extend()">
+      <label for="newDeadline">{{ 'sourcing.newDeadline' | transloco }}</label>
+      <input
+        id="newDeadline"
+        hlmInput
+        type="datetime-local"
+        [value]="deadline()"
+        (input)="deadline.set($any($event.target).value)"
+      />
+      <label for="extendReason">{{ 'common.reason' | transloco }}</label>
+      <input
+        id="extendReason"
+        hlmInput
+        [value]="reason()"
+        (input)="reason.set($any($event.target).value)"
+      />
+      <div class="actions">
+        <button hlmBtn variant="outline" type="button" (click)="closeDrawer()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button hlmBtn type="submit" [disabled]="!deadline() || !reason().trim()">
+          {{ 'sourcing.extend' | transloco }}
+        </button>
+      </div>
+    </form>
+  }
+</app-form-drawer>
+<app-form-drawer
+  [open]="pending() === 'award'"
+  [title]="'sourcing.confirmAward' | transloco"
+  (closed)="closeDrawer()"
+>
   @if (pending() === 'award' && awardEntry(); as entry) {
-    <section
-      class="editor"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="award-title"
-      (keydown.escape)="pending.set(undefined)"
-    >
-      <h2 id="award-title">{{ 'sourcing.confirmAward' | transloco }}</h2>
+    <app-problem-feedback [error]="error()" (reload)="load()" />
+    <form class="drawer-form" (submit)="$event.preventDefault(); award()">
       <p>
         {{ entry.supplierLegalName }} · {{ entry.rawTotal | money }} ·
         {{ entry.normalizedTotal | money }} · {{ 'sourcing.rank' | transloco }} {{ entry.rank }}
       </p>
       <p class="hint">{{ 'sourcing.awardHelp' | transloco }}</p>
-      <div class="form-grid">
-        <label for="justification">{{ 'sourcing.justification' | transloco }}</label>
+      <label for="justification">{{ 'sourcing.justification' | transloco }}</label>
+      <input
+        id="justification"
+        hlmInput
+        [value]="justification()"
+        (input)="justification.set($any($event.target).value)"
+      />
+      @if (waiverNeeded().includes('insufficient')) {
+        <label for="insufficientReason">{{ 'sourcing.insufficientReason' | transloco }}</label>
         <input
-          id="justification"
+          id="insufficientReason"
           hlmInput
-          [value]="justification()"
-          (input)="justification.set($any($event.target).value)"
+          [value]="insufficientReason()"
+          (input)="insufficientReason.set($any($event.target).value)"
         />
-        @if (waiverNeeded().includes('insufficient')) {
-          <label for="insufficientReason">{{ 'sourcing.insufficientReason' | transloco }}</label>
-          <input
-            id="insufficientReason"
-            hlmInput
-            [value]="insufficientReason()"
-            (input)="insufficientReason.set($any($event.target).value)"
-          />
-        }
-        @if (waiverNeeded().includes('non-leading')) {
-          <label for="nonLeadingReason">{{ 'sourcing.nonLeadingReason' | transloco }}</label>
-          <input
-            id="nonLeadingReason"
-            hlmInput
-            [value]="nonLeadingReason()"
-            (input)="nonLeadingReason.set($any($event.target).value)"
-          />
-        }
-      </div>
+      }
+      @if (waiverNeeded().includes('non-leading')) {
+        <label for="nonLeadingReason">{{ 'sourcing.nonLeadingReason' | transloco }}</label>
+        <input
+          id="nonLeadingReason"
+          hlmInput
+          [value]="nonLeadingReason()"
+          (input)="nonLeadingReason.set($any($event.target).value)"
+        />
+      }
       <div class="actions">
-        <button hlmBtn variant="outline" type="button" (click)="pending.set(undefined)">
+        <button hlmBtn variant="outline" type="button" (click)="closeDrawer()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button hlmBtn type="button" (click)="award()">
+        <button hlmBtn type="submit">
           {{ 'sourcing.submitAward' | transloco }}
         </button>
       </div>
-    </section>
+    </form>
   }
-}
+</app-form-drawer>
 <app-action-confirmation
   [request]="confirmation()"
   (confirmed)="confirm($event)"

@@ -165,6 +165,10 @@ const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Invalidated: 'danger',
 };
 
+export function statusTone(status: string): StatusTone {
+  return STATUS_TONES[status] ?? 'neutral';
+}
+
 @Component({
   selector: 'app-status-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -206,7 +210,7 @@ export class StatusBadge {
   readonly status = input.required<string>();
   /** Translation group; entity-specific groups keep grammatical gender right (e.g. supplier `Ativo`). */
   readonly prefix = input('statuses');
-  protected readonly tone = computed(() => STATUS_TONES[this.status()] ?? 'neutral');
+  protected readonly tone = computed(() => statusTone(this.status()));
   /** Unknown statuses fall back to the raw value rather than showing a translation key. */
   protected readonly key = computed(() => `${this.prefix()}.${this.status()}`);
 }

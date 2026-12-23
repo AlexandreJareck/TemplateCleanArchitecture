@@ -395,7 +395,9 @@ async function login(page: Page) {
 }
 
 async function enterQuote(page: Page, supplier: string, unitPrice: string) {
-  await page.getByLabel('Fornecedor', { exact: true }).last().selectOption({ label: supplier });
+  // The drawer stays open after a refused quote, with everything that was typed.
+  if (!(await page.getByRole('dialog').isVisible()))
+    await page.getByRole('button', { name: `Registrar proposta: ${supplier}` }).click();
   await page.getByLabel('Preço unitário estimado #1').fill(unitPrice);
   await page.getByLabel('Válida até').fill('2027-04-30');
   await page.getByLabel('Prazo de entrega (dias)').fill('7');
@@ -413,6 +415,10 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
     .getByRole('link', { name: 'Cotações' })
     .click();
   await expect(page.getByRole('heading', { name: 'Requisições aguardando cotação' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Todas/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   expect(await axeViolations(page)).toEqual([]);
   await page.getByRole('button', { name: 'Iniciar cotação competitiva' }).click();
   await expect(page).toHaveURL(/\/sourcing\/rfq1$/);
@@ -430,6 +436,8 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
   await expect(page.getByText('Cotação publicada; convites enfileirados.')).toBeVisible();
   // Instants render in the organization time zone in pt-BR (F-06).
   await expect(page.getByTestId('deadline')).toContainText('04/03/2027');
+  const step = page.getByRole('list', { name: 'Etapas da cotação' }).locator('[aria-current]');
+  await expect(step).toContainText('Receber propostas');
 
   await enterQuote(page, 'Beta Distribuidora SA', '95');
   await expect(
@@ -471,6 +479,7 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
   await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await expect(page.getByText('Seleção enviada para aprovação.')).toBeVisible();
   await expect(page.getByTestId('award')).toContainText('Em aprovação');
+  await expect(step).toContainText('Enviar');
   expect(await axeViolations(page)).toEqual([]);
 
   expect(state.awardBodies[0]).toMatchObject({ quoteRevisionId: 'rev-s2', nonLeadingReason: null });
