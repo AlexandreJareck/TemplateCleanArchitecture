@@ -157,8 +157,11 @@ describe('BudgetPeriodsPage (BUD-001, BUD-011)', () => {
     );
   });
 
-  it('creates a period from a complete form and clears it', async () => {
+  it('creates a period in the drawer, closes it and opens it empty again', async () => {
     const { fixture, root, port } = await render(BudgetPeriodsPage, ['budget.periods.manage']);
+    expect(root.querySelector('form')).toBeNull();
+    click(root, 'budget.newPeriod');
+    await settle(fixture);
     submit(root);
     expect(port.createPeriod).not.toHaveBeenCalled();
     const inputs = root.querySelectorAll<HTMLInputElement>('form input');
@@ -175,7 +178,10 @@ describe('BudgetPeriodsPage (BUD-001, BUD-011)', () => {
       startDate: '2028-01-01',
       endDate: '2028-12-31',
     });
-    expect(inputs[0]!.value).toBe('');
+    expect(root.querySelector('form')).toBeNull();
+    click(root, 'budget.newPeriod');
+    await settle(fixture);
+    expect(root.querySelector<HTMLInputElement>('form input')!.value).toBe('');
   });
 });
 
@@ -200,6 +206,8 @@ describe('BudgetAllocationsPage (BUD-002, CALC-003)', () => {
     const { fixture, root, port } = await render(BudgetAllocationsPage, [
       'budget.allocations.manage',
     ]);
+    click(root, 'budget.newAllocation');
+    await settle(fixture);
     const selects = root.querySelectorAll<HTMLSelectElement>('form select');
     expect([...selects[0]!.options].map((option) => option.value)).toEqual(['', 'fy26', 'fy27']);
     fixture.componentInstance.model.set({
@@ -218,6 +226,28 @@ describe('BudgetAllocationsPage (BUD-002, CALC-003)', () => {
       amount: '2500.50',
     });
     expect(port.listAllocations).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('form')).toBeNull();
+  });
+
+  it('keeps the drawer and the typed values when the server refuses the allocation', async () => {
+    const { fixture, root } = await render(BudgetAllocationsPage, ['budget.allocations.manage'], {
+      ...budgetPort(),
+      createAllocation: vi.fn(async () => problem('conflict', 'budget.duplicate')) as never,
+    });
+    click(root, 'budget.newAllocation');
+    await settle(fixture);
+    fixture.componentInstance.model.set({
+      fiscalPeriodId: 'fy26',
+      costCenterId: 'cc1',
+      currency: 'BRL',
+      amount: '10.00',
+    });
+    await settle(fixture);
+    submit(root);
+    await settle(fixture);
+    expect(root.querySelectorAll('[data-testid=problem-feedback]')).toHaveLength(1);
+    expect(text(find(root, '[role=dialog]'))).toContain('budget.duplicate');
+    expect(fixture.componentInstance.model().amount).toBe('10.00');
   });
 });
 

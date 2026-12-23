@@ -4,9 +4,12 @@ import type { ApplicationError } from '@application/common/application-error';
 import type { Page } from '@application/master-data/master-data';
 import type { FiscalPeriod } from '@application/procurement/procurement';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { ActionConfirmation, type ActionConfirmationRequest } from '../shared/action-confirmation';
+import { FormDrawer } from '../shared/form-drawer';
 import { ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { SessionFacade } from '../state/session.facade';
 import { BUDGET_PORT } from '../state/ports';
@@ -27,9 +30,12 @@ import { LocalDatePipe } from '../shared/display';
     ActionConfirmation,
     ProblemFeedback,
     StatusBadge,
+    FormDrawer,
+    NgIcon,
   ],
+  providers: [provideIcons({ lucidePlus })],
   templateUrl: './budget-periods.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './list-pages.css'],
 })
 export class BudgetPeriodsPage {
   private readonly port = inject(BUDGET_PORT);
@@ -46,6 +52,7 @@ export class BudgetPeriodsPage {
   readonly pending = signal<{ period: FiscalPeriod; transition: 'open' | 'close' } | undefined>(
     undefined,
   );
+  readonly creating = signal(false);
   readonly model = signal({ code: '', name: '', startDate: '', endDate: '' });
   readonly periodForm = form(this.model, (path) => {
     required(path.code);
@@ -93,12 +100,23 @@ export class BudgetPeriodsPage {
     else this.error.set(result.error);
   }
 
+  openCreate() {
+    this.error.set(undefined);
+    this.model.set({ code: '', name: '', startDate: '', endDate: '' });
+    this.creating.set(true);
+  }
+
+  closeCreate() {
+    this.creating.set(false);
+    this.error.set(undefined);
+  }
+
   async create(event: Event) {
     event.preventDefault();
     if (this.periodForm().invalid()) return;
     const result = await this.port.createPeriod(this.model());
     if (result.ok) {
-      this.model.set({ code: '', name: '', startDate: '', endDate: '' });
+      this.creating.set(false);
       await this.load();
     } else this.error.set(result.error);
   }

@@ -5,8 +5,11 @@ import type { ApplicationError } from '@application/common/application-error';
 import type { MasterDataItem, Page } from '@application/master-data/master-data';
 import type { BudgetAllocation, FiscalPeriod } from '@application/procurement/procurement';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
+import { FormDrawer } from '../shared/form-drawer';
 import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { SessionFacade } from '../state/session.facade';
 import { BUDGET_PORT, MASTER_DATA_PORT } from '../state/ports';
@@ -28,9 +31,12 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     MoneyPipe,
     ProblemFeedback,
     StatusBadge,
+    FormDrawer,
+    NgIcon,
   ],
+  providers: [provideIcons({ lucidePlus })],
   templateUrl: './budget-allocations.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './list-pages.css'],
 })
 export class BudgetAllocationsPage {
   private readonly port = inject(BUDGET_PORT);
@@ -47,6 +53,7 @@ export class BudgetAllocationsPage {
   readonly costCenters = signal<readonly MasterDataItem[]>([]);
   readonly periodFilter = signal('');
   readonly error = signal<ApplicationError | undefined>(undefined);
+  readonly creating = signal(false);
   readonly model = signal({ fiscalPeriodId: '', costCenterId: '', currency: 'BRL', amount: '' });
   readonly allocationForm = form(this.model, (path) => {
     required(path.fiscalPeriodId);
@@ -85,12 +92,23 @@ export class BudgetAllocationsPage {
     return costCenter ? `${costCenter.code} — ${costCenter.name}` : id;
   }
 
+  openCreate() {
+    this.error.set(undefined);
+    this.model.set({ fiscalPeriodId: '', costCenterId: '', currency: 'BRL', amount: '' });
+    this.creating.set(true);
+  }
+
+  closeCreate() {
+    this.creating.set(false);
+    this.error.set(undefined);
+  }
+
   async create(event: Event) {
     event.preventDefault();
     if (this.allocationForm().invalid()) return;
     const result = await this.port.createAllocation(this.model());
     if (result.ok) {
-      this.model.set({ fiscalPeriodId: '', costCenterId: '', currency: 'BRL', amount: '' });
+      this.creating.set(false);
       await this.load();
     } else this.error.set(result.error);
   }

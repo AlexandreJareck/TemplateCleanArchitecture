@@ -1,85 +1,99 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.budgetAllocations' | transloco }}</p>
+<header class="page-head">
   <h1>{{ 'nav.budgetAllocations' | transloco }}</h1>
+  @if (canManage) {
+    <button hlmBtn type="button" (click)="openCreate()">
+      <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'budget.newAllocation' | transloco }}
+    </button>
+  }
 </header>
-<div class="toolbar">
-  <label for="periodFilter">{{ 'budget.period' | transloco }}</label>
-  <hlm-native-select
-    class="w-full"
-    selectId="periodFilter"
-    [value]="periodFilter()"
-    (valueChange)="filter($any($event))"
-  >
-    <option hlmNativeSelectOption value="">{{ 'budget.allPeriods' | transloco }}</option>
-    @for (period of periods(); track period.id) {
-      <option hlmNativeSelectOption [value]="period.id">{{ period.code }}</option>
-    }
-  </hlm-native-select>
-</div>
-<app-problem-feedback [error]="error()" (reload)="load()" />
-@if (page().items.length === 0) {
-  <div class="empty">
-    <h2>{{ 'common.empty' | transloco }}</h2>
-  </div>
-} @else {
-  <div
-    class="table-scroll"
-    role="region"
-    tabindex="0"
-    [attr.aria-label]="'nav.budgetAllocations' | transloco"
-  >
-    <table hlmTable>
-      <thead hlmTHead>
-        <tr hlmTr>
-          <th hlmTh>{{ 'budget.period' | transloco }}</th>
-          <th hlmTh>{{ 'requisition.costCenter' | transloco }}</th>
-          <th hlmTh>{{ 'budget.amount' | transloco }}</th>
-          <th hlmTh>{{ 'budget.reserved' | transloco }}</th>
-          <th hlmTh>{{ 'budget.available' | transloco }}</th>
-          <th hlmTh>{{ 'fields.status' | transloco }}</th>
-          <th hlmTh>{{ 'common.actions' | transloco }}</th>
-        </tr>
-      </thead>
-      <tbody hlmTBody>
-        @for (allocation of page().items; track allocation.id) {
-          <tr hlmTr>
-            <td hlmTd [attr.data-label]="'budget.period' | transloco">
-              {{ periodCode(allocation.fiscalPeriodId) }}
-            </td>
-            <td hlmTd [attr.data-label]="'requisition.costCenter' | transloco">
-              {{ costCenterLabel(allocation.costCenterId) }}
-            </td>
-            <td hlmTd [attr.data-label]="'budget.amount' | transloco">
-              {{ allocation.amount | money }}
-            </td>
-            <td hlmTd [attr.data-label]="'budget.reserved' | transloco">
-              {{ allocation.reserved | money }}
-            </td>
-            <td hlmTd [attr.data-label]="'budget.available' | transloco">
-              {{ allocation.available | money }}
-            </td>
-            <td hlmTd [attr.data-label]="'fields.status' | transloco">
-              <app-status-badge [status]="allocation.status" />
-            </td>
-            <td hlmTd>
-              <a
-                hlmBtn
-                size="sm"
-                variant="outline"
-                [routerLink]="['/budget/allocations', allocation.id]"
-                >{{ 'common.details' | transloco }}</a
-              >
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+@if (!creating()) {
+  <app-problem-feedback [error]="error()" (reload)="load()" />
 }
-@if (canManage) {
-  <section class="panel" aria-labelledby="new-allocation-title">
-    <h2 id="new-allocation-title">{{ 'budget.newAllocation' | transloco }}</h2>
-    <form class="form-grid" (submit)="create($event)" novalidate>
+<div class="list-card">
+  <div class="search">
+    <label for="periodFilter"
+      >{{ 'budget.period' | transloco }}
+      <hlm-native-select
+        class="w-full sm:max-w-xs"
+        selectId="periodFilter"
+        [value]="periodFilter()"
+        (valueChange)="filter($any($event))"
+      >
+        <option hlmNativeSelectOption value="">{{ 'budget.allPeriods' | transloco }}</option>
+        @for (period of periods(); track period.id) {
+          <option hlmNativeSelectOption [value]="period.id">{{ period.code }}</option>
+        }
+      </hlm-native-select>
+    </label>
+  </div>
+  @if (page().items.length === 0) {
+    <div class="empty">
+      <h2>{{ 'common.empty' | transloco }}</h2>
+    </div>
+  } @else {
+    <div
+      class="table-scroll"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'nav.budgetAllocations' | transloco"
+    >
+      <table hlmTable>
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh>{{ 'budget.period' | transloco }}</th>
+            <th hlmTh>{{ 'requisition.costCenter' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'budget.amount' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'budget.reserved' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'budget.available' | transloco }}</th>
+            <th hlmTh>{{ 'fields.status' | transloco }}</th>
+            <th hlmTh>{{ 'common.actions' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (allocation of page().items; track allocation.id) {
+            <tr hlmTr>
+              <td hlmTd [attr.data-label]="'budget.period' | transloco">
+                {{ periodCode(allocation.fiscalPeriodId) }}
+              </td>
+              <td hlmTd [attr.data-label]="'requisition.costCenter' | transloco">
+                {{ costCenterLabel(allocation.costCenterId) }}
+              </td>
+              <td hlmTd class="amount" [attr.data-label]="'budget.amount' | transloco">
+                {{ allocation.amount | money }}
+              </td>
+              <td hlmTd class="amount" [attr.data-label]="'budget.reserved' | transloco">
+                {{ allocation.reserved | money }}
+              </td>
+              <td hlmTd class="amount" [attr.data-label]="'budget.available' | transloco">
+                {{ allocation.available | money }}
+              </td>
+              <td hlmTd [attr.data-label]="'fields.status' | transloco">
+                <app-status-badge [status]="allocation.status" />
+              </td>
+              <td hlmTd>
+                <a
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  [routerLink]="['/budget/allocations', allocation.id]"
+                  >{{ 'common.details' | transloco }}</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+<app-form-drawer
+  [open]="creating()"
+  [title]="'budget.newAllocation' | transloco"
+  (closed)="closeCreate()"
+>
+  @if (creating()) {
+    <app-problem-feedback [error]="error()" (reload)="load()" />
+    <form class="drawer-form" (submit)="create($event)" novalidate>
       <label>
         {{ 'budget.period' | transloco }}
         <hlm-native-select class="w-full" [formField]="allocationForm.fiscalPeriodId">
@@ -115,10 +129,13 @@
         }}<input hlmInput inputmode="decimal" [formField]="allocationForm.amount"
       /></label>
       <div class="actions">
+        <button hlmBtn variant="outline" type="button" (click)="closeCreate()">
+          {{ 'common.cancel' | transloco }}
+        </button>
         <button hlmBtn type="submit" [disabled]="allocationForm().invalid()">
           {{ 'common.create' | transloco }}
         </button>
       </div>
     </form>
-  </section>
-}
+  }
+</app-form-drawer>
