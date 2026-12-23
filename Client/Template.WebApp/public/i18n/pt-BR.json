@@ -61,7 +61,7 @@
     "password": "Senha",
     "enter": "Acessar",
     "logout": "Sair",
-    "logoutAll": "Encerrar todas",
+    "logoutAll": "Sair em todos os dispositivos",
     "failed": "Não foi possível entrar",
     "subtitle": "Use sua conta corporativa para acessar a plataforma.",
     "tagline": "Compras corporativas do pedido ao recebimento.",
@@ -73,6 +73,8 @@
   "shell": {
     "skip": "Ir para o conteúdo",
     "breadcrumbHome": "Início",
+    "mainNavigation": "Principal",
+    "openMenu": "Menu",
     "closeMenu": "Fechar menu",
     "theme": {
       "light": "Tema claro (clique para escuro)",
@@ -930,11 +932,10 @@
     "receiptLinesTable": "Tabela de itens recebidos"
   },
   "navGroups": {
-    "overview": "Visão geral",
-    "procurement": "Compras",
+    "requisitions": "Requisições",
+    "purchaseOrders": "Pedidos",
     "budget": "Orçamento",
-    "masterData": "Cadastros",
-    "insights": "Análises"
+    "masterData": "Cadastros"
   },
   "supplierStatuses": {
     "Draft": "Rascunho",

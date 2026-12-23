@@ -73,6 +73,8 @@
   "shell": {
     "skip": "Skip to content",
     "breadcrumbHome": "Home",
+    "mainNavigation": "Main",
+    "openMenu": "Menu",
     "closeMenu": "Close menu",
     "theme": {
       "light": "Light theme (click for dark)",
@@ -930,11 +932,10 @@
     "receiptLinesTable": "Received lines table"
   },
   "navGroups": {
-    "overview": "Overview",
-    "procurement": "Procurement",
+    "requisitions": "Requisitions",
+    "purchaseOrders": "Orders",
     "budget": "Budget",
-    "masterData": "Master data",
-    "insights": "Insights"
+    "masterData": "Master data"
   },
   "supplierStatuses": {
     "Draft": "Draft",

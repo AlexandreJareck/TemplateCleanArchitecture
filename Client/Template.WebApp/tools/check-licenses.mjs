@@ -28,7 +28,10 @@ const allowed = new Set([
   '(MIT OR CC0-1.0)',
   '(WTFPL OR MIT)',
 ]);
-const exceptions = new Set(['union@0.5.0']); // Its packaged LICENSE is the MIT text; package.json omits the identifier.
+const exceptions = new Set([
+  'union@0.5.0', // Its packaged LICENSE is the MIT text; package.json omits the identifier.
+  '@fontsource-variable/sora@5.3.1', // SIL OFL 1.1 font files, self-hosted unmodified; only this font is accepted.
+]);
 const rejected = [];
 let packages = 0;
 
@@ -43,6 +46,4 @@ for (const [license, entries] of Object.entries(inventory)) {
 }
 
 if (rejected.length > 0) throw new Error(`Unapproved licenses:\n${rejected.join('\n')}`);
-console.log(
-  `${packages} dependency records use approved licenses (1 documented metadata exception).`,
-);
+console.log(`${packages} dependency records use approved licenses (2 documented exceptions).`);

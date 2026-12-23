@@ -101,7 +101,7 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
 
   await test.step('requester creates and submits a requisition (budget reserved)', async () => {
     const page = await signIn(browser, 'demo.requester');
-    await nav(page, 'Minhas requisições');
+    await nav(page, 'Requisições');
     await page.getByRole('link', { name: 'Nova requisição' }).click();
     // TEC-INFRA is managed by demo.manager (level 1); its department head is demo.department-head (level 2).
     const costCenter = page.getByLabel('Centro de custo');

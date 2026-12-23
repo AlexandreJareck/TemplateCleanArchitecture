@@ -97,13 +97,11 @@ import { SessionFacade } from '../state/session.facade';
           flex-direction: column;
           justify-content: space-between;
           padding: var(--space-8);
-          color: var(--on-brand);
-          background:
-            radial-gradient(circle at 20% 15%, var(--brand-glow), transparent 55%),
-            linear-gradient(160deg, var(--brand-hero-from), var(--brand-gradient-to));
+          color: var(--ink);
+          background: var(--brand-magenta);
         }
         .brand-mark {
-          font-size: 1.125rem;
+          font-size: 1.375rem;
         }
         .brand-copy h2 {
           margin: 0 0 var(--space-6);
@@ -123,7 +121,6 @@ import { SessionFacade } from '../state/session.facade';
           display: flex;
           align-items: center;
           gap: var(--space-3);
-          opacity: 0.92;
         }
         .brand-copy li ng-icon {
           display: inline-grid;
@@ -131,13 +128,13 @@ import { SessionFacade } from '../state/session.facade';
           width: 2rem;
           height: 2rem;
           border-radius: var(--radius-md);
-          background: color-mix(in oklch, var(--on-brand) 14%, transparent);
+          background: var(--ink);
+          color: var(--brand-magenta);
           font-size: 1.05rem;
         }
         .brand-footer {
           margin: 0;
-          font-size: 0.8rem;
-          opacity: 0.75;
+          font-size: 0.8125rem;
         }
         .auth-header .compact {
           display: none;
