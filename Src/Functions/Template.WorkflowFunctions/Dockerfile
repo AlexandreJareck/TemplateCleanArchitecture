@@ -1,7 +1,7 @@
 # Phase 31 (ADR-0003): the WorkflowFunctions host on the official Azure Functions 4.x .NET isolated image for .NET 10
-# (host 4.1054.250.10 at pinning time), pinned by digest. It listens on port 80 inside the private Compose network only;
+# (host 4.1056.260.0, .NET runtime 10.0.16, repinned 2026-12-23), pinned by digest. It listens on port 80 inside the private Compose network only;
 # no port is published and the internal HTTP boundary requires the shared key.
-FROM mcr.microsoft.com/azure-functions/dotnet-isolated:4-dotnet-isolated10.0@sha256:2fc73bed0c1377deb3fbb24be75b210b54b0931996312ce68b56adb23ab8d279 AS base
+FROM mcr.microsoft.com/azure-functions/dotnet-isolated:4-dotnet-isolated10.0@sha256:31ff29f4449ac41910206dbf9c3b268c0207aa264d0317641c20f3abc4277472 AS base
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 ARG BUILD_CONFIGURATION=Release

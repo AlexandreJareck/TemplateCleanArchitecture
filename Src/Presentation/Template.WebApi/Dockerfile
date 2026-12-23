@@ -1,5 +1,5 @@
-# Pinned in Phase 14 and patched in Phase 21 (.NET 10.0.13 security release): ASP.NET Core runtime 10.0.13 (digest of 2026-10-14) and, since 2026-12-23, SDK 10.0.405 (global.json).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.13@sha256:d5633778c754e89a386882eddf8dbee6942447a8a4b8267c19cf1e1158d0b0ac AS base
+# Pinned in Phase 14; .NET 10.0.16 security release since 2026-12-23: ASP.NET Core runtime 10.0.16 and SDK 10.0.405 (global.json); both tags pointed to these digests on 2026-12-23.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS base
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
