@@ -100,7 +100,9 @@ public sealed class ArchitectureRulesTests
         var projects = Directory.GetFiles(Root, "*.csproj", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}ExtensionVsix{Path.DirectorySeparatorChar}"))
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}.claude{Path.DirectorySeparatorChar}")); // local agent worktrees are not part of this checkout
+            // Local agent worktrees are not part of this checkout. Matched on the relative path, so the rule still runs when
+            // the checkout itself is one of those worktrees.
+            .Where(path => !Relative(path).StartsWith(".claude/", StringComparison.Ordinal));
 
         var composers = projects
             .Where(path => References(XDocument.Load(path), "ProjectReference")
