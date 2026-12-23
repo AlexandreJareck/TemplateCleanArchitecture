@@ -171,7 +171,7 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
     await expect(page.getByText('Cotação publicada; convites enfileirados.')).toBeVisible();
 
     for (const [index, supplier] of suppliers.slice(0, 3).entries()) {
-      await page.getByLabel('Fornecedor', { exact: true }).last().selectOption({ label: supplier });
+      await page.getByRole('button', { name: `Registrar proposta: ${supplier}` }).click();
       await page.getByLabel('Preço unitário estimado #1').fill(String(1400 + index * 50));
       await page.getByLabel('Válida até').fill(isoDate(30));
       await page.getByLabel('Prazo de entrega (dias)').fill('10');
