@@ -1,9 +1,18 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    <a routerLink="/receiving/queue">{{ 'nav.receiving' | transloco }}</a>
-  </p>
-  <h1>{{ 'purchasing.receiptTitle' | transloco: { number: receipt()?.number ?? '' } }}</h1>
+<header class="head">
+  <div>
+    <p>
+      <a routerLink="/receiving/queue">{{ 'nav.receiving' | transloco }}</a>
+    </p>
+    <h1>
+      {{ 'purchasing.receiptTitle' | transloco: { number: receipt()?.number ?? '' } }}
+    </h1>
+    @if (orderStatus(); as status) {
+      <p>
+        {{ 'purchasing.orderStatus' | transloco }}
+        <app-status-badge prefix="purchasing.statuses" [status]="status" />
+      </p>
+    }
+  </div>
 </header>
 <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
 @if (problemKey(); as key) {
@@ -16,44 +25,6 @@
 }
 
 @if (receipt(); as current) {
-  <section class="panel" aria-labelledby="receipt-summary">
-    <h2 id="receipt-summary">{{ 'purchasing.summary' | transloco }}</h2>
-    <dl class="summary-grid">
-      <div>
-        <dt>{{ 'purchasing.order' | transloco }}</dt>
-        <dd>
-          <a [routerLink]="['/purchasing/orders', current.purchaseOrderId]">{{
-            current.purchaseOrderNumber
-          }}</a>
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.receivedOn' | transloco }}</dt>
-        <dd>{{ current.receivedOn | localDate }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.location' | transloco }}</dt>
-        <dd>{{ current.location ?? '—' }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.deliveryReference' | transloco }}</dt>
-        <dd>{{ current.deliveryReference ?? '—' }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
-        <dd>{{ current.policy }}</dd>
-      </div>
-      @if (orderStatus(); as status) {
-        <div>
-          <dt>{{ 'purchasing.orderStatus' | transloco }}</dt>
-          <dd>
-            <app-status-badge prefix="purchasing.statuses" [status]="status" />
-          </dd>
-        </div>
-      }
-    </dl>
-  </section>
-
   <section class="panel" aria-labelledby="receipt-lines">
     <h2 id="receipt-lines">{{ 'purchasing.receiptLines' | transloco }}</h2>
     <div
@@ -67,10 +38,10 @@
           <tr hlmTr>
             <th hlmTh>#</th>
             <th hlmTh>{{ 'purchasing.description' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.received' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.accepted' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.rejected' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.correctedAccepted' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.received' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.accepted' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.rejected' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.correctedAccepted' | transloco }}</th>
             <th hlmTh>{{ 'purchasing.discrepancy' | transloco }}</th>
           </tr>
         </thead>
@@ -81,16 +52,20 @@
               <td hlmTd [attr.data-label]="'purchasing.description' | transloco">
                 {{ line.description }} ({{ line.unitCode }})
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.received' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.received' | transloco">
                 {{ line.receivedQuantity }}
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.accepted' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.accepted' | transloco">
                 {{ line.acceptedQuantity }}
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.rejected' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.rejected' | transloco">
                 {{ line.rejectedQuantity }}
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.correctedAccepted' | transloco">
+              <td
+                hlmTd
+                class="amount"
+                [attr.data-label]="'purchasing.correctedAccepted' | transloco"
+              >
                 {{ line.correctedAcceptedQuantity }}
               </td>
               <td hlmTd [attr.data-label]="'purchasing.discrepancy' | transloco">
@@ -109,85 +84,120 @@
       </table>
     </div>
   </section>
-
-  @if (current.corrections.length > 0) {
-    <section class="panel" aria-labelledby="receipt-corrections">
-      <h2 id="receipt-corrections">{{ 'purchasing.corrections' | transloco }}</h2>
-      <ol class="timeline">
-        @for (correction of current.corrections; track correction.sequence) {
-          <li [attr.data-correction]="correction.sequence">
-            {{
-              'purchasing.correctionEntry'
-                | transloco: { line: correction.poLineNumber, delta: correction.acceptedDelta }
-            }}
-            · “{{ correction.reason }}” <br /><small>{{ correction.at | instant }}</small>
-          </li>
-        }
-      </ol>
-    </section>
-  }
-
-  @if (current.canCorrect) {
-    <section class="panel" aria-labelledby="receipt-correct">
-      <h2 id="receipt-correct">{{ 'purchasing.correct' | transloco }}</h2>
-      <form class="form-grid" (submit)="$event.preventDefault(); correct()" novalidate>
-        <label for="correctionLine"
-          >{{ 'purchasing.correctionLine' | transloco }}
-          <hlm-native-select
-            class="w-full"
-            selectId="correctionLine"
-            [value]="line().toString()"
-            (valueChange)="line.set(+$any($event))"
-          >
-            @for (item of current.lines; track item.poLineNumber) {
-              <option hlmNativeSelectOption [value]="item.poLineNumber">
-                {{ item.poLineNumber }} · {{ item.description }}
-              </option>
+  <div class="columns">
+    <div class="main-column">
+      @if (current.corrections.length > 0) {
+        <section class="panel" aria-labelledby="receipt-corrections">
+          <h2 id="receipt-corrections">{{ 'purchasing.corrections' | transloco }}</h2>
+          <ol class="timeline">
+            @for (correction of current.corrections; track correction.sequence) {
+              <li [attr.data-correction]="correction.sequence">
+                {{
+                  'purchasing.correctionEntry'
+                    | transloco: { line: correction.poLineNumber, delta: correction.acceptedDelta }
+                }}
+                · “{{ correction.reason }}” <br /><small>{{ correction.at | instant }}</small>
+              </li>
             }
-          </hlm-native-select>
-        </label>
-        <label for="correctionDelta"
-          >{{ 'purchasing.correctionDelta' | transloco }}
-          <input
-            id="correctionDelta"
-            hlmInput
-            inputmode="decimal"
-            [value]="delta()"
-            (input)="delta.set($any($event.target).value)"
-          />
-        </label>
-        <label for="correctionReason"
-          >{{ 'common.reason' | transloco }}
-          <textarea
-            hlmTextarea
-            id="correctionReason"
-            rows="3"
-            [attr.maxlength]="reasonMax"
-            [attr.aria-invalid]="showReasonError() ? 'true' : null"
-            [attr.aria-describedby]="
-              showReasonError() ? 'correctionReasonError' : 'correctionReasonHint'
-            "
-            [value]="reason()"
-            (input)="reason.set($any($event.target).value)"
-          ></textarea>
-        </label>
-        @if (showReasonError(); as problem) {
-          <p id="correctionReasonError" class="warning">
-            {{
-              'purchasing.reasonErrors.' + problem | transloco: { min: reasonMin, max: reasonMax }
-            }}
-          </p>
-        } @else {
-          <p id="correctionReasonHint" class="hint">
-            {{ 'purchasing.correctionHint' | transloco }}
-          </p>
-        }
-        <div class="actions">
-          <button hlmBtn type="submit" [disabled]="busy()">
-            {{ 'purchasing.postCorrection' | transloco }}
-          </button>
-        </div>
-      </form>
-    </section>
-  }
+          </ol>
+        </section>
+      }
+
+      @if (current.canCorrect) {
+        <section class="panel" aria-labelledby="receipt-correct">
+          <h2 id="receipt-correct">{{ 'purchasing.correct' | transloco }}</h2>
+          <form class="form-grid" (submit)="$event.preventDefault(); correct()" novalidate>
+            <label for="correctionLine"
+              >{{ 'purchasing.correctionLine' | transloco }}
+              <hlm-native-select
+                class="w-full"
+                selectId="correctionLine"
+                [value]="line().toString()"
+                (valueChange)="line.set(+$any($event))"
+              >
+                @for (item of current.lines; track item.poLineNumber) {
+                  <option hlmNativeSelectOption [value]="item.poLineNumber">
+                    {{ item.poLineNumber }} · {{ item.description }}
+                  </option>
+                }
+              </hlm-native-select>
+            </label>
+            <label for="correctionDelta"
+              >{{ 'purchasing.correctionDelta' | transloco }}
+              <input
+                id="correctionDelta"
+                hlmInput
+                inputmode="decimal"
+                [value]="delta()"
+                (input)="delta.set($any($event.target).value)"
+              />
+            </label>
+            <label class="wide" for="correctionReason"
+              >{{ 'common.reason' | transloco }}
+              <textarea
+                hlmTextarea
+                id="correctionReason"
+                rows="3"
+                [attr.maxlength]="reasonMax"
+                [attr.aria-invalid]="showReasonError() ? 'true' : null"
+                [attr.aria-describedby]="
+                  showReasonError() ? 'correctionReasonError' : 'correctionReasonHint'
+                "
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+              ></textarea>
+            </label>
+            @if (showReasonError(); as problem) {
+              <p id="correctionReasonError" class="warning">
+                {{
+                  'purchasing.reasonErrors.' + problem
+                    | transloco: { min: reasonMin, max: reasonMax }
+                }}
+              </p>
+            } @else {
+              <p id="correctionReasonHint" class="hint">
+                {{ 'purchasing.correctionHint' | transloco }}
+              </p>
+            }
+            <div class="actions">
+              <button hlmBtn type="submit" [disabled]="busy()">
+                {{ 'purchasing.postCorrection' | transloco }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+    </div>
+    <div class="side-column">
+      <section class="panel" aria-labelledby="receipt-summary">
+        <h2 id="receipt-summary">{{ 'purchasing.summary' | transloco }}</h2>
+        <dl class="summary-grid facts">
+          <div>
+            <dt>{{ 'purchasing.order' | transloco }}</dt>
+            <dd>
+              <a [routerLink]="['/purchasing/orders', current.purchaseOrderId]">{{
+                current.purchaseOrderNumber
+              }}</a>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.receivedOn' | transloco }}</dt>
+            <dd>{{ current.receivedOn | localDate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.location' | transloco }}</dt>
+            <dd>{{ current.location ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.deliveryReference' | transloco }}</dt>
+            <dd>{{ current.deliveryReference ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
+            <dd>{{ current.policy }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </div>
 }

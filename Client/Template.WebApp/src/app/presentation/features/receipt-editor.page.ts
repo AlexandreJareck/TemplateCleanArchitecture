@@ -38,7 +38,7 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     ProblemFeedback,
   ],
   templateUrl: './receipt-editor.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class ReceiptEditorPage {
   private readonly purchasing = inject(PURCHASING_PORT);

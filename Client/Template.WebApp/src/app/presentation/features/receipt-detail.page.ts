@@ -39,7 +39,7 @@ import { LocalDatePipe, InstantPipe } from '../shared/display';
     StatusBadge,
   ],
   templateUrl: './receipt-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class ReceiptDetailPage {
   private readonly purchasing = inject(PURCHASING_PORT);
