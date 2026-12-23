@@ -34,6 +34,8 @@ All routes except `/login` require a session. Route guards hide what the user ca
 
 Primary navigation sections (shown only when at least one page is permitted): **Painel**, **Requisições** (minhas, da equipe), **Cotações**, **Aprovações**, **Pedidos**, **Recebimento**, **Orçamento** (períodos, alocações), **Fornecedores**, **Cadastros** (organização, catálogo), **Relatórios**, **Auditoria**. Sections with several pages show them as tabs.
 
+The dashboard (`/`) shows the most urgent pending task first, then up to four more ordered by deadline (`WorkQueueUseCases`, built only from the existing v2 lists the user may read), requisitions in progress by status, the allocations with the lowest balance as ordered by the server, and recent requisitions. Users without a work queue (administration, audit) get shortcuts instead.
+
 Role-specific dashboard entry points: requester → "Nova requisição", my open requisitions; approvers → inbox count and due-soon list; buyer → sourcing queue and approved orders to issue; receiver → receiving queue; budget controller → allocations near exhaustion (server-computed list, no client calculation); auditor → audit search and reports.
 
 ## 2. Screen states
