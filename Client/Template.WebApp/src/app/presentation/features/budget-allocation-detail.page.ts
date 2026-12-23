@@ -35,7 +35,7 @@ const DECIMAL_INPUT = /^\d{1,15}(\.\d{1,2})?$/;
     StatusBadge,
   ],
   templateUrl: './budget-allocation-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class BudgetAllocationDetailPage {
   private readonly port = inject(BUDGET_PORT);
