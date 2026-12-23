@@ -14,7 +14,7 @@ import type { ApplicationError } from '@application/common/application-error';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
-import { MoneyPipe, ProblemFeedback } from '../shared/procurement-ui';
+import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { APPROVAL_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
@@ -43,6 +43,7 @@ type Mode = 'Approved' | 'Rejected' | 'delegate' | 'cancel';
     HlmInput,
     MoneyPipe,
     ProblemFeedback,
+    StatusBadge,
   ],
   templateUrl: './approval-detail.page.html',
   styleUrl: './data-pages.css',

@@ -119,7 +119,7 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
     await page.getByLabel('Quantidade').fill('8');
     await page.getByLabel('Preço unitário estimado (BRL)').fill('1500');
     await page.getByRole('button', { name: 'Salvar' }).nth(1).click();
-    await expect(page.getByText('Total calculado pelo servidor')).toBeVisible();
+    await expect(page.getByText('Total estimado')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Submeter' })).toBeEnabled();
     await page.mouse.move(0, 0);
     expect(await axe(page)).toEqual([]);

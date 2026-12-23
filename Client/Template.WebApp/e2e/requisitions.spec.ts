@@ -314,7 +314,7 @@ test('requester creates a draft, resolves a 412 conflict, submits against budget
   await expect(page.getByText('trace-412')).toBeVisible();
   await page.getByRole('button', { name: 'Recarregar versão atual' }).click();
   await page.getByRole('button', { name: 'Salvar' }).nth(1).click();
-  await expect(page.getByText('Total calculado pelo servidor')).toBeVisible();
+  await expect(page.getByText('Total estimado')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Notebook 14 (IT)' })).toBeVisible();
   await expect(page.getByTestId('available')).toContainText('1.000,00');
   expect(await axeViolations(page)).toEqual([]);

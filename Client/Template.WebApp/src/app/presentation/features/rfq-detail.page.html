@@ -40,7 +40,7 @@
         <dd>{{ current.roundNumber }}</dd>
       </div>
       <div>
-        <dt>{{ 'requisition.number' | transloco }}</dt>
+        <dt>{{ 'approvals.requisition' | transloco }}</dt>
         <dd>
           <a [routerLink]="['/requisitions', current.requisition.id]">{{
             current.requisition.number
@@ -128,7 +128,7 @@
         <li [class.muted]="!invitation.isActive">
           {{ invitation.supplierLegalName }} · {{ invitation.supplierTaxId }} ·
           {{ 'sourcing.statusAtInvitation' | transloco }}:
-          {{ invitation.supplierStatusAtInvitation }}
+          {{ 'supplierStatuses.' + invitation.supplierStatusAtInvitation | transloco }}
           @if (!invitation.isActive) {
             · {{ 'sourcing.removed' | transloco }}
           } @else if (can('remove-invitation')) {

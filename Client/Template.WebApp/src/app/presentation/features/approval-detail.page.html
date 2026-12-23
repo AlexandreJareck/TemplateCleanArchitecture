@@ -26,36 +26,48 @@
   <section class="panel" aria-labelledby="approval-summary">
     <h2 id="approval-summary">{{ 'approvals.summary' | transloco }}</h2>
     <dl class="summary-grid">
-      <dt>{{ 'fields.status' | transloco }}</dt>
-      <dd>
-        <span class="status-badge" [attr.data-status]="current.status">{{
-          'approvals.statuses.' + current.status | transloco
-        }}</span>
-      </dd>
-      <dt>{{ 'approvals.requisition' | transloco }}</dt>
-      <dd>
-        <a [routerLink]="['/requisitions', current.requisitionId]">{{
-          current.requisitionNumber
-        }}</a>
-      </dd>
-      @if (current.requesterName) {
-        <dt>{{ 'approvals.requester' | transloco }}</dt>
-        <dd>{{ current.requesterName }}</dd>
-      }
-      <dt>{{ 'approvals.amount' | transloco }}</dt>
-      <dd>{{ current.amount | money }}</dd>
-      <dt>{{ 'approvals.level' | transloco }}</dt>
-      <dd>{{ current.currentLevel }}/{{ current.finalLevel }}</dd>
-      <dt>{{ 'approvals.policy' | transloco }}</dt>
-      <dd>{{ current.policy }}</dd>
-      @if (current.endedAt) {
-        <dt>{{ 'approvals.endedAt' | transloco }}</dt>
+      <div>
+        <dt>{{ 'fields.status' | transloco }}</dt>
         <dd>
-          {{ current.endedAt | instant }}
-          @if (current.endReason) {
-            · “{{ current.endReason }}”
-          }
+          <app-status-badge prefix="approvals.statuses" [status]="current.status" />
         </dd>
+      </div>
+      <div>
+        <dt>{{ 'approvals.requisition' | transloco }}</dt>
+        <dd>
+          <a [routerLink]="['/requisitions', current.requisitionId]">{{
+            current.requisitionNumber
+          }}</a>
+        </dd>
+      </div>
+      @if (current.requesterName) {
+        <div>
+          <dt>{{ 'approvals.requester' | transloco }}</dt>
+          <dd>{{ current.requesterName }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ 'approvals.amount' | transloco }}</dt>
+        <dd>{{ current.amount | money }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'approvals.level' | transloco }}</dt>
+        <dd>{{ current.currentLevel }}/{{ current.finalLevel }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'approvals.policy' | transloco }}</dt>
+        <dd>{{ current.policy }}</dd>
+      </div>
+      @if (current.endedAt) {
+        <div>
+          <dt>{{ 'approvals.endedAt' | transloco }}</dt>
+          <dd>
+            {{ current.endedAt | instant }}
+            @if (current.endReason) {
+              · “{{ current.endReason }}”
+            }
+          </dd>
+        </div>
       }
     </dl>
   </section>
@@ -120,54 +132,6 @@
       }
     </section>
   }
-
-  <section class="panel" aria-labelledby="approval-steps">
-    <h2 id="approval-steps">{{ 'approvals.steps' | transloco }}</h2>
-    <ol class="timeline">
-      @for (step of current.steps; track step.level) {
-        <li
-          [attr.data-step]="step.level"
-          [attr.aria-current]="isCurrent(step.level) ? 'step' : null"
-        >
-          <strong
-            >{{ 'approvals.levelLabel' | transloco: { level: step.level } }} ·
-            {{ 'approvals.resolvers.' + step.resolver | transloco }}</strong
-          >
-          · {{ 'approvals.stepStatuses.' + step.status | transloco }}
-          @if (step.assigneeName || step.assigneeRole) {
-            <br />{{ 'approvals.assignee' | transloco }}:
-            {{
-              step.assigneeName ?? ('approvals.roleGroup' | transloco: { role: step.assigneeRole })
-            }}
-          }
-          @if (step.status === 'Pending' && step.dueAt) {
-            <br />{{ 'approvals.dueAt' | transloco }}: {{ step.dueAt | instant }}
-            @if (due(step.dueAt); as state) {
-              @if (state === 'overdue' || state === 'due-soon') {
-                <span class="warning">{{ 'approvals.due.' + state | transloco }}</span>
-              }
-            }
-            @if (step.remindedAt) {
-              · {{ 'approvals.remindedAt' | transloco }} {{ step.remindedAt | instant }}
-            }
-          }
-          @if (step.escalationCount > 0) {
-            <br /><span class="notice">{{
-              'approvals.escalations' | transloco: { count: step.escalationCount }
-            }}</span>
-          }
-          @if (step.decidedAt) {
-            <br /><small
-              >{{ step.decidedByName ?? '—' }} · {{ step.decidedAt | instant }}
-              @if (step.reason) {
-                · “{{ step.reason }}”
-              }
-            </small>
-          }
-        </li>
-      }
-    </ol>
-  </section>
 
   @if (hasActions()) {
     <section class="panel" aria-labelledby="approval-actions">
@@ -273,6 +237,54 @@
       }
     </section>
   }
+
+  <section class="panel" aria-labelledby="approval-steps">
+    <h2 id="approval-steps">{{ 'approvals.steps' | transloco }}</h2>
+    <ol class="timeline">
+      @for (step of current.steps; track step.level) {
+        <li
+          [attr.data-step]="step.level"
+          [attr.aria-current]="isCurrent(step.level) ? 'step' : null"
+        >
+          <strong
+            >{{ 'approvals.levelLabel' | transloco: { level: step.level } }} ·
+            {{ 'approvals.resolvers.' + step.resolver | transloco }}</strong
+          >
+          · {{ 'approvals.stepStatuses.' + step.status | transloco }}
+          @if (step.assigneeName || step.assigneeRole) {
+            <br />{{ 'approvals.assignee' | transloco }}:
+            {{
+              step.assigneeName ?? ('approvals.roleGroup' | transloco: { role: step.assigneeRole })
+            }}
+          }
+          @if (step.status === 'Pending' && step.dueAt) {
+            <br />{{ 'approvals.dueAt' | transloco }}: {{ step.dueAt | instant }}
+            @if (due(step.dueAt); as state) {
+              @if (state === 'overdue' || state === 'due-soon') {
+                <span class="warning">{{ 'approvals.due.' + state | transloco }}</span>
+              }
+            }
+            @if (step.remindedAt) {
+              · {{ 'approvals.remindedAt' | transloco }} {{ step.remindedAt | instant }}
+            }
+          }
+          @if (step.escalationCount > 0) {
+            <br /><span class="notice">{{
+              'approvals.escalations' | transloco: { count: step.escalationCount }
+            }}</span>
+          }
+          @if (step.decidedAt) {
+            <br /><small
+              >{{ step.decidedByName ?? '—' }} · {{ step.decidedAt | instant }}
+              @if (step.reason) {
+                · “{{ step.reason }}”
+              }
+            </small>
+          }
+        </li>
+      }
+    </ol>
+  </section>
 
   <section class="panel" aria-labelledby="approval-history">
     <h2 id="approval-history">{{ 'requisition.timeline' | transloco }}</h2>
