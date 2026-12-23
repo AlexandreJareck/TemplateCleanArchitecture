@@ -472,7 +472,8 @@
     "lengthHint": "File size in bytes.",
     "listSummary": "{{open}} in progress, {{approval}} in approval",
     "finished": "Finished",
-    "noMatch": "No requisition matches these filters. Choose another status or clear the search."
+    "noMatch": "No requisition matches these filters. Choose another status or clear the search.",
+    "reviewAndSubmit": "Review and submit"
   },
   "budget": {
     "availability": "Budget availability",
