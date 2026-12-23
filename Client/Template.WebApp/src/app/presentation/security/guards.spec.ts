@@ -34,6 +34,17 @@ describe('route guards', () => {
     expect(result?.toString()).toBe('/unavailable');
   });
 
+  it('explains a refresh limit and keeps the destination instead of asking to sign in', async () => {
+    setup({ status: 'checking' }, { kind: 'rate-limited', code: 'auth.rate-limited' });
+    const result = await TestBed.runInInjectionContext(() =>
+      authenticatedGuard(
+        {} as ActivatedRouteSnapshot,
+        { url: '/requisitions/7' } as RouterStateSnapshot,
+      ),
+    );
+    expect(result?.toString()).toBe('/busy?returnUrl=%2Frequisitions%2F7');
+  });
+
   it('routes an expired anonymous session to login with context', async () => {
     setup({ status: 'anonymous', reason: 'expired' });
     const result = await TestBed.runInInjectionContext(() =>

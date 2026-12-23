@@ -51,7 +51,10 @@
               </td>
               <td hlmTd [attr.data-label]="'approvals.assignee' | transloco">
                 @if (item.assigneeRole) {
-                  {{ 'approvals.roleGroup' | transloco: { role: item.assigneeRole } }}
+                  {{
+                    'approvals.roleGroup'
+                      | transloco: { role: (item.assigneeRole | codeLabel: 'roles') }
+                  }}
                 } @else {
                   {{ 'approvals.assignedToMe' | transloco }}
                 }

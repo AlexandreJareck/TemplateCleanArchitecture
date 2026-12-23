@@ -10,6 +10,7 @@ import {
   type QuoteSource,
   type Rfq,
   type RfqAction,
+  type RfqAward,
   type RfqHistoryEntry,
   type RfqStep,
   type RfqSupplier,
@@ -28,7 +29,14 @@ import { SessionFacade } from '../state/session.facade';
 import { MASTER_DATA_PORT, SOURCING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
-import { LocalDatePipe, InstantPipe, ActorName } from '../shared/display';
+import {
+  LocalDatePipe,
+  InstantPipe,
+  ActorName,
+  CodeLabelPipe,
+  PolicyVersionPipe,
+  TaxIdLabelPipe,
+} from '../shared/display';
 
 type Pending = 'cancel' | 'close-early' | 'withdraw-quote' | 'award' | 'extend' | undefined;
 
@@ -62,6 +70,9 @@ const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
   selector: 'app-rfq-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CodeLabelPipe,
+    PolicyVersionPipe,
+    TaxIdLabelPipe,
     LocalDatePipe,
     InstantPipe,
     ActorName,
@@ -190,6 +201,14 @@ export class RfqDetailPage {
 
   constructor() {
     this.route.paramMap.subscribe(() => void this.load());
+  }
+
+  /** The awarded total in the base or requisition currency, only when it adds information. */
+  protected converted(award: RfqAward) {
+    const currency = award.awardedTotal?.currency;
+    return [award.normalizedTotal, award.requisitionCurrencyTotal].find(
+      (total) => total && total.currency !== currency,
+    );
   }
 
   can(action: RfqAction) {

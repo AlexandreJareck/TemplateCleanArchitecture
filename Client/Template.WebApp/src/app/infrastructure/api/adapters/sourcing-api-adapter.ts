@@ -383,6 +383,7 @@ export function mapRfq(value: RfqView): Rfq {
     invitations: (value.invitations ?? []).map((invitation) => ({
       supplierId: invitation.supplierId ?? '',
       supplierLegalName: invitation.supplierLegalName ?? '',
+      supplierCountry: invitation.supplierCountry ?? undefined,
       supplierTaxId: invitation.supplierTaxId ?? '',
       supplierStatusAtInvitation: invitation.supplierStatusAtInvitation ?? '',
       invitedAt: invitation.invitedAt ?? '',

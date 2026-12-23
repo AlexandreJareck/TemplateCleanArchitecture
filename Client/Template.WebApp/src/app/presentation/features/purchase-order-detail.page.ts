@@ -17,7 +17,7 @@ import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-u
 import { PURCHASING_PORT } from '../state/ports';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { HlmTextareaImports } from '@presentation/shared-ui/textarea';
-import { LocalDatePipe, InstantPipe } from '../shared/display';
+import { LocalDatePipe, InstantPipe, CodeLabelPipe, PolicyVersionPipe } from '../shared/display';
 
 type Confirmation = 'issue' | 'cancel' | 'short-close';
 
@@ -31,6 +31,8 @@ type Confirmation = 'issue' | 'cancel' | 'short-close';
   selector: 'app-purchase-order-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CodeLabelPipe,
+    PolicyVersionPipe,
     LocalDatePipe,
     InstantPipe,
     ...HlmTextareaImports,

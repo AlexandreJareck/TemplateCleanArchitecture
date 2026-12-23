@@ -41,7 +41,7 @@
         <thead hlmTHead>
           <tr hlmTr>
             <th hlmTh>{{ 'fields.name' | transloco }}</th>
-            <th hlmTh>CNPJ</th>
+            <th hlmTh>{{ 'supplier.taxId' | transloco }}</th>
             <th hlmTh>{{ 'fields.status' | transloco }}</th>
             <th hlmTh>{{ 'common.actions' | transloco }}</th>
           </tr>
@@ -50,7 +50,7 @@
           @for (item of page().items; track item.id) {
             <tr hlmTr>
               <td hlmTd [attr.data-label]="'fields.name' | transloco">{{ item.legalName }}</td>
-              <td hlmTd data-label="CNPJ">{{ item.taxId }}</td>
+              <td hlmTd [attr.data-label]="'supplier.taxId' | transloco">{{ item.taxId }}</td>
               <td hlmTd [attr.data-label]="'fields.status' | transloco">
                 <app-status-badge prefix="supplierStatuses" [status]="item.status" />
               </td>
@@ -91,8 +91,9 @@
       ><input id="tradeName" hlmInput [formField]="supplierForm.tradeName" /><label for="country">{{
         'supplier.country' | transloco
       }}</label
-      ><input id="country" hlmInput [formField]="supplierForm.country" /><label for="taxId"
-        >CNPJ</label
+      ><input id="country" hlmInput [formField]="supplierForm.country" /><label for="taxId">{{
+        model().country | taxIdLabel | transloco
+      }}</label
       ><input id="taxId" hlmInput [formField]="supplierForm.taxId" />
       <div class="actions">
         <button hlmBtn type="submit">{{ 'common.save' | transloco }}</button
@@ -125,7 +126,7 @@
         <dd>{{ detail.country }}</dd>
       </div>
       <div>
-        <dt>CNPJ</dt>
+        <dt>{{ detail.country | taxIdLabel | transloco }}</dt>
         <dd>{{ detail.taxId }}</dd>
       </div>
       @if (detail.contacts[0]; as contact) {

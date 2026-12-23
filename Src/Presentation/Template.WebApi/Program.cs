@@ -31,7 +31,7 @@ var isTestEnvironment = builder.Environment.IsEnvironment("Test");
 
 Log.Logger = isTestEnvironment
     ? new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().WriteTo.Console().CreateLogger()
-    : new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().ReadFrom.Configuration(builder.Configuration).CreateLogger();
+    : new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().WriteTo.Console().ReadFrom.Configuration(builder.Configuration).CreateLogger();
 
 bool useInMemoryDatabase = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 
@@ -61,7 +61,7 @@ builder.Services.AddScoped<BoundarySecurityAudit>();
 
 builder.Services.AddSingleton<ApiResultMapper>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationMiddlewareResultHandler>();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new TextJsonConverter()));
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
@@ -91,6 +91,8 @@ using (var scope = app.Services.CreateScope())
     await services.InitializeApplicationDatabaseAsync(applyMigrations: !useInMemoryDatabase);
 }
 
+// First, so rate limits, logs and audit see the client address instead of the reverse proxy's.
+app.UseTrustedReverseProxy(app.Configuration);
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.ConfigureHealthCheck();
 
@@ -99,6 +101,7 @@ app.UseConfiguredCors();
 // Before routing and authentication, so a failure anywhere in the pipeline maps to Problem Details and is logged once.
 app.UseMiddleware<ErrorHandlerMiddleware>();
 app.UseMiddleware<Template.WebApi.Infrastructure.Http.RequestBodyLimitMiddleware>();
+app.UseMiddleware<NullCharacterMiddleware>();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

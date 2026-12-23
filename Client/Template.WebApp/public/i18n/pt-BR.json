@@ -206,7 +206,10 @@
     "previous": "Anterior",
     "next": "Próxima",
     "range": "{{from}} a {{to}} de {{total}}",
-    "searchLabel": "Buscar nesta lista"
+    "searchLabel": "Buscar nesta lista",
+    "retry": "Tentar novamente",
+    "notLoaded": "Registro não carregado",
+    "version": "Versão {{version}}"
   },
   "fields": {
     "code": "Código",
@@ -242,7 +245,9 @@
       "suspend": "Suspender",
       "inactivate": "Inativar",
       "reactivate": "Reativar"
-    }
+    },
+    "cnpj": "CNPJ",
+    "taxId": "Documento fiscal"
   },
   "status": {
     "forbidden": {
@@ -256,6 +261,10 @@
     "expired": {
       "title": "Sessão expirada",
       "body": "Entre novamente para continuar."
+    },
+    "busy": {
+      "title": "Muitas atualizações seguidas",
+      "body": "Sua sessão continua ativa. Aguarde cerca de um minuto e tente novamente."
     }
   },
   "statuses": {
@@ -634,7 +643,9 @@
       "closed": "Encerrada",
       "rate-recorded": "Taxa manual registrada",
       "award-submitted": "Seleção enviada para aprovação",
-      "cancelled": "Cancelada"
+      "cancelled": "Cancelada",
+      "award-approved": "Seleção aprovada",
+      "award-ended": "Seleção não aprovada"
     },
     "queueTable": "Tabela de requisições aguardando cotação",
     "rfqsTable": "Tabela de solicitações de cotação",
@@ -1132,5 +1143,36 @@
       "amount": "Valor",
       "currency": "Moeda"
     }
+  },
+  "roles": {
+    "Administrator": "Administrador",
+    "Requester": "Solicitante",
+    "CostCenterManager": "Gestor do centro de custo",
+    "DepartmentHead": "Responsável pelo departamento",
+    "FinanceApprover": "Aprovador financeiro",
+    "BudgetController": "Controlador de orçamento",
+    "Buyer": "Comprador",
+    "ProcurementManager": "Gerente de compras",
+    "Receiver": "Recebedor",
+    "Auditor": "Auditor"
+  },
+  "reasonCodes": {
+    "Withdrawn": "Retirada",
+    "Cancelled": "Cancelada",
+    "Rejected": "Rejeitada",
+    "Expired": "Expirada",
+    "ShortClosed": "Encerrada com saldo",
+    "OrderCancelled": "Pedido cancelado",
+    "RfqCancelled": "Cotação cancelada",
+    "DraftCancelled": "Pedido cancelado em rascunho",
+    "IssuedCancelled": "Pedido emitido cancelado"
+  },
+  "waivers": {
+    "LowValueDirectPurchase": "Compra direta de baixo valor",
+    "DirectPurchase": "Compra direta",
+    "InsufficientQuotations": "Propostas insuficientes",
+    "NonLeadingSelection": "Escolha fora do 1º lugar",
+    "ManualExchangeRate": "Taxa de câmbio manual",
+    "ShortClose": "Encerramento com saldo"
   }
 }

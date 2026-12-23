@@ -19,7 +19,7 @@ import {
 } from '../shared/list-controls';
 import { APPROVAL_PORT } from '../state/ports';
 import { HlmTableImports } from '@presentation/shared-ui/table';
-import { InstantPipe } from '../shared/display';
+import { InstantPipe, CodeLabelPipe } from '../shared/display';
 
 const EMPTY: Page<ApprovalSummary> = {
   items: [],
@@ -44,6 +44,7 @@ const FILTERS: readonly FilterOption[] = [
   selector: 'app-approvals-inbox-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CodeLabelPipe,
     InstantPipe,
     ...HlmTableImports,
     TranslocoPipe,

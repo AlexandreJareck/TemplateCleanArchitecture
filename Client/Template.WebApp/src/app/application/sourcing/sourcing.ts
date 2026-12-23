@@ -49,6 +49,7 @@ export interface RfqLine {
 export interface RfqInvitation {
   readonly supplierId: string;
   readonly supplierLegalName: string;
+  readonly supplierCountry?: string;
   readonly supplierTaxId: string;
   readonly supplierStatusAtInvitation: string;
   readonly invitedAt: string;

@@ -55,12 +55,19 @@ public static class DemoApplicationData
 
         var period = Require(FiscalPeriod.Create(Id("40000000-0000-0000-0000-000000000001"), $"FY{year}", $"Exercício fiscal {year}", new(year, 1, 1), new(year, 12, 31), DemoDataIds.BudgetController, now));
         Ensure(period.Open(now), "open the demo fiscal period");
+        // The next year is open too, so a demo created in December keeps working after the turn of the year (BUD-004).
+        var nextPeriod = Require(FiscalPeriod.Create(Id("40000000-0000-0000-0000-000000000002"), $"FY{year + 1}", $"Exercício fiscal {year + 1}", new(year + 1, 1, 1), new(year + 1, 12, 31), DemoDataIds.BudgetController, now));
+        Ensure(nextPeriod.Open(now), "open the next demo fiscal period");
         var allocations = new[]
         {
             Allocation("41000000-0000-0000-0000-000000000001", period, infrastructure, 1_800_000m, now),
             Allocation("41000000-0000-0000-0000-000000000002", period, product, 950_000m, now),
             Allocation("41000000-0000-0000-0000-000000000003", period, facilities, 620_000m, now),
-            Allocation("41000000-0000-0000-0000-000000000004", period, controllership, 300_000m, now)
+            Allocation("41000000-0000-0000-0000-000000000004", period, controllership, 300_000m, now),
+            Allocation("41000000-0000-0000-0000-000000000005", nextPeriod, infrastructure, 1_800_000m, now),
+            Allocation("41000000-0000-0000-0000-000000000006", nextPeriod, product, 950_000m, now),
+            Allocation("41000000-0000-0000-0000-000000000007", nextPeriod, facilities, 620_000m, now),
+            Allocation("41000000-0000-0000-0000-000000000008", nextPeriod, controllership, 300_000m, now)
         };
         var requisitions = new[]
         {
@@ -72,7 +79,7 @@ public static class DemoApplicationData
         context.AddRange(technology, operations, finance, infrastructure, product, facilities, controllership);
         context.AddRange(it, software, office, services, unit, hour, month);
         context.AddRange(notebook, monitor, chair, collaboration, cloud, consulting);
-        context.AddRange(atlas, northwind, mobili, period);
+        context.AddRange(atlas, northwind, mobili, period, nextPeriod);
         context.AddRange(allocations);
         context.AddRange(requisitions);
         context.Add(new RequisitionNumberCounter { Year = year, LastValue = 3 });

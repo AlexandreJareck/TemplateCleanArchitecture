@@ -11,7 +11,10 @@ public enum AuthenticationRateLimitPolicy
     /// <summary>Partitioned by client IP and normalized user name (SEC-007).</summary>
     Login,
 
-    /// <summary>Partitioned by client IP; the refresh token itself changes on every use.</summary>
+    /// <summary>
+    /// Partitioned by client IP and session (the CSRF cookie is bound to the session family and survives rotation), plus a
+    /// wider limit per client IP: people behind one office address do not consume each other's allowance.
+    /// </summary>
     Refresh
 }
 
@@ -23,14 +26,23 @@ public enum AuthenticationRateLimitPolicy
 /// </summary>
 public sealed class AuthenticationRateLimiter : IDisposable
 {
+    /// <summary>The per-address refresh limit is this many times the per-session limit.</summary>
+    public const int RefreshAddressMultiplier = 10;
+
     private readonly PartitionedRateLimiter<string> limiter;
+    private readonly PartitionedRateLimiter<string> refreshAddressLimiter;
     private readonly TimeSpan window;
 
     public AuthenticationRateLimiter(IOptions<SessionSettings> settings)
     {
         var permitLimit = settings.Value.RateLimitPermitLimit;
         window = settings.Value.RateLimitWindow;
-        limiter = PartitionedRateLimiter.Create<string, string>(key => RateLimitPartition.GetFixedWindowLimiter(
+        limiter = FixedWindow(permitLimit, window);
+        refreshAddressLimiter = FixedWindow((int)Math.Min((long)permitLimit * RefreshAddressMultiplier, int.MaxValue), window);
+    }
+
+    private static PartitionedRateLimiter<string> FixedWindow(int permitLimit, TimeSpan window) =>
+        PartitionedRateLimiter.Create<string, string>(key => RateLimitPartition.GetFixedWindowLimiter(
             key,
             _ => new FixedWindowRateLimiterOptions
             {
@@ -39,12 +51,20 @@ public sealed class AuthenticationRateLimiter : IDisposable
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
-    }
 
     /// <summary>Returns <c>null</c> when allowed, otherwise the delay to send in <c>Retry-After</c>.</summary>
     public TimeSpan? TryAcquire(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName)
     {
-        using var lease = limiter.AttemptAcquire(PartitionKey(policy, context, userName));
+        // The address limit comes first: it also bounds how many session partitions invented cookies can create.
+        var retryAfter = policy == AuthenticationRateLimitPolicy.Refresh
+            ? Acquire(refreshAddressLimiter, AuditKey(policy, context, userName))
+            : null;
+        return retryAfter ?? Acquire(limiter, PartitionKey(policy, context, userName));
+    }
+
+    private TimeSpan? Acquire(PartitionedRateLimiter<string> partitions, string key)
+    {
+        using var lease = partitions.AttemptAcquire(key);
         if (lease.IsAcquired)
             return null;
 
@@ -53,12 +73,27 @@ public sealed class AuthenticationRateLimiter : IDisposable
 
     public static string PartitionKey(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName)
     {
-        var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var raw = policy == AuthenticationRateLimitPolicy.Login
+        var address = Address(context);
+        return Digest(policy, policy == AuthenticationRateLimitPolicy.Login
             ? $"login|{address}|{(userName ?? string.Empty).Trim().ToUpperInvariant()}"
-            : $"refresh|{address}";
-        return $"{policy}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(raw)))}";
+            : $"refresh|{address}|{context.Request.Cookies[SessionCookies.CsrfCookieName]}");
     }
 
-    public void Dispose() => limiter.Dispose();
+    /// <summary>
+    /// Key that samples the audit of rejected requests. A refresh is sampled per client IP, because the session part of its
+    /// partition comes from the client and could otherwise be varied to write one audit record per request.
+    /// </summary>
+    public static string AuditKey(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName) =>
+        policy == AuthenticationRateLimitPolicy.Refresh ? Digest(policy, $"refresh|{Address(context)}") : PartitionKey(policy, context, userName);
+
+    private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static string Digest(AuthenticationRateLimitPolicy policy, string raw) =>
+        $"{policy}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(raw)))}";
+
+    public void Dispose()
+    {
+        limiter.Dispose();
+        refreshAddressLimiter.Dispose();
+    }
 }

@@ -24,6 +24,7 @@ public sealed class ConventionPrimitivesTests
 
         var custom = PageRequest.Create(3, 100, "action, -OCCURREDAT", Allowed, "-occurredAt").Value;
         custom.Skip.ShouldBe(200);
+        PageRequest.Create(int.MaxValue, 100, null, Allowed, "-occurredAt").Value.Skip.ShouldBe(int.MaxValue);
         custom.Sort.ShouldBe([new SortField("action", false), new SortField("occurredAt", true)]);
     }
 

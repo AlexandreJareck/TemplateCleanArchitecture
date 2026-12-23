@@ -181,7 +181,9 @@
       <p class="warning" role="alert">{{ 'purchasing.noLines' | transloco }}</p>
     }
     <p class="hint">
-      {{ 'purchasing.receiptHint' | transloco: { policy: current.receivingPolicy } }}
+      {{
+        'purchasing.receiptHint' | transloco: { policy: (current.receivingPolicy | policyVersion) }
+      }}
     </p>
     <div class="actions">
       <a hlmBtn variant="outline" [routerLink]="['/purchasing/orders', current.id]">{{

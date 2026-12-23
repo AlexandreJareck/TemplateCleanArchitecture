@@ -47,6 +47,36 @@ public sealed class ElasticLoggingTests : IAsyncLifetime
 
     private static ElasticLogSinkDiagnostics Diagnostics(TextWriter writer) => new(writer, TimeProvider.System, TimeSpan.FromMinutes(1));
 
+    [Theory]
+    [InlineData("Production", false)]
+    [InlineData("Development", true)]
+    public void CommittedSettings_WriteEachEventOnce_AndKeepFrameworkDetailOutOfProduction(string environment, bool frameworkDetail)
+    {
+        var committed = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json")
+            .AddJsonFile($"appsettings.{environment}.json")
+            .Build();
+        var console = new StringWriter();
+        var original = Console.Out;
+        Console.SetOut(console);
+        try
+        {
+            using var logger = LoggingExtensions
+                .ConfigureLogger(new LoggerConfiguration(), committed, Diagnostics(TextWriter.Null), includeElasticsearchSink: false)
+                .CreateLogger();
+            logger.Information("synthetic-application-event");
+            logger.ForContext("SourceContext", "Microsoft.EntityFrameworkCore.Database.Command").Information("synthetic-framework-event");
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        console.ToString().Split("synthetic-application-event").Length.ShouldBe(2);
+        console.ToString().Contains("synthetic-framework-event", StringComparison.Ordinal).ShouldBe(frameworkDetail);
+    }
+
     [Fact]
     public void UnavailableElasticsearch_DoesNotBlockStartup_AndConsoleLoggingContinues()
     {

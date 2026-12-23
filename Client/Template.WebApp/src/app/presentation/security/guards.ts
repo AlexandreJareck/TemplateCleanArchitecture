@@ -3,12 +3,17 @@ import type { CanActivateFn } from '@angular/router';
 import { Router } from '@angular/router';
 import { SessionFacade } from '../state/session.facade';
 
-export const authenticatedGuard: CanActivateFn = async () => {
+export const authenticatedGuard: CanActivateFn = async (_route, state) => {
   const session = inject(SessionFacade);
   const router = inject(Router);
   if (session.snapshot().status === 'checking') await session.restore();
   if (session.snapshot().status === 'authenticated') return true;
-  if (session.error()?.kind === 'unavailable') return router.parseUrl('/unavailable');
+  // The session may still be valid: say what happened and keep the destination, instead of asking to sign in again.
+  const kind = session.error()?.kind;
+  if (kind === 'unavailable' || kind === 'rate-limited')
+    return router.createUrlTree([kind === 'unavailable' ? '/unavailable' : '/busy'], {
+      queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
+    });
   return router.parseUrl('/login?reason=expired');
 };
 

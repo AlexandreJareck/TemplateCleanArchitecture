@@ -66,6 +66,10 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      # The web app's nginx reaches the API from the private Compose network (Docker's default address pools): its
+      # X-Forwarded-For gives the client address to the authentication rate limits and the audit trail.
+      - ReverseProxySettings__KnownNetworks__0=172.16.0.0/12
+      - ReverseProxySettings__KnownNetworks__1=192.168.0.0/16
       - Cors__AllowedOrigins__0=http://localhost:${WEBAPP_PORT:-4200}
       - Cors__AllowedOrigins__1=http://127.0.0.1:${WEBAPP_PORT:-4200}
       - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Database=${POSTGRES_DB_NAME};SearchPath=public

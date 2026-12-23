@@ -1,5 +1,6 @@
 ﻿#nullable disable
 using Microsoft.EntityFrameworkCore;
+using Template.Application.Common.Paging;
 using Template.Application.DTOs;
 using Template.Application.Interfaces.Repositories;
 using Template.Infrastructure.Persistence.Contexts;
@@ -48,7 +49,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         var count = await query.CountAsync(cancellationToken);
 
         var pagedResult = await query
-            .Skip((pageNumber - 1) * pageSize)
+            .Skip(PageRequest.Offset(pageNumber, pageSize))
             .Take(pageSize)
             .AsNoTracking()
             .ToListAsync(cancellationToken);

@@ -4,10 +4,14 @@
       <a routerLink="/purchasing/orders">{{ 'nav.purchaseOrders' | transloco }}</a>
     </p>
     <h1>
-      {{
-        'purchasing.title'
-          | transloco: { number: order()?.number ?? ('purchasing.draftNumber' | transloco) }
-      }}
+      @if (order(); as current) {
+        {{
+          'purchasing.title'
+            | transloco: { number: current.number ?? ('purchasing.draftNumber' | transloco) }
+        }}
+      } @else {
+        {{ (error() ? 'common.notLoaded' : 'common.loading') | transloco }}
+      }
     </h1>
     @if (order(); as current) {
       <p>
@@ -314,7 +318,7 @@
               @if (entry.reason) {
                 · “{{ entry.reason }}”
               } @else if (entry.reasonCode) {
-                · {{ entry.reasonCode }}
+                · {{ entry.reasonCode | codeLabel: 'reasonCodes' }}
               }
               <br /><small>{{ entry.at | instant }}</small>
             </li>
@@ -383,7 +387,7 @@
           }
           <div>
             <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
-            <dd>{{ current.receivingPolicy }}</dd>
+            <dd>{{ current.receivingPolicy | policyVersion }}</dd>
           </div>
           @if (current.cancellationReason) {
             <div>
