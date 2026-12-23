@@ -62,6 +62,11 @@ export function localDayOf(instant: number, timeZone: string): string {
   return new Date(instant + zoneOffset(instant, zone)).toISOString().slice(0, 10);
 }
 
+/** Whole calendar days between two business dates (`yyyy-MM-dd`); negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
 /** `2026-12-23` -> `23 de dezembro` (pt-BR). */
 export function formatDayAndMonth(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00Z`);

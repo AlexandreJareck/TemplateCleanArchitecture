@@ -280,6 +280,33 @@ export interface SourcingPort {
   award(rfq: Rfq, award: AwardInput, signal?: AbortSignal): Promise<Result<Rfq>>;
 }
 
+export const RFQ_STEPS = ['prepare', 'invite', 'quotes', 'compare', 'submit'] as const;
+export type RfqStep = (typeof RFQ_STEPS)[number];
+
+export interface RfqProgressStep {
+  readonly step: RfqStep;
+  readonly state: 'done' | 'current' | 'todo';
+}
+
+/** Position of the guided flow for each server status; an awarded round has every step done. */
+const CURRENT_STEP: Readonly<Record<RfqStatus, number>> = {
+  Draft: 1,
+  Published: 2,
+  Closed: 3,
+  AwardPending: 4,
+  Awarded: RFQ_STEPS.length,
+  Cancelled: -1,
+};
+
+/** An invited supplier together with its quote, when the caller may see quotes (SRC-021). */
+export interface RfqSupplier {
+  readonly invitation: RfqInvitation;
+  readonly quote?: Quote;
+  /** Highest revision: the current one, or the withdrawn one that a revision may follow. */
+  readonly latest?: QuoteRevision;
+  readonly state: 'removed' | 'invited' | 'waiting' | 'received' | 'withdrawn' | 'missing';
+}
+
 /** Sourcing presentation helpers: state and permission checks only; every rule is decided by the API. */
 export class SourcingUseCases {
   static can(rfq: Rfq | undefined, action: RfqAction): boolean {
@@ -303,6 +330,33 @@ export class SourcingUseCases {
     return undefined;
   }
 
+  /** Guided steps of a round, derived only from the server status. A cancelled round has no current step. */
+  static steps(rfq: Rfq): readonly RfqProgressStep[] {
+    const current = CURRENT_STEP[rfq.status];
+    return RFQ_STEPS.map((step, index) => ({
+      step,
+      state: index < current ? 'done' : index === current ? 'current' : 'todo',
+    }));
+  }
+
+  static suppliers(rfq: Rfq | undefined): readonly RfqSupplier[] {
+    return (rfq?.invitations ?? []).map((invitation) => {
+      const quote = rfq!.quotes.find((item) => item.supplierId === invitation.supplierId);
+      const latest = quote?.revisions.reduce((a, b) =>
+        b.revisionNumber > a.revisionNumber ? b : a,
+      );
+      return { invitation, quote, latest, state: supplierState(rfq!, invitation, quote) };
+    });
+  }
+
+  /** Suppliers the server accepts a first quote from; a withdrawn quote is followed by a revision (SRC-009). */
+  static supplierWithoutAnyQuote(rfq: Rfq | undefined): readonly RfqInvitation[] {
+    const quoted = new Set((rfq?.quotes ?? []).map((quote) => quote.supplierId));
+    return SourcingUseCases.activeInvitations(rfq).filter(
+      (invitation) => !quoted.has(invitation.supplierId),
+    );
+  }
+
   static activeInvitations(rfq: Rfq | undefined): readonly RfqInvitation[] {
     return rfq?.invitations.filter((invitation) => invitation.isActive) ?? [];
   }
@@ -324,4 +378,16 @@ export class SourcingUseCases {
     const instant = new Date(local);
     return Number.isNaN(instant.getTime()) ? undefined : instant.toISOString();
   }
+}
+
+function supplierState(
+  rfq: Rfq,
+  invitation: RfqInvitation,
+  quote: Quote | undefined,
+): RfqSupplier['state'] {
+  if (!invitation.isActive) return 'removed';
+  // Without access to commercial details the absence of a quote says nothing about the supplier.
+  if (rfq.status === 'Draft' || !rfq.commercialDetailsVisible) return 'invited';
+  if (quote) return quote.latestStatus === 'Withdrawn' ? 'withdrawn' : 'received';
+  return rfq.status === 'Published' ? 'waiting' : 'missing';
 }

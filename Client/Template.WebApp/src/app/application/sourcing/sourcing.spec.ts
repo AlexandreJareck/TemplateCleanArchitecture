@@ -88,6 +88,43 @@ describe('SourcingUseCases', () => {
     ).toEqual(['s2']);
   });
 
+  it('derives the guided steps from the server status only', () => {
+    const states = (status: Rfq['status']) =>
+      SourcingUseCases.steps(rfq({ status })).map((item) => item.state);
+    expect(states('Draft')).toEqual(['done', 'current', 'todo', 'todo', 'todo']);
+    expect(states('Published')).toEqual(['done', 'done', 'current', 'todo', 'todo']);
+    expect(states('Closed')).toEqual(['done', 'done', 'done', 'current', 'todo']);
+    expect(states('AwardPending')).toEqual(['done', 'done', 'done', 'done', 'current']);
+    expect(states('Awarded')).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect(states('Cancelled')).toEqual(['todo', 'todo', 'todo', 'todo', 'todo']);
+  });
+
+  it('says what is known about each supplier and hides it without commercial access', () => {
+    const states = (overrides: Partial<Rfq>) =>
+      SourcingUseCases.suppliers(rfq(overrides))
+        .filter((item) => item.invitation.isActive)
+        .map((item) => item.state);
+    const visible = { commercialDetailsVisible: true };
+    const quotes = rfq().quotes.map((quote) => ({
+      ...quote,
+      revisions: [{ revisionNumber: 1 }, { revisionNumber: 3 }, { revisionNumber: 2 }] as never,
+    }));
+    expect(states({ ...visible, status: 'Published', quotes })).toEqual(['received', 'waiting']);
+    expect(states({ ...visible, status: 'Closed', quotes })).toEqual(['received', 'missing']);
+    expect(states({ status: 'Published', quotes, commercialDetailsVisible: false })).toEqual([
+      'invited',
+      'invited',
+    ]);
+    expect(SourcingUseCases.suppliers(rfq({ quotes }))[0]?.latest?.revisionNumber).toBe(3);
+    expect(SourcingUseCases.suppliers(undefined)).toEqual([]);
+    const withdrawn = quotes.map((quote) => ({ ...quote, latestStatus: 'Withdrawn' as const }));
+    const round = rfq({ ...visible, status: 'Published', quotes: withdrawn });
+    expect(SourcingUseCases.supplierWithoutQuote(round)).toHaveLength(2);
+    expect(SourcingUseCases.supplierWithoutAnyQuote(round).map((item) => item.supplierId)).toEqual([
+      's2',
+    ]);
+  });
+
   it('keeps the server ranking and finds the server recommendation', () => {
     const entries = [
       {
