@@ -1,11 +1,11 @@
-# Pinned in Phase 14 and patched in Phase 21 (.NET 10.0.13 security release): ASP.NET Core runtime 10.0.13 and SDK 10.0.402 (global.json); both tags pointed to these digests on 2026-10-14.
+# Pinned in Phase 14 and patched in Phase 21 (.NET 10.0.13 security release): ASP.NET Core runtime 10.0.13 (digest of 2026-10-14) and, since 2026-12-23, SDK 10.0.405 (global.json).
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.13@sha256:d5633778c754e89a386882eddf8dbee6942447a8a4b8267c19cf1e1158d0b0ac AS base
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.402@sha256:0d99ebf1ccad15037b5c98c9fe8979d6b8dbac23812feae2277a0b277b5c5ffa AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 # Central package versions and the SDK pin must be present for the restore layer (NU1015 otherwise).
