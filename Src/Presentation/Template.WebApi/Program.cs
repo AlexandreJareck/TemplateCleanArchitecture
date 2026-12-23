@@ -91,6 +91,8 @@ using (var scope = app.Services.CreateScope())
     await services.InitializeApplicationDatabaseAsync(applyMigrations: !useInMemoryDatabase);
 }
 
+// First, so rate limits, logs and audit see the client address instead of the reverse proxy's.
+app.UseTrustedReverseProxy(app.Configuration);
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.ConfigureHealthCheck();
 

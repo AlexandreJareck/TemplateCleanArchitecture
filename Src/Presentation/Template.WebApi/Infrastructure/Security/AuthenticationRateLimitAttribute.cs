@@ -55,7 +55,7 @@ public sealed class AuthenticationRateLimitAttribute(AuthenticationRateLimitPoli
             await audit.RecordAsync(
                 SecurityAuditActions.RateLimited,
                 context.HttpContext,
-                AuthenticationRateLimiter.PartitionKey(policy, context.HttpContext, userName),
+                AuthenticationRateLimiter.AuditKey(policy, context.HttpContext, userName),
                 new Dictionary<string, string> { ["policy"] = policy.ToString() });
 
             context.HttpContext.Response.Headers.RetryAfter =

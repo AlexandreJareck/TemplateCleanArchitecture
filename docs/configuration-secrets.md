@@ -36,6 +36,7 @@ These keys are committed with their policy-version-1 values and may be overridde
 | `SessionSettings:MaxActiveFamilies` | `SessionSettings__MaxActiveFamilies` | `5` | active sessions per user (SEC-010) |
 | `SessionSettings:RateLimitPermitLimit` | `SessionSettings__RateLimitPermitLimit` | `10` | login/refresh requests per partition per window (SEC-007) |
 | `SessionSettings:RateLimitWindow` | `SessionSettings__RateLimitWindow` | `00:01:00` | rate-limit window |
+| `ReverseProxySettings:KnownNetworks` | `ReverseProxySettings__KnownNetworks__0`, ... | empty (Compose: Docker's default private ranges) | networks (CIDR) of the reverse proxies whose `X-Forwarded-For` gives the client address to the rate limits and the audit; when empty the header is ignored |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0`, ... | empty (Development `https://localhost:4200`, Test `https://spa.template.test`) | explicit cross-origin browser origins; also the allow-list of the session `Origin` check besides the API's own origin |
 | `Cors:AllowCredentials` | `Cors__AllowCredentials` | `false` | the same-origin SPA does not need credentialed CORS |
 | `Cors:RequireAllowedOrigins` | `Cors__RequireAllowedOrigins` | `false` | `true` makes an empty origin list fail startup (`Cors:AllowedOrigins is required ...`) |
