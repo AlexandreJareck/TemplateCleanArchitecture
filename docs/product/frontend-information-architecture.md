@@ -40,6 +40,10 @@ Work lists (requisitions, RFQs, purchase orders, approval inbox) share one layou
 
 The RFQ page is a guided flow of five steps (prepare, invite, receive quotes, compare, submit) derived only from the server status (`SourcingUseCases.steps`). Each invited supplier is one row with its quote state and the single action that applies: a first quote only while the supplier has none, otherwise a revision (SRC-009). Quote, deadline and award forms open in a drawer that stays open with the typed values when the API refuses them. Without `commercialDetailsVisible` (SRC-021) no quote state is shown.
 
+On a phone (48rem or less) a fixed bottom bar offers the dashboard and the first three permitted sections in the order of `QUICK_NAVIGATION` (requisitions, approvals, receiving, then the others); the menu button still opens every permitted section and signing out of all devices. The bar is hidden when the dashboard is the only section.
+
+Record pages share `detail-pages.css`: the title carries the status and the server-allowed actions, the main column holds lines and history, and the side column holds the facts. An approval shows the evaluated amount and the decision together. Budget periods and allocations are created in the same drawer as the master data.
+
 Role-specific dashboard entry points: requester → "Nova requisição", my open requisitions; approvers → inbox count and due-soon list; buyer → sourcing queue and approved orders to issue; receiver → receiving queue; budget controller → allocations near exhaustion (server-computed list, no client calculation); auditor → audit search and reports.
 
 ## 2. Screen states
