@@ -32,7 +32,7 @@ All routes except `/login` require a session. Route guards hide what the user ca
 | `/admin/users`, `/admin/roles` | User and role/permission administration | `access.users.manage` / `access.roles.manage` | 33 (API in 25) |
 | `/audit` | Audit search | `audit.read` | 33 |
 
-Primary navigation groups (shown only when at least one child is permitted): **Início**, **Requisições**, **Aprovações**, **Compras** (cotações, pedidos), **Recebimento**, **Orçamento**, **Cadastros** (organização, fornecedores, catálogo), **Relatórios**, **Administração**.
+Primary navigation sections (shown only when at least one page is permitted): **Painel**, **Requisições** (minhas, da equipe), **Cotações**, **Aprovações**, **Pedidos**, **Recebimento**, **Orçamento** (períodos, alocações), **Fornecedores**, **Cadastros** (organização, catálogo), **Relatórios**, **Auditoria**. Sections with several pages show them as tabs.
 
 Role-specific dashboard entry points: requester → "Nova requisição", my open requisitions; approvers → inbox count and due-soon list; buyer → sourcing queue and approved orders to issue; receiver → receiving queue; budget controller → allocations near exhaustion (server-computed list, no client calculation); auditor → audit search and reports.
 
