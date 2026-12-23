@@ -222,8 +222,8 @@ public sealed class MasterDataPersistenceAdapterTests : IAsyncDisposable
         (await context.Set<Category>().CountAsync()).ShouldBe(4);
         (await context.Set<CatalogItem>().CountAsync()).ShouldBe(6);
         (await context.Set<Supplier>().CountAsync()).ShouldBe(3);
-        (await context.Set<FiscalPeriod>().CountAsync()).ShouldBe(1);
-        (await context.Set<BudgetAllocation>().CountAsync()).ShouldBe(4);
+        (await context.Set<FiscalPeriod>().CountAsync()).ShouldBe(2);
+        (await context.Set<BudgetAllocation>().CountAsync()).ShouldBe(8);
         (await context.Set<PurchaseRequisition>().CountAsync()).ShouldBe(3);
     }
 
