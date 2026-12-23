@@ -109,6 +109,18 @@ public sealed class BudgetHandlerTests
     }
 
     [Fact]
+    public async Task AllocationCommands_LosingTheCommitRace_Answer412()
+    {
+        doubles.UnitOfWork.ThrowConflict = true;
+
+        (await Allocations.Handle(new ChangeBudgetAllocationAmountCommand(doubles.Allocation.Id, doubles.Allocation.Version, "800", Reason), default))
+            .Error!.Category.ShouldBe(ErrorCategory.PreconditionFailed);
+        (await Allocations.Handle(new CloseBudgetAllocationCommand(doubles.Allocation.Id, doubles.Allocation.Version, Reason), default))
+            .Error!.Category.ShouldBe(ErrorCategory.PreconditionFailed);
+        doubles.UnitOfWork.Commits.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task AllocationClose_RequiresNoReservedFunds()
     {
         var closed = await Allocations.Handle(new CloseBudgetAllocationCommand(doubles.Allocation.Id, doubles.Allocation.Version, Reason), default);

@@ -283,6 +283,18 @@ public sealed class SupplierHandlerTests
         (await Enrichment.Handle(new LookupPostalCodeQuery("01310-100"), CancellationToken.None)).Error!.Code.ShouldBe(ProblemCodes.ProviderUnavailable);
     }
 
+    [Fact]
+    public async Task ReplaceAddresses_MissingFields_AreValidationErrors_AndChangeNothing()
+    {
+        var draft = (await Commands.Handle(new CreateSupplierCommand("Acme Comércio Ltda", "Acme", "BR", Cnpj), CancellationToken.None)).Value;
+
+        var result = await Commands.Handle(new ReplaceSupplierAddressesCommand(draft.Id, 1,
+            [new SupplierAddressInput(null, null, null, null, null, null, null, null, null, null)]), CancellationToken.None);
+
+        result.Error!.Category.ShouldBe(ErrorCategory.Validation);
+        doubles.Suppliers.Items.Single().Addresses.ShouldBeEmpty();
+    }
+
     private async Task<SupplierView> CompleteDraftAsync()
     {
         var category = Category.Create(Guid.NewGuid(), "OFFICE", "Office", null, MasterDataTestDoubles.Now).Category!;

@@ -48,11 +48,10 @@ jobs:
       # The functional suite includes OpenApiContractTests (OpenAPI v1/v2 equal docs/refactoring/baseline-f06-actor-names).
       - name: Unit, integration, functional, Worker and WorkflowFunctions tests with coverage
         run: |
-          for project in Unit Integration Functional WorkflowFunctions; do
+          for project in Unit Integration Functional WorkflowFunctions Worker; do
             dotnet test "Tests/Template.$project.Tests/Template.$project.Tests.csproj" --no-build --maxcpucount:1 \
               --collect "XPlat Code Coverage" --results-directory artifacts/coverage
           done
-          dotnet test Tests/Template.Worker.Tests/Template.Worker.Tests.csproj --no-build --maxcpucount:1
       - name: Coverage ratchet
         run: pwsh scripts/coverage-report.ps1 -InputDirectory artifacts/coverage
       - name: Vulnerable and deprecated packages

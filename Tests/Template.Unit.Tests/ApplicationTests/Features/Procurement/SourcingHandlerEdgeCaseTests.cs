@@ -140,6 +140,20 @@ public sealed class SourcingHandlerEdgeCaseTests
     }
 
     [Fact]
+    public async Task RfqCommands_LosingTheCommitRace_Answer412_AndTheSystemCloseGivesUpAfterItsRetries()
+    {
+        var (rfq, supplier) = await PublishedAsync();
+        doubles.UnitOfWork.ThrowConflict = true;
+        var savesBefore = doubles.UnitOfWork.Saves;
+
+        (await SendAsync("extend", rfq.Id, rfq.Version, supplier)).Error!.Category.ShouldBe(ErrorCategory.PreconditionFailed);
+        doubles.UnitOfWork.Saves.ShouldBe(savesBefore);
+        doubles.Clock.UtcNow = rfq.DeadlineUtc!.Value;
+        doubles.ActAsSystem();
+        (await doubles.RfqCommands().Handle(new CloseDueRfqsCommand(), default)).Value.ShouldBe(0); // nothing counted as closed
+    }
+
+    [Fact]
     public async Task SystemClose_UnknownRfq_IsNotFound_AndAnRfqBeforeItsDeadlineIsNotDue()
     {
         var (rfq, _) = await PublishedAsync();
