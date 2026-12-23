@@ -22,11 +22,7 @@ public sealed class ApiResultMapper
             return onSuccess?.Invoke() ?? controller.Ok(result);
 
         var problem = FromResult(result, controller.HttpContext);
-        return new ObjectResult(problem)
-        {
-            StatusCode = problem.Status,
-            ContentTypes = { "application/problem+json" }
-        };
+        return new ProblemObjectResult(problem);
     }
 
     public IActionResult FromModelState(ActionContext context)
@@ -34,10 +30,7 @@ public sealed class ApiResultMapper
         var problem = CreateValidationProblem(context.ModelState, context.HttpContext);
         if (context.ActionDescriptor.EndpointMetadata.OfType<Security.StableProblemCodesAttribute>().Any())
             problem.Extensions["code"] = ProblemCodes.Validation;
-        return new BadRequestObjectResult(problem)
-        {
-            ContentTypes = { "application/problem+json" }
-        };
+        return new ProblemObjectResult(problem);
     }
 
     public ProblemDetails FromResult(BaseResult result, HttpContext context)
@@ -88,11 +81,7 @@ public sealed class ApiResultMapper
     public IActionResult ToProblemResult(ApplicationError error, HttpContext context)
     {
         var problem = FromError(error, context);
-        return new ObjectResult(problem)
-        {
-            StatusCode = problem.Status,
-            ContentTypes = { "application/problem+json" }
-        };
+        return new ProblemObjectResult(problem);
     }
 
     public ProblemDetails FromError(ApplicationError error, HttpContext context)
@@ -172,7 +161,7 @@ public sealed class ApiResultMapper
     public async Task WriteAsync(HttpContext context, ProblemDetails problem)
     {
         context.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = ProblemObjectResult.MediaType;
         await JsonSerializer.SerializeAsync(
             context.Response.Body,
             problem,
