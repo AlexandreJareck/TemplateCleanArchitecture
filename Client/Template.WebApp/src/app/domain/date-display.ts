@@ -56,6 +56,20 @@ export function formatInstant(
   }).format(date);
 }
 
+/** Business date (`yyyy-MM-dd`) of an instant in the given zone. */
+export function localDayOf(instant: number, timeZone: string): string {
+  const zone = isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
+  return new Date(instant + zoneOffset(instant, zone)).toISOString().slice(0, 10);
+}
+
+/** `2026-12-23` -> `23 de dezembro` (pt-BR). */
+export function formatDayAndMonth(value: string, locale: string): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : formatter(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
+}
+
 /** Offset in milliseconds of `timeZone` at `instant` (positive east of UTC). */
 function zoneOffset(instant: number, timeZone: string): number {
   const parts = formatter('en-US', {
