@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,8 @@ public sealed class PerformanceFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await container.StartAsync();
-        ApplicationConnectionString = container.GetConnectionString();
+        var (host, port) = Endpoint(container, PostgreSqlBuilder.PostgreSqlPort);
+        ApplicationConnectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Host = host, Port = port }.ConnectionString;
         await using (var connection = new NpgsqlConnection(ApplicationConnectionString))
         {
             await connection.OpenAsync();
@@ -63,6 +65,15 @@ public sealed class PerformanceFixture : IAsyncLifetime
         await Api.DisposeAsync();
         await container.DisposeAsync();
     }
+
+    /// <summary>
+    /// Where the tests reach a container: its published port or, when the tests themselves run in a container
+    /// (scripts/performance-in-docker.ps1), its own address on Docker's network.
+    /// </summary>
+    public static (string Host, int Port) Endpoint(IContainer target, int port) =>
+        Environment.GetEnvironmentVariable("TEMPLATE_PERFORMANCE_CONTAINER_NETWORK") == "true"
+            ? (target.IpAddress, port)
+            : (target.Hostname, target.GetMappedPublicPort(port));
 
     public ApplicationDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(ApplicationConnectionString).Options, new SeedUser());

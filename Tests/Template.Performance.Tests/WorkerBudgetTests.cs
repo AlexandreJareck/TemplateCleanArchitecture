@@ -132,8 +132,11 @@ public sealed class WorkerBudgetTests(PerformanceFixture fixture, ITestOutputHel
         return Convert.ToInt64(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
     }
 
-    private WebApplicationFactory<worker::Program> WorkerHost(bool dispatch) =>
-        new WorkerFactory(fixture.ApplicationConnectionString, rabbit.Hostname, rabbit.GetMappedPublicPort(5672), rabbitPassword, dispatch);
+    private WebApplicationFactory<worker::Program> WorkerHost(bool dispatch)
+    {
+        var (host, port) = PerformanceFixture.Endpoint(rabbit, RabbitMqBuilder.RabbitMqPort);
+        return new WorkerFactory(fixture.ApplicationConnectionString, host, port, rabbitPassword, dispatch);
+    }
 
     private sealed class WorkerFactory(string connectionString, string rabbitHost, int rabbitPort, string rabbitPassword, bool dispatch)
         : WebApplicationFactory<worker::Program>
