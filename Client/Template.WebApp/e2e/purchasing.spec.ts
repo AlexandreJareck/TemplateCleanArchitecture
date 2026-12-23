@@ -513,6 +513,8 @@ test('receiver records a partial receipt with a discrepancy, sees the remaining 
   expect(state.receiptBodies).toHaveLength(0);
 
   await page.getByLabel('Quantidade recebida da linha 1').fill('12');
+  // The received quantity is accepted in full until it is split: wait for the copy before overwriting it.
+  await expect(page.getByLabel('Quantidade aceita da linha 1')).toHaveValue('12');
   await page.getByLabel('Quantidade aceita da linha 1').fill('10');
   await page.getByLabel('Quantidade rejeitada da linha 1').fill('2');
   await expect(page.getByText('Selecione o tipo de divergência.')).toBeVisible();
