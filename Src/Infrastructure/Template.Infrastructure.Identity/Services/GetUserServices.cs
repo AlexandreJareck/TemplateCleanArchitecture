@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Template.Application.Common.Paging;
+using Microsoft.EntityFrameworkCore;
 using Template.Application.DTOs;
 using Template.Application.DTOs.Account.Request;
 using Template.Application.DTOs.Account.Response;
@@ -12,7 +13,7 @@ public class GetUserServices(IdentityContext identityContext) : IGetUserServices
 {
     public async Task<PagedResponse<UserDto>> GetPagedUsers(GetAllUsersRequest model)
     {
-        var skip = (model.PageNumber - 1) * model.PageSize;
+        var skip = PageRequest.Offset(model.PageNumber, model.PageSize);
 
         var users = identityContext.Users
             .Select(p => new UserDto()

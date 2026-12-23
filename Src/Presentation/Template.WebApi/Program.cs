@@ -61,7 +61,7 @@ builder.Services.AddScoped<BoundarySecurityAudit>();
 
 builder.Services.AddSingleton<ApiResultMapper>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationMiddlewareResultHandler>();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new TextJsonConverter()));
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
@@ -101,6 +101,7 @@ app.UseConfiguredCors();
 // Before routing and authentication, so a failure anywhere in the pipeline maps to Problem Details and is logged once.
 app.UseMiddleware<ErrorHandlerMiddleware>();
 app.UseMiddleware<Template.WebApi.Infrastructure.Http.RequestBodyLimitMiddleware>();
+app.UseMiddleware<NullCharacterMiddleware>();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

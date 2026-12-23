@@ -17,7 +17,10 @@ public sealed record PageRequest(int Page, int PageSize, IReadOnlyList<SortField
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
 
-    public int Skip => (Page - 1) * PageSize;
+    /// <summary>Rows before this page; capped, so a page far beyond the data is empty instead of overflowing.</summary>
+    public int Skip => Offset(Page, PageSize);
+
+    public static int Offset(int page, int pageSize) => (int)Math.Min((page - 1L) * pageSize, int.MaxValue);
 
     /// <summary>
     /// Parses raw query values. Unknown sort fields, duplicates and out-of-range values produce a validation error
