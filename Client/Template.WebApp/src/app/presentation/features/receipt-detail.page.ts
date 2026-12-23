@@ -10,7 +10,7 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
-import { ProblemFeedback } from '../shared/procurement-ui';
+import { ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { PURCHASING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
@@ -36,6 +36,7 @@ import { LocalDatePipe, InstantPipe } from '../shared/display';
     HlmButton,
     HlmInput,
     ProblemFeedback,
+    StatusBadge,
   ],
   templateUrl: './receipt-detail.page.html',
   styleUrl: './data-pages.css',

@@ -17,6 +17,7 @@ namespace Template.Worker.Tests;
 /// storage; hosted services are removed so nothing connects. Found by the Phase 30 Compose gate: the Worker lacked a
 /// permission reader, so every report attempt failed to resolve.
 /// </summary>
+[Collection("worker-metrics")] // Worker instruments are process-wide, so classes that observe failures never overlap.
 public sealed class WorkerCompositionTests : IClassFixture<WorkerCompositionTests.WorkerFactory>
 {
     private readonly WorkerFactory factory;

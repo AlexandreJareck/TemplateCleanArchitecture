@@ -13,7 +13,7 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
-import { MoneyPipe, ProblemFeedback } from '../shared/procurement-ui';
+import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { PURCHASING_PORT } from '../state/ports';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { HlmTextareaImports } from '@presentation/shared-ui/textarea';
@@ -41,6 +41,7 @@ type Confirmation = 'issue' | 'cancel' | 'short-close';
     HlmInput,
     MoneyPipe,
     ProblemFeedback,
+    StatusBadge,
   ],
   templateUrl: './purchase-order-detail.page.html',
   styleUrl: './data-pages.css',

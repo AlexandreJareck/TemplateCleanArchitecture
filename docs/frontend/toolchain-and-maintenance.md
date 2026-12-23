@@ -38,6 +38,8 @@ Application support follows Angular 22's Baseline browser set. Required Phase 26
 - Keep Angular framework, CLI, build and CDK on one patch line.
 - Keep spartan brain and CLI aligned; health-check and manually diff copied helm sources.
 - Regenerate the OpenAPI client only with the pinned Orval dependency and classify output. If the documented fallback is triggered, pin NSwag in the local .NET tool manifest and record why.
+- `pnpm validate` measures coverage (`@vitest/coverage-v8`, the exact Vitest version) and enforces the floors in `angular.json` `coverageThresholds`. They are a ratchet, `floor(measured - 1)`: raise them as coverage improves, never lower them without approval. Generated API code, copied shared-ui primitives and test helpers are excluded.
+- Security overrides live in `pnpm-workspace.yaml` with their advisory and removal condition.
 - Group coherent tool-family updates; do not mix a major framework change with product features.
 - Major upgrades require current official compatibility/migration research, a rollback point, frozen restore, all architecture/tests/build/E2E/audits and explicit owner authorization.
 - Dependency bots are deferred until Phase 33 introduces CI; grouped Renovate or Dependabot updates can then be proposed.

@@ -129,7 +129,7 @@ export class RequisitionEditorPage {
   });
   readonly previewTotal = computed(() => {
     const current = this.requisition();
-    if (!current) return '—';
+    if (!current) return undefined;
     const line = this.lineModel();
     const saved = current.lines
       .filter((existing) => existing.lineNumber !== this.editingLine())
@@ -140,7 +140,10 @@ export class RequisitionEditorPage {
     const draftLine = line.unitPrice
       ? [{ quantity: line.quantity, unitPrice: line.unitPrice }]
       : [];
-    return `${RequisitionUseCases.preview([...saved, ...draftLine]).total} ${current.currency}`;
+    return {
+      amount: RequisitionUseCases.preview([...saved, ...draftLine]).total,
+      currency: current.currency,
+    };
   });
   readonly fits = computed(() => {
     const current = this.requisition();

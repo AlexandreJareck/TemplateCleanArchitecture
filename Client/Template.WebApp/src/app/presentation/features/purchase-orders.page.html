@@ -82,9 +82,7 @@
                 {{ item.supplierName }}
               </td>
               <td hlmTd [attr.data-label]="'fields.status' | transloco">
-                <span class="status-badge" [attr.data-status]="item.status">{{
-                  'purchasing.statuses.' + item.status | transloco
-                }}</span>
+                <app-status-badge prefix="purchasing.statuses" [status]="item.status" />
               </td>
               @if (!receiving()) {
                 <td hlmTd [attr.data-label]="'purchasing.total' | transloco">

@@ -43,14 +43,34 @@ public sealed class ListAuditRecordsQueryHandlerTests
         names.Lookups.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Handle_ReadsInstantsWithoutAnOffsetAsUtc_AndConvertsLocalOnes()
+    {
+        var reader = new FakeReader([]);
+        var local = At.AddHours(5).ToLocalTime();
+
+        (await new ListAuditRecordsQueryHandler(reader, new FakeNames(new Dictionary<Guid, string>()))
+            .Handle(new ListAuditRecordsQuery(From: DateTime.SpecifyKind(At, DateTimeKind.Unspecified), To: local), default)).IsSuccess.ShouldBeTrue();
+
+        reader.Filter!.FromUtc.ShouldBe(At);
+        reader.Filter.FromUtc!.Value.Kind.ShouldBe(DateTimeKind.Utc);
+        reader.Filter.ToUtc.ShouldBe(At.AddHours(5));
+        reader.Filter.ToUtc!.Value.Kind.ShouldBe(DateTimeKind.Utc);
+    }
+
     private static AuditRecordView Record(Guid? actorId) => new(
         Guid.NewGuid(), At, actorId, "requisition.submitted", "purchase-requisition", Guid.NewGuid().ToString(), "Draft", "Submitted", ["REQ-004"],
         null, "corr-synthetic", new Dictionary<string, string>());
 
     private sealed class FakeReader(IReadOnlyList<AuditRecordView> items) : IAuditRecordReader
     {
-        public Task<PagedResult<AuditRecordView>> ListAsync(AuditRecordFilter filter, PageRequest page, CancellationToken cancellationToken) =>
-            Task.FromResult(new PagedResult<AuditRecordView>(items, page.Page, page.PageSize, items.Count));
+        public AuditRecordFilter? Filter { get; private set; }
+
+        public Task<PagedResult<AuditRecordView>> ListAsync(AuditRecordFilter filter, PageRequest page, CancellationToken cancellationToken)
+        {
+            Filter = filter;
+            return Task.FromResult(new PagedResult<AuditRecordView>(items, page.Page, page.PageSize, items.Count));
+        }
     }
 
     private sealed class FakeNames(IReadOnlyDictionary<Guid, string> names) : IUserDisplayNames

@@ -8,18 +8,37 @@
 </header>
 <app-problem-feedback [error]="error()" (reload)="load()" />
 @if (requisition(); as current) {
-  @if (session.can('reports.request')) {
-    <div class="toolbar">
+  <div class="toolbar page-actions">
+    @if (can('edit')) {
+      <a hlmBtn [routerLink]="['/requisitions', current.id, 'edit']">{{
+        'common.edit' | transloco
+      }}</a>
+    }
+    @if (can('withdraw')) {
+      <button hlmBtn variant="outline" type="button" (click)="pending.set('withdraw')">
+        {{ 'requisition.withdraw' | transloco }}
+      </button>
+    }
+    @if (can('cancel')) {
+      <button hlmBtn variant="outline" type="button" (click)="pending.set('cancel')">
+        {{ 'requisition.cancel' | transloco }}
+      </button>
+    }
+    @if (can('copy')) {
+      <button hlmBtn variant="outline" type="button" (click)="copy()">
+        {{ 'requisition.copy' | transloco }}
+      </button>
+    }
+    @if (session.can('reports.request')) {
       <a
         hlmBtn
         variant="outline"
-        size="sm"
         routerLink="/reports"
         [queryParams]="{ type: 'RequisitionPdf', requisitionId: current.id }"
         >{{ 'reports.requisitionPdf' | transloco }}</a
       >
-    </div>
-  }
+    }
+  </div>
   <section class="panel" aria-labelledby="summary-title">
     <h2 id="summary-title">{{ 'requisition.header' | transloco }}</h2>
     <dl class="summary-grid">
@@ -184,29 +203,6 @@
       }
     </ol>
   </section>
-
-  <div class="actions panel">
-    @if (can('edit')) {
-      <a hlmBtn [routerLink]="['/requisitions', current.id, 'edit']">{{
-        'common.edit' | transloco
-      }}</a>
-    }
-    @if (can('withdraw')) {
-      <button hlmBtn variant="outline" type="button" (click)="pending.set('withdraw')">
-        {{ 'requisition.withdraw' | transloco }}
-      </button>
-    }
-    @if (can('cancel')) {
-      <button hlmBtn variant="outline" type="button" (click)="pending.set('cancel')">
-        {{ 'requisition.cancel' | transloco }}
-      </button>
-    }
-    @if (can('copy')) {
-      <button hlmBtn variant="outline" type="button" (click)="copy()">
-        {{ 'requisition.copy' | transloco }}
-      </button>
-    }
-  </div>
 }
 <app-action-confirmation
   [request]="confirmation()"

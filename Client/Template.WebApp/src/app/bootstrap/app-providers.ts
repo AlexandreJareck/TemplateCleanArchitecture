@@ -1,7 +1,13 @@
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
-import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  type ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideTransloco } from '@jsverse/transloco';
+import { provideTransloco, TranslocoService } from '@jsverse/transloco';
+import { catchError, of } from 'rxjs';
 import { DepartmentsService } from '@infrastructure/api/generated/departments/departments.service';
 import { ApprovalApiAdapter } from '@infrastructure/api/adapters/approval-api-adapter';
 import { AuditApiAdapter } from '@infrastructure/api/adapters/audit-api-adapter';
@@ -52,6 +58,11 @@ export function createAppConfig(runtimeConfig: RuntimeConfig): ApplicationConfig
           missingHandler: { useFallbackTranslation: false },
         },
         loader: TranslocoHttpLoader,
+      }),
+      // The first screen waits for its texts instead of painting unlabeled controls; a failure still starts the app.
+      provideAppInitializer(() => {
+        const transloco = inject(TranslocoService);
+        return transloco.load(transloco.getActiveLang()).pipe(catchError(() => of(undefined)));
       }),
       {
         provide: DEPARTMENT_READER,

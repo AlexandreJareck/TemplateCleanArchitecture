@@ -439,9 +439,9 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
   await expect(page.getByText('trace-412')).toBeVisible();
   await page.getByRole('button', { name: 'Recarregar versão atual' }).click();
   await enterQuote(page, 'Beta Distribuidora SA', '95');
-  await expect(page.getByText('Proposta registrada.')).toBeVisible();
+  await expect(page.getByText('Proposta registrada.', { exact: true })).toBeVisible();
   await enterQuote(page, 'Alfa Comércio Ltda', '90');
-  await expect(page.getByText('Proposta registrada.')).toBeVisible();
+  await expect(page.getByText('Proposta registrada.', { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Encerrar antes do prazo' }).click();

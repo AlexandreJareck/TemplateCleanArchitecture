@@ -6,7 +6,7 @@ import type { PurchaseOrderSummary } from '@application/purchasing/purchasing';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
-import { MoneyPipe, ProblemFeedback } from '../shared/procurement-ui';
+import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { PURCHASING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
@@ -48,6 +48,7 @@ const RECEIVING_FILTERS = ['Issued,PartiallyReceived'] as const;
     HlmInput,
     MoneyPipe,
     ProblemFeedback,
+    StatusBadge,
   ],
   templateUrl: './purchase-orders.page.html',
   styleUrl: './data-pages.css',

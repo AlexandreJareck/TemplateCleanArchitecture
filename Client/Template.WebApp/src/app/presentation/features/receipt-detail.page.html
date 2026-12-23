@@ -19,27 +19,37 @@
   <section class="panel" aria-labelledby="receipt-summary">
     <h2 id="receipt-summary">{{ 'purchasing.summary' | transloco }}</h2>
     <dl class="summary-grid">
-      <dt>{{ 'purchasing.order' | transloco }}</dt>
-      <dd>
-        <a [routerLink]="['/purchasing/orders', current.purchaseOrderId]">{{
-          current.purchaseOrderNumber
-        }}</a>
-      </dd>
-      <dt>{{ 'purchasing.receivedOn' | transloco }}</dt>
-      <dd>{{ current.receivedOn | localDate }}</dd>
-      <dt>{{ 'purchasing.location' | transloco }}</dt>
-      <dd>{{ current.location ?? '—' }}</dd>
-      <dt>{{ 'purchasing.deliveryReference' | transloco }}</dt>
-      <dd>{{ current.deliveryReference ?? '—' }}</dd>
-      <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
-      <dd>{{ current.policy }}</dd>
-      @if (orderStatus(); as status) {
-        <dt>{{ 'purchasing.orderStatus' | transloco }}</dt>
+      <div>
+        <dt>{{ 'purchasing.order' | transloco }}</dt>
         <dd>
-          <span class="status-badge" [attr.data-status]="status">{{
-            'purchasing.statuses.' + status | transloco
-          }}</span>
+          <a [routerLink]="['/purchasing/orders', current.purchaseOrderId]">{{
+            current.purchaseOrderNumber
+          }}</a>
         </dd>
+      </div>
+      <div>
+        <dt>{{ 'purchasing.receivedOn' | transloco }}</dt>
+        <dd>{{ current.receivedOn | localDate }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'purchasing.location' | transloco }}</dt>
+        <dd>{{ current.location ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'purchasing.deliveryReference' | transloco }}</dt>
+        <dd>{{ current.deliveryReference ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
+        <dd>{{ current.policy }}</dd>
+      </div>
+      @if (orderStatus(); as status) {
+        <div>
+          <dt>{{ 'purchasing.orderStatus' | transloco }}</dt>
+          <dd>
+            <app-status-badge prefix="purchasing.statuses" [status]="status" />
+          </dd>
+        </div>
       }
     </dl>
   </section>

@@ -156,6 +156,37 @@ public sealed class PurchasingHandlerTests
     }
 
     [Fact]
+    public async Task OrderCommands_AnswerUnknownOrders_StaleVersions_AndInvalidInput_WithoutAChange()
+    {
+        var order = await DraftAsync();
+        var version = order.Version;
+        Func<PurchaseOrderHandlers, Guid, long, Task<Result<PurchaseOrderView>>>[] commands =
+        [
+            (handlers, id, expected) => handlers.Handle(new UpdatePurchaseOrderDraftCommand(id, expected, Address, null, null), default),
+            (handlers, id, expected) => handlers.Handle(new IssuePurchaseOrderCommand(id, expected), default),
+            (handlers, id, expected) => handlers.Handle(new CancelPurchaseOrderCommand(id, expected, Reason), default),
+            (handlers, id, expected) => handlers.Handle(new ShortClosePurchaseOrderCommand(id, expected, Reason), default),
+            (handlers, id, expected) => handlers.Handle(new RetryPurchaseOrderDocumentCommand(id, expected), default),
+            (handlers, id, expected) => handlers.Handle(new RetryPurchaseOrderNotificationCommand(id, expected), default)
+        ];
+        foreach (var command in commands)
+        {
+            (await AsBuyer(handlers => command(handlers, Guid.NewGuid(), 1))).Error!.Category.ShouldBe(ErrorCategory.NotFound);
+            (await AsBuyer(handlers => command(handlers, order.Id, version + 1))).Error!.Category.ShouldBe(ErrorCategory.PreconditionFailed);
+        }
+
+        (await AsBuyer(handlers => handlers.Handle(new UpdatePurchaseOrderDraftCommand(order.Id, version, null, null,
+            [new PromisedDateChange(1, LocalToday), new PromisedDateChange(1, LocalToday)]), default))).Error!.FieldErrors!.Keys.ShouldContain("promisedDates");
+        (await AsBuyer(handlers => handlers.Handle(new CancelPurchaseOrderCommand(order.Id, version, "short"), default)))
+            .Error!.Code.ShouldBe(ProblemCodes.ReasonRequired);
+        (await AsManager(handlers => handlers.Handle(new ShortClosePurchaseOrderCommand(order.Id, version, Reason), default)))
+            .Error!.Code.ShouldBe(ProblemCodes.InvalidTransition);
+        (await AsBuyer(handlers => handlers.Handle(new RetryPurchaseOrderDocumentCommand(order.Id, version), default))).IsSuccess.ShouldBeFalse();
+        (await AsBuyer(handlers => handlers.Handle(new RetryPurchaseOrderNotificationCommand(order.Id, version), default))).IsSuccess.ShouldBeFalse();
+        (order.Version, order.Status).ShouldBe((version, PurchaseOrderStatus.Draft));
+    }
+
+    [Fact]
     public async Task T_PUR_007_b_TheWorkerRecordsTheDocument_ThenNotifiesTheSupplierOnce_AndFailuresAreRetryable()
     {
         var order = await IssuedAsync();

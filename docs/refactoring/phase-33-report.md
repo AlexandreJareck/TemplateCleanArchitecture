@@ -157,7 +157,7 @@ Cleanup of these resources requires explicit authorization.
 
 ## Remaining work
 
-1. Run the `real-services` workflow on GitHub once (manual dispatch) to have hosted evidence of the Testcontainers tier, now including the performance suite.
+None. The hosted `real-services` workflow, the last open item, has since passed on its weekly schedule (run 46449565554, 2026-11-30), performance suite included.
 
 ## Known limitations
 

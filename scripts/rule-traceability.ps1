@@ -43,6 +43,9 @@ $tests = @(Get-Sources 'Tests' '*.cs') + @(Get-Sources 'Client\Template.WebApp\e
 $productionText = @{}; foreach ($file in $production) { $productionText[$file.FullName] = [IO.File]::ReadAllText($file.FullName) }
 $testText = @{}; foreach ($file in $tests) { $testText[$file.FullName] = [IO.File]::ReadAllText($file.FullName) }
 
+# Windows PowerShell 5.1 reads a script without a BOM as ANSI, so a literal em dash would be written garbled.
+$none = [string][char]0x2014
+
 function Relative([string]$Path) { $Path.Substring($root.Length + 1).Replace('\', '/') }
 
 $rows = foreach ($rule in $rules) {
@@ -78,8 +81,8 @@ $lines.Add('|---|---|---|---|---|---|---|')
 foreach ($row in $rows) {
     $implementation = if ($row.Implemented.Count -gt 3) { (($row.Implemented | Select-Object -First 3) -join '<br>') + "<br>+$($row.Implemented.Count - 3) more" } else { $row.Implemented -join '<br>' }
     $testCell = if ($row.Tests.Count -gt 3) { (($row.Tests | Select-Object -First 3) -join '<br>') + "<br>+$($row.Tests.Count - 3) more" } else { $row.Tests -join '<br>' }
-    $codes = if ($row.Codes.Count -gt 0) { ($row.Codes | ForEach-Object { "``$_``" }) -join ' ' } else { '—' }
-    $lines.Add("| $($row.Id) | $($row.Kind) | $codes | $(if ($row.Audited) { 'yes' } else { '—' }) | $implementation | $testCell | $($row.Status) |")
+    $codes = if ($row.Codes.Count -gt 0) { ($row.Codes | ForEach-Object { "``$_``" }) -join ' ' } else { $none }
+    $lines.Add("| $($row.Id) | $($row.Kind) | $codes | $(if ($row.Audited) { 'yes' } else { $none }) | $implementation | $testCell | $($row.Status) |")
 }
 [IO.File]::WriteAllLines($OutputPath, $lines, (New-Object Text.UTF8Encoding($false)))
 

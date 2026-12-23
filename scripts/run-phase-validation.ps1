@@ -105,7 +105,8 @@ Invoke-Step '07b-coverage' {
         'Tests\Template.Unit.Tests\Template.Unit.Tests.csproj',
         'Tests\Template.Integration.Tests\Template.Integration.Tests.csproj',
         'Tests\Template.Functional.Tests\Template.Functional.Tests.csproj',
-        'Tests\Template.WorkflowFunctions.Tests\Template.WorkflowFunctions.Tests.csproj')
+        'Tests\Template.WorkflowFunctions.Tests\Template.WorkflowFunctions.Tests.csproj',
+        'Tests\Template.Worker.Tests\Template.Worker.Tests.csproj')
     $collected = $LASTEXITCODE
     & (Join-Path $PSScriptRoot 'coverage-report.ps1') -InputDirectory (Join-Path $logDirectory 'test-tooling\coverage-gate')
     if ($collected -ne 0) { $global:LASTEXITCODE = $collected }

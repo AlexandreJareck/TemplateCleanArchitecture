@@ -128,7 +128,7 @@
       </div>
       <div>
         <dt>{{ 'requisition.previewTotal' | transloco }}</dt>
-        <dd data-testid="preview-total">{{ previewTotal() }}</dd>
+        <dd data-testid="preview-total">{{ previewTotal() | money }}</dd>
       </div>
     </dl>
     @if (editable()) {
