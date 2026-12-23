@@ -19,7 +19,7 @@ import { APPROVAL_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { HlmTextareaImports } from '@presentation/shared-ui/textarea';
-import { InstantPipe } from '../shared/display';
+import { InstantPipe, CodeLabelPipe, PolicyVersionPipe } from '../shared/display';
 
 type Mode = 'Approved' | 'Rejected' | 'delegate' | 'cancel';
 
@@ -33,6 +33,8 @@ type Mode = 'Approved' | 'Rejected' | 'delegate' | 'cancel';
   selector: 'app-approval-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CodeLabelPipe,
+    PolicyVersionPipe,
     InstantPipe,
     ...HlmTextareaImports,
     ...HlmTableImports,

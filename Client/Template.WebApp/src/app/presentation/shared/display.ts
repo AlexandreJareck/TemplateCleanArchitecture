@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, Pipe } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  input,
+  Pipe,
+} from '@angular/core';
 import type { PipeTransform } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { formatFileSize, formatInstant, formatLocalDate } from '../../domain/date-display';
 import { ActorDirectory } from '../state/actor-directory';
@@ -43,6 +52,52 @@ export class FileSizePipe implements PipeTransform {
 
   transform(value: number | undefined | null): string {
     return formatFileSize(value, this.transloco.getActiveLang());
+  }
+}
+
+/** Translations for a pipe, repainting its view when the texts arrive or the language changes. */
+function injectTexts() {
+  const transloco = inject(TranslocoService);
+  const view = inject(ChangeDetectorRef);
+  transloco
+    .selectTranslation()
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => view.markForCheck());
+  return transloco;
+}
+
+/**
+ * Translates a code of a closed list the API returns (role, reason code, waiver type). A value outside the list, such as
+ * free text or a code newer than this build, is shown as it came.
+ */
+@Pipe({ name: 'codeLabel', pure: false })
+export class CodeLabelPipe implements PipeTransform {
+  private readonly transloco = injectTexts();
+
+  transform(value: string | undefined | null, prefix: string): string {
+    if (!value || !/^[A-Za-z][A-Za-z-]*$/.test(value)) return value ?? '';
+    const key = `${prefix}.${value}`;
+    const label = this.transloco.translate<string>(key);
+    return label === key ? value : label;
+  }
+}
+
+/** Version of a policy reference such as `ApprovalPolicy:1`; the label next to it already names the policy. */
+@Pipe({ name: 'policyVersion', pure: false })
+export class PolicyVersionPipe implements PipeTransform {
+  private readonly transloco = injectTexts();
+
+  transform(value: string | number | undefined | null): string {
+    const version = /(\d+)$/.exec(String(value ?? ''))?.[1];
+    return version ? this.transloco.translate('common.version', { version }) : String(value ?? '');
+  }
+}
+
+/** Tax identifier label: CNPJ exists only in Brazil. */
+@Pipe({ name: 'taxIdLabel' })
+export class TaxIdLabelPipe implements PipeTransform {
+  transform(country: string | undefined | null): string {
+    return country?.trim().toUpperCase() === 'BR' ? 'supplier.cnpj' : 'supplier.taxId';
   }
 }
 

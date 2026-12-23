@@ -4,7 +4,7 @@
       <a routerLink="/requisitions/mine">{{ 'nav.myRequisitions' | transloco }}</a>
     </p>
     <h1>
-      {{ requisition()?.number ?? ('common.loading' | transloco) }}
+      {{ requisition()?.number ?? ((error() ? 'common.notLoaded' : 'common.loading') | transloco) }}
     </h1>
     @if (requisition(); as current) {
       <p>
@@ -120,7 +120,7 @@
                 · {{ entry.amount | money }}
               }
               @if (entry.reasonCode) {
-                · {{ entry.reasonCode }}
+                · {{ entry.reasonCode | codeLabel: 'reasonCodes' }}
               }
               @if (entry.reason) {
                 · “{{ entry.reason }}”

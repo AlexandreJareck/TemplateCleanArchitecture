@@ -4,7 +4,11 @@
       <a routerLink="/receiving/queue">{{ 'nav.receiving' | transloco }}</a>
     </p>
     <h1>
-      {{ 'purchasing.receiptTitle' | transloco: { number: receipt()?.number ?? '' } }}
+      @if (receipt(); as current) {
+        {{ 'purchasing.receiptTitle' | transloco: { number: current.number } }}
+      } @else {
+        {{ (error() ? 'common.notLoaded' : 'common.loading') | transloco }}
+      }
     </h1>
     @if (orderStatus(); as status) {
       <p>
@@ -194,7 +198,7 @@
           </div>
           <div>
             <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
-            <dd>{{ current.policy }}</dd>
+            <dd>{{ current.policy | policyVersion }}</dd>
           </div>
         </dl>
       </section>

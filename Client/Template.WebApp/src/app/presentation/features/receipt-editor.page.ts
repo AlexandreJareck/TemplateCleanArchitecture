@@ -13,6 +13,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
+import { PolicyVersionPipe } from '../shared/display';
 import { ProblemFeedback } from '../shared/procurement-ui';
 import { PURCHASING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
@@ -29,6 +30,7 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
   selector: 'app-receipt-editor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PolicyVersionPipe,
     ...HlmTableImports,
     ...HlmNativeSelectImports,
     TranslocoPipe,

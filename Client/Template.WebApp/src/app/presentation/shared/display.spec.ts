@@ -9,15 +9,39 @@ import {
   text,
 } from '../testing/presentation-test-kit';
 import { USER_DIRECTORY_PORT } from '../state/ports';
-import { ActorName, FileSizePipe, InstantPipe, LocalDatePipe } from './display';
+import {
+  ActorName,
+  CodeLabelPipe,
+  FileSizePipe,
+  InstantPipe,
+  LocalDatePipe,
+  PolicyVersionPipe,
+  TaxIdLabelPipe,
+} from './display';
 import { ProblemFeedback, StatusBadge } from './procurement-ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActorName, InstantPipe, LocalDatePipe, FileSizePipe, StatusBadge, ProblemFeedback],
+  imports: [
+    CodeLabelPipe,
+    PolicyVersionPipe,
+    TaxIdLabelPipe,
+    ActorName,
+    InstantPipe,
+    LocalDatePipe,
+    FileSizePipe,
+    StatusBadge,
+    ProblemFeedback,
+  ],
   template: `
     <p id="date">{{ '2026-12-17' | localDate }}</p>
     <p id="instant">{{ '2026-11-02T16:55:03.417612Z' | instant }}</p>
+    <p id="role">{{ 'CostCenterManager' | codeLabel: 'roles' }}</p>
+    <p id="new-code">{{ 'BrandNew' | codeLabel: 'roles' }}</p>
+    <p id="free-text">{{ 'Preço acima do mercado.' | codeLabel: 'roles' }}</p>
+    <p id="policy">{{ 'ApprovalPolicy:12' | policyVersion }}</p>
+    <p id="tax-br">{{ 'br' | taxIdLabel }}</p>
+    <p id="tax-other">{{ 'DE' | taxIdLabel }}</p>
     <p id="size">{{ 2048 | fileSize }}</p>
     <p id="self"><app-actor [actorId]="selfId" /></p>
     <p id="other"><app-actor [actorId]="otherId" /></p>
@@ -55,6 +79,16 @@ async function render(permissions: string[] = []) {
 }
 
 describe('localized display primitives (F-05, F-06)', () => {
+  it('names codes of a closed list and leaves other text alone', async () => {
+    const { read } = await render();
+    expect(read('role')).toBe('Gestor do centro de custo');
+    expect(read('new-code')).toBe('BrandNew');
+    expect(read('free-text')).toBe('Preço acima do mercado.');
+    expect(read('policy')).toBe('Versão 12');
+    expect(read('tax-br')).toBe('supplier.cnpj');
+    expect(read('tax-other')).toBe('supplier.taxId');
+  });
+
   it('formats dates, instants and sizes for pt-BR in the organization zone', async () => {
     const { read } = await render();
     expect(read('date')).toBe('17/12/2026');

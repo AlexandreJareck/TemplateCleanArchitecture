@@ -4,7 +4,11 @@
       <a routerLink="/approvals/inbox">{{ 'nav.approvals' | transloco }}</a>
     </p>
     <h1>
-      {{ 'approvals.title' | transloco: { number: instance()?.requisitionNumber ?? '' } }}
+      @if (instance(); as current) {
+        {{ 'approvals.title' | transloco: { number: current.requisitionNumber } }}
+      } @else {
+        {{ (error() ? 'common.notLoaded' : 'common.loading') | transloco }}
+      }
     </h1>
     @if (instance(); as current) {
       <p>
@@ -113,7 +117,8 @@
                 <br />{{ 'approvals.assignee' | transloco }}:
                 {{
                   step.assigneeName ??
-                    ('approvals.roleGroup' | transloco: { role: step.assigneeRole })
+                    ('approvals.roleGroup'
+                      | transloco: { role: (step.assigneeRole | codeLabel: 'roles') })
                 }}
               }
               @if (step.status === 'Pending' && step.dueAt) {
@@ -290,7 +295,7 @@
           </div>
           <div>
             <dt>{{ 'approvals.policy' | transloco }}</dt>
-            <dd>{{ current.policy }}</dd>
+            <dd>{{ current.policy | policyVersion }}</dd>
           </div>
           @if (current.endedAt) {
             <div>
@@ -317,7 +322,7 @@
             · {{ 'approvals.levelLabel' | transloco: { level: entry.level } }}
           }
           @if (entry.reason) {
-            · “{{ entry.reason }}”
+            · “{{ entry.reason | codeLabel: 'approvals.resolvers' }}”
           }
           <br /><small
             >{{ entry.at | instant }} ·

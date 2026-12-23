@@ -1,6 +1,6 @@
 <header class="head">
   <div>
-    <h1>{{ rfq()?.number ?? ('common.loading' | transloco) }}</h1>
+    <h1>{{ rfq()?.number ?? ((error() ? 'common.notLoaded' : 'common.loading') | transloco) }}</h1>
     @if (rfq(); as current) {
       <p>
         <a [routerLink]="['/requisitions', current.requisition.id]">{{
@@ -88,8 +88,10 @@
         <p data-testid="award">
           <app-status-badge [status]="award.status" /> {{ award.supplierLegalName }}
           @if (award.awardedTotal) {
-            · {{ award.awardedTotal | money }} · {{ award.normalizedTotal | money }} ·
-            {{ award.requisitionCurrencyTotal | money }}
+            · {{ award.awardedTotal | money }}
+            @if (converted(award); as total) {
+              ({{ 'sourcing.normalizedTotal' | transloco }}: {{ total | money }})
+            }
           }
           @if (award.justification) {
             · “{{ award.justification }}”
@@ -97,7 +99,9 @@
         </p>
       }
       @for (waiver of current.waivers; track $index) {
-        <p class="notice">{{ waiver.type }} ({{ waiver.ruleId }}): {{ waiver.reason }}</p>
+        <p class="notice">
+          {{ waiver.type | codeLabel: 'waivers' }} ({{ waiver.ruleId }}): {{ waiver.reason }}
+        </p>
       }
     </section>
   }
@@ -272,7 +276,8 @@
               <div class="supplier-name">
                 <strong>{{ row.invitation.supplierLegalName }}</strong>
                 <span
-                  >CNPJ {{ row.invitation.supplierTaxId }}
+                  >{{ row.invitation.supplierCountry | taxIdLabel | transloco }}
+                  {{ row.invitation.supplierTaxId }}
                   @if (row.invitation.supplierStatusAtInvitation !== 'Active') {
                     · {{ 'sourcing.statusAtInvitation' | transloco }}:
                     {{
@@ -527,7 +532,7 @@
           </div>
           <div>
             <dt>{{ 'sourcing.policy' | transloco }}</dt>
-            <dd>SourcingPolicy v{{ current.policyVersion }}</dd>
+            <dd>{{ current.policyVersion | policyVersion }}</dd>
           </div>
         </dl>
       </section>

@@ -207,7 +207,9 @@
     "next": "Next",
     "range": "{{from}} to {{to}} of {{total}}",
     "searchLabel": "Search this list",
-    "retry": "Try again"
+    "retry": "Try again",
+    "notLoaded": "Record not loaded",
+    "version": "Version {{version}}"
   },
   "fields": {
     "code": "Code",
@@ -243,7 +245,9 @@
       "suspend": "Suspend",
       "inactivate": "Inactivate",
       "reactivate": "Reactivate"
-    }
+    },
+    "cnpj": "CNPJ",
+    "taxId": "Tax ID"
   },
   "status": {
     "forbidden": {
@@ -639,7 +643,9 @@
       "closed": "Closed",
       "rate-recorded": "Manual rate recorded",
       "award-submitted": "Selection submitted for approval",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "award-approved": "Selection approved",
+      "award-ended": "Selection not approved"
     },
     "queueTable": "Requisitions waiting for sourcing table",
     "rfqsTable": "Requests for quotation table",
@@ -1137,5 +1143,36 @@
       "amount": "Amount",
       "currency": "Currency"
     }
+  },
+  "roles": {
+    "Administrator": "Administrator",
+    "Requester": "Requester",
+    "CostCenterManager": "Cost center manager",
+    "DepartmentHead": "Department head",
+    "FinanceApprover": "Finance approver",
+    "BudgetController": "Budget controller",
+    "Buyer": "Buyer",
+    "ProcurementManager": "Procurement manager",
+    "Receiver": "Receiver",
+    "Auditor": "Auditor"
+  },
+  "reasonCodes": {
+    "Withdrawn": "Withdrawn",
+    "Cancelled": "Cancelled",
+    "Rejected": "Rejected",
+    "Expired": "Expired",
+    "ShortClosed": "Closed with open balance",
+    "OrderCancelled": "Order cancelled",
+    "RfqCancelled": "Quotation cancelled",
+    "DraftCancelled": "Draft order cancelled",
+    "IssuedCancelled": "Issued order cancelled"
+  },
+  "waivers": {
+    "LowValueDirectPurchase": "Low-value direct purchase",
+    "DirectPurchase": "Direct purchase",
+    "InsufficientQuotations": "Insufficient quotations",
+    "NonLeadingSelection": "Not the first-ranked quote",
+    "ManualExchangeRate": "Manual exchange rate",
+    "ShortClose": "Closed with open balance"
   }
 }

@@ -20,6 +20,7 @@ import { MASTER_DATA_PORT } from '../state/ports';
 import { SessionFacade } from '../state/session.facade';
 import { ActionConfirmation } from '../shared/action-confirmation';
 import { FormDrawer } from '../shared/form-drawer';
+import { TaxIdLabelPipe } from '../shared/display';
 import { ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 
@@ -31,6 +32,7 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
   selector: 'app-suppliers-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TaxIdLabelPipe,
     ...HlmTableImports,
     FormField,
     TranslocoPipe,

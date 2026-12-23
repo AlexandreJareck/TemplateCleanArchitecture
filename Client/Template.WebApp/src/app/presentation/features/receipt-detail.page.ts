@@ -15,7 +15,7 @@ import { PURCHASING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { HlmTextareaImports } from '@presentation/shared-ui/textarea';
-import { LocalDatePipe, InstantPipe } from '../shared/display';
+import { LocalDatePipe, InstantPipe, PolicyVersionPipe } from '../shared/display';
 
 /**
  * Receipt detail (Phase 32, `/receiving/receipts/:id`): the posted quantities, discrepancies, corrections and the
@@ -26,6 +26,7 @@ import { LocalDatePipe, InstantPipe } from '../shared/display';
   selector: 'app-receipt-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PolicyVersionPipe,
     LocalDatePipe,
     InstantPipe,
     ...HlmTextareaImports,
