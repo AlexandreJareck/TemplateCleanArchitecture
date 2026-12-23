@@ -24,7 +24,11 @@ import { filter } from 'rxjs';
 import { BrandLogo } from '../shared/brand-logo';
 import { SessionFacade } from '../state/session.facade';
 import { ThemeFacade } from '../state/theme.facade';
-import { NAV_ICONS, NAVIGATION } from './navigation';
+import { NAV_ICONS, NAVIGATION, type NavGroup } from './navigation';
+
+const pathOf = (url: string) => url.split(/[?#]/, 1)[0]!;
+const isWithin = (path: string, route: string) =>
+  path === route || (route !== '/' && path.startsWith(`${route}/`));
 
 @Component({
   selector: 'app-shell',
@@ -59,14 +63,23 @@ export class AppShell {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   readonly open = signal(false);
+  private readonly path = signal(pathOf(this.router.url));
   protected readonly groups = computed(() => {
     this.session.user();
-    return NAVIGATION.map((group) => ({
+    return NAVIGATION.map((group): NavGroup => ({
       ...group,
       items: group.items.filter(
         (item) => item.anyOf.length === 0 || item.anyOf.some((p) => this.session.can(p)),
       ),
     })).filter((group) => group.items.length > 0);
+  });
+  protected readonly activeGroup = computed(() =>
+    this.groups().find((group) => group.routes.some((route) => isWithin(this.path(), route))),
+  );
+  /** Tabs of the current section: only on its own list pages; detail pages use the breadcrumb instead. */
+  protected readonly sectionTabs = computed(() => {
+    const items = this.activeGroup()?.items ?? [];
+    return items.length > 1 && items.some((item) => item.link === this.path()) ? items : [];
   });
   protected readonly initials = computed(() =>
     (this.session.user()?.displayName ?? '')
@@ -88,7 +101,8 @@ export class AppShell {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
+      .subscribe((event) => {
+        this.path.set(pathOf(event.urlAfterRedirects));
         this.open.set(false);
         setTimeout(() => this.document.getElementById('main-content')?.focus());
       });

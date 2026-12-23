@@ -278,7 +278,7 @@ async function login(page: Page) {
 async function createDraftWithLine(page: Page) {
   await page
     .getByRole('navigation', { name: 'Principal' })
-    .getByRole('link', { name: 'Minhas requisições' })
+    .getByRole('link', { name: 'Requisições' })
     .click();
   await page.getByRole('link', { name: 'Nova requisição' }).click();
   await page.getByLabel('Centro de custo').selectOption('c1');
@@ -299,11 +299,12 @@ test('requester creates a draft, resolves a 412 conflict, submits against budget
 }) => {
   const state = await installFixture(page, { conflictOnFirstLine: true });
   await login(page);
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Principal' })
-      .getByRole('link', { name: 'Requisições da equipe' }),
-  ).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Requisições' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Minhas requisições', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Requisições da equipe' })).toHaveCount(0);
   await createDraftWithLine(page);
 
   await page.getByRole('button', { name: 'Salvar' }).nth(1).click();

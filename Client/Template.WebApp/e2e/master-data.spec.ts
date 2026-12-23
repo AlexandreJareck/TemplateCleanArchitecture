@@ -219,7 +219,7 @@ test('login, permission-aware shell, refresh race, conflict, logout and accessib
   state.staleDepartmentToken = true;
   await page
     .getByRole('navigation', { name: 'Principal' })
-    .getByRole('link', { name: 'Departamentos' })
+    .getByRole('link', { name: 'Cadastros' })
     .click();
   await page.getByRole('button', { name: 'Atualizar' }).click();
   await expect(page.getByRole('cell', { name: 'FIN', exact: true })).toBeVisible();
@@ -240,7 +240,7 @@ test('login, permission-aware shell, refresh race, conflict, logout and accessib
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Editar' })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Encerrar todas' }).click();
+  await page.getByRole('button', { name: 'Sair em todos os dispositivos' }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(state.loggedIn).toBe(false);
 });
@@ -358,8 +358,14 @@ test('keyboard only: sign in, skip to content, open a page from the menu and use
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
 
-  const categories = page
+  const masterData = page
     .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Cadastros' });
+  await masterData.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Departamentos', level: 1 })).toBeVisible();
+  const categories = page
+    .getByRole('navigation', { name: 'Cadastros' })
     .getByRole('link', { name: 'Categorias' });
   await categories.focus();
   await page.keyboard.press('Enter');
@@ -386,6 +392,10 @@ test('catalog empty, filter and create journey uses the isolated HTTP fixture', 
   await login(page);
   await page
     .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Cadastros' })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Cadastros' })
     .getByRole('link', { name: 'Itens de catálogo' })
     .click();
   await expect(page.getByRole('heading', { name: 'Nenhum resultado' })).toBeVisible();

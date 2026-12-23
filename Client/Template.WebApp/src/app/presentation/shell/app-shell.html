@@ -4,7 +4,9 @@
 <div class="layout">
   <aside class="sidebar" [class.open]="open()">
     <div class="sidebar-brand">
-      <a routerLink="/" class="brand-link"><app-brand-logo [showTagline]="true" /></a>
+      <a routerLink="/" class="brand-link" aria-label="Procurement Hub"
+        ><app-brand-logo [size]="44" [showWordmark]="false"
+      /></a>
       <button
         class="icon-button close"
         type="button"
@@ -14,22 +16,18 @@
         <ng-icon name="lucideX" aria-hidden="true" />
       </button>
     </div>
-    <nav aria-label="Principal">
+    <nav [attr.aria-label]="'shell.mainNavigation' | transloco">
       @for (group of groups(); track group.labelKey) {
-        <p class="group-label">{{ group.labelKey | transloco }}</p>
-        @for (item of group.items; track item.link) {
-          <a
-            [routerLink]="item.link"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-            ><ng-icon [name]="item.icon" aria-hidden="true" /><span>{{
-              item.labelKey | transloco
-            }}</span></a
-          >
-        }
+        <a
+          [routerLink]="group.items[0]!.link"
+          [class.active]="group === activeGroup()"
+          [attr.aria-current]="group === activeGroup() ? 'page' : null"
+          ><ng-icon [name]="group.icon" aria-hidden="true" /><span>{{
+            group.labelKey | transloco
+          }}</span></a
+        >
       }
     </nav>
-    <p class="sidebar-footer">{{ 'auth.academic' | transloco }}</p>
   </aside>
   @if (open()) {
     <button
@@ -46,7 +44,7 @@
         class="icon-button menu"
         type="button"
         (click)="open.update((v) => !v)"
-        aria-label="Menu"
+        [attr.aria-label]="'shell.openMenu' | transloco"
       >
         <ng-icon name="lucideMenu" aria-hidden="true" />
       </button>
@@ -69,9 +67,22 @@
         {{ 'auth.logoutAll' | transloco }}
       </button>
       <button hlmBtn variant="outline" type="button" (click)="logout()">
-        <ng-icon name="lucideLogOut" aria-hidden="true" />{{ 'auth.logout' | transloco }}
+        <ng-icon name="lucideLogOut" aria-hidden="true" /><span class="logout-label">{{
+          'auth.logout' | transloco
+        }}</span>
       </button>
     </header>
-    <main id="main-content" tabindex="-1"><router-outlet /></main>
+    <main id="main-content" tabindex="-1">
+      @if (sectionTabs().length > 0) {
+        <nav class="section-tabs" [attr.aria-label]="activeGroup()!.labelKey | transloco">
+          @for (item of sectionTabs(); track item.link) {
+            <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+              item.labelKey | transloco
+            }}</a>
+          }
+        </nav>
+      }
+      <router-outlet />
+    </main>
   </div>
 </div>

@@ -24,11 +24,14 @@ export interface NavItem {
   readonly icon: string;
   /** Visible when the user holds any of these permissions; empty means always visible. */
   readonly anyOf: readonly string[];
-  readonly exact?: boolean;
 }
 
+/** One entry of the menu rail. A section with several visible pages also shows them as tabs above its list pages. */
 export interface NavGroup {
   readonly labelKey: string;
+  readonly icon: string;
+  /** Route prefixes that belong to the section, so detail pages keep their menu entry highlighted. */
+  readonly routes: readonly string[];
   readonly items: readonly NavItem[];
 }
 
@@ -54,19 +57,22 @@ export const NAV_ICONS = {
 
 export const NAVIGATION: readonly NavGroup[] = [
   {
-    labelKey: 'navGroups.overview',
+    labelKey: 'nav.dashboard',
+    icon: 'lucideLayoutDashboard',
+    routes: ['/'],
     items: [
       {
         labelKey: 'nav.dashboard',
         link: '/',
         icon: 'lucideLayoutDashboard',
         anyOf: [],
-        exact: true,
       },
     ],
   },
   {
-    labelKey: 'navGroups.procurement',
+    labelKey: 'navGroups.requisitions',
+    icon: 'lucideFileText',
+    routes: ['/requisitions'],
     items: [
       {
         labelKey: 'nav.myRequisitions',
@@ -80,24 +86,52 @@ export const NAVIGATION: readonly NavGroup[] = [
         icon: 'lucideUsers',
         anyOf: ['requisitions.read-team', 'requisitions.read-all'],
       },
+    ],
+  },
+  {
+    labelKey: 'nav.sourcing',
+    icon: 'lucideScale',
+    routes: ['/sourcing'],
+    items: [
       {
         labelKey: 'nav.sourcing',
         link: '/sourcing',
         icon: 'lucideScale',
         anyOf: ['sourcing.rfqs.manage', 'sourcing.quotes.read'],
       },
+    ],
+  },
+  {
+    labelKey: 'nav.approvals',
+    icon: 'lucideCircleCheck',
+    routes: ['/approvals'],
+    items: [
       {
         labelKey: 'nav.approvals',
         link: '/approvals/inbox',
         icon: 'lucideCircleCheck',
         anyOf: ['approvals.decide'],
       },
+    ],
+  },
+  {
+    labelKey: 'navGroups.purchaseOrders',
+    icon: 'lucideShoppingCart',
+    routes: ['/purchasing'],
+    items: [
       {
         labelKey: 'nav.purchaseOrders',
         link: '/purchasing/orders',
         icon: 'lucideShoppingCart',
         anyOf: ['purchasing.orders.read'],
       },
+    ],
+  },
+  {
+    labelKey: 'nav.receiving',
+    icon: 'lucidePackageCheck',
+    routes: ['/receiving'],
+    items: [
       {
         labelKey: 'nav.receiving',
         link: '/receiving/queue',
@@ -108,6 +142,8 @@ export const NAVIGATION: readonly NavGroup[] = [
   },
   {
     labelKey: 'navGroups.budget',
+    icon: 'lucidePiggyBank',
+    routes: ['/budget'],
     items: [
       {
         labelKey: 'nav.budgetPeriods',
@@ -124,7 +160,22 @@ export const NAVIGATION: readonly NavGroup[] = [
     ],
   },
   {
+    labelKey: 'nav.suppliers',
+    icon: 'lucideTruck',
+    routes: ['/suppliers'],
+    items: [
+      {
+        labelKey: 'nav.suppliers',
+        link: '/suppliers',
+        icon: 'lucideTruck',
+        anyOf: ['suppliers.read'],
+      },
+    ],
+  },
+  {
     labelKey: 'navGroups.masterData',
+    icon: 'lucideTags',
+    routes: ['/organization', '/catalog'],
     items: [
       {
         labelKey: 'nav.departments',
@@ -137,12 +188,6 @@ export const NAVIGATION: readonly NavGroup[] = [
         link: '/organization/cost-centers',
         icon: 'lucideWallet',
         anyOf: ['organization.read'],
-      },
-      {
-        labelKey: 'nav.suppliers',
-        link: '/suppliers',
-        icon: 'lucideTruck',
-        anyOf: ['suppliers.read'],
       },
       {
         labelKey: 'nav.categories',
@@ -165,7 +210,9 @@ export const NAVIGATION: readonly NavGroup[] = [
     ],
   },
   {
-    labelKey: 'navGroups.insights',
+    labelKey: 'nav.reports',
+    icon: 'lucideChartColumn',
+    routes: ['/reports'],
     items: [
       {
         labelKey: 'nav.reports',
@@ -173,6 +220,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         icon: 'lucideChartColumn',
         anyOf: ['reports.request'],
       },
+    ],
+  },
+  {
+    labelKey: 'nav.audit',
+    icon: 'lucideShieldCheck',
+    routes: ['/audit'],
+    items: [
       {
         labelKey: 'nav.audit',
         link: '/audit',
