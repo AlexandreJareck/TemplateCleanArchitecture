@@ -244,6 +244,7 @@ Owner decisions taken at the start of Phase 33 (2026-10-25): CI provider **GitHu
 | D33-17 | When a session refresh fails because of the rate limit or an unavailable service, the SPA shows a waiting page with the original destination instead of the sign-in page. | SEC-007 | The session is still valid; asking for the password again was misleading and lost the page. |
 | D33-18 | Text with a NUL character or an incomplete surrogate pair is `validation` 400 at the HTTP boundary, and a page beyond the data is an empty page. | api-guidelines §3, §5 | PostgreSQL cannot store such text and the page offset overflowed; both answered 500. |
 | D33-19 | The WebApi logs `Information` by default and only framework warnings in Production; the console sink is configured once, in code. | — | Production wrote every event twice at `Verbose` (about 50 MB in 15 minutes of testing). |
+| D33-20 | On Windows with Docker Desktop the volume budgets are measured with `scripts/performance-in-docker.ps1`, which runs the unchanged suite in the pinned SDK image next to its database. The budgets and the hosted run stay as they are. | NFR-PERF-1/2/3/5/6, D33-15 | Measured on 2026-12-23 on one machine: from Windows the suite failed 4 of 4 times (worst p95 above 1,500 ms), inside Docker it passed every time (worst p95 39 ms in the first two runs). A published port answered about 15 times slower than Docker's own network, with pauses up to 100 ms, and each command makes many round trips. |
 
 ## Deferrals
 
