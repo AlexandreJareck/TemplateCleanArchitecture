@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
@@ -19,5 +19,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
   ],
 })
 export class StatusPage {
-  protected readonly key = inject(ActivatedRoute).snapshot.data['key'] as string;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly returnUrl = this.route.queryParamMap.get('returnUrl');
+  protected readonly key = this.route.data['key'] as string;
+  protected readonly canRetry = this.key !== 'status.forbidden';
+  /** Always inside the application: anything but an absolute path goes home. */
+  protected readonly target = inject(Router).parseUrl(
+    this.returnUrl && /^\/(?![/\\])/.test(this.returnUrl) ? this.returnUrl : '/',
+  );
 }

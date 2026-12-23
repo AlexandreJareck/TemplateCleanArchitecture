@@ -20,6 +20,12 @@ export const routes: Routes = [
     title: 'Serviço indisponível',
   },
   {
+    path: 'busy',
+    loadComponent: () => import('./features/status.page').then((module) => module.StatusPage),
+    data: { key: 'status.busy' },
+    title: 'Aguarde um instante',
+  },
+  {
     path: '',
     canActivate: [authenticatedGuard],
     loadComponent: () => import('./shell/app-shell').then((module) => module.AppShell),

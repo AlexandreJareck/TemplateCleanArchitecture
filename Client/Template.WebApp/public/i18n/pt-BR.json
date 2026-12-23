@@ -206,7 +206,8 @@
     "previous": "Anterior",
     "next": "Próxima",
     "range": "{{from}} a {{to}} de {{total}}",
-    "searchLabel": "Buscar nesta lista"
+    "searchLabel": "Buscar nesta lista",
+    "retry": "Tentar novamente"
   },
   "fields": {
     "code": "Código",
@@ -256,6 +257,10 @@
     "expired": {
       "title": "Sessão expirada",
       "body": "Entre novamente para continuar."
+    },
+    "busy": {
+      "title": "Muitas atualizações seguidas",
+      "body": "Sua sessão continua ativa. Aguarde cerca de um minuto e tente novamente."
     }
   },
   "statuses": {

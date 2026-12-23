@@ -3,6 +3,10 @@ import { hasPermission, SessionUseCases, type SessionSnapshot } from '@applicati
 import type { ApplicationError } from '@application/common/application-error';
 import { SESSION_PORT } from './ports';
 
+function isTemporary(error: ApplicationError) {
+  return error.kind === 'unavailable' || error.kind === 'rate-limited';
+}
+
 @Injectable({ providedIn: 'root' })
 export class SessionFacade {
   private readonly useCases = new SessionUseCases(inject(SESSION_PORT));
@@ -21,10 +25,12 @@ export class SessionFacade {
     this.snapshot.set(
       result.ok
         ? { status: 'authenticated', user: result.value }
-        : {
-            status: 'anonymous',
-            reason: result.error.kind === 'not-authenticated' ? 'expired' : undefined,
-          },
+        : isTemporary(result.error)
+          ? { status: 'checking' } // unknown, so the next navigation asks again
+          : {
+              status: 'anonymous',
+              reason: result.error.kind === 'not-authenticated' ? 'expired' : undefined,
+            },
     );
     this.error.set(
       result.ok || result.error.kind === 'not-authenticated' ? undefined : result.error,

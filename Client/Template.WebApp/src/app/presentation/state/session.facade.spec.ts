@@ -26,4 +26,21 @@ describe('SessionFacade', () => {
     await facade.restore();
     expect(facade.can('suppliers.read')).toBe(true);
   });
+
+  it.each([
+    ['rate-limited', 'checking'],
+    ['unavailable', 'checking'],
+    ['not-authenticated', 'anonymous'],
+  ] as const)('after a %s restore the session is %s', async (kind, status) => {
+    const failed = { ok: false, error: { kind, code: 'synthetic' } } as const;
+    const port: SessionPort = {
+      restore: async () => failed,
+      login: async () => failed,
+      logout: async () => ({ ok: true, value: undefined }),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: SESSION_PORT, useValue: port }] });
+    const facade = TestBed.inject(SessionFacade);
+    await facade.restore();
+    expect(facade.snapshot().status).toBe(status);
+  });
 });

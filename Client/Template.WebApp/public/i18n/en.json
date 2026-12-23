@@ -206,7 +206,8 @@
     "previous": "Previous",
     "next": "Next",
     "range": "{{from}} to {{to}} of {{total}}",
-    "searchLabel": "Search this list"
+    "searchLabel": "Search this list",
+    "retry": "Try again"
   },
   "fields": {
     "code": "Code",
@@ -256,6 +257,10 @@
     "expired": {
       "title": "Session expired",
       "body": "Sign in again to continue."
+    },
+    "busy": {
+      "title": "Too many refreshes in a row",
+      "body": "Your session is still active. Wait about a minute and try again."
     }
   },
   "statuses": {
