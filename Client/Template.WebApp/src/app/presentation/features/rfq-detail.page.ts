@@ -11,19 +11,26 @@ import {
   type Rfq,
   type RfqAction,
   type RfqHistoryEntry,
+  type RfqStep,
+  type RfqSupplier,
 } from '@application/sourcing/sourcing';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBell, lucideCheck } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { ActionConfirmation, type ActionConfirmationRequest } from '../shared/action-confirmation';
+import { daysBetween, localDayOf } from '../../domain/date-display';
+import { FormDrawer } from '../shared/form-drawer';
 import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
+import { OrganizationContext } from '../state/organization.context';
 import { SessionFacade } from '../state/session.facade';
 import { MASTER_DATA_PORT, SOURCING_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { LocalDatePipe, InstantPipe, ActorName } from '../shared/display';
 
-type Pending = 'cancel' | 'close-early' | 'withdraw-quote' | 'award' | undefined;
+type Pending = 'cancel' | 'close-early' | 'withdraw-quote' | 'award' | 'extend' | undefined;
 
 interface QuoteForm {
   supplierId: string;
@@ -44,7 +51,8 @@ interface QuoteForm {
 const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
 
 /**
- * RFQ workspace (SRC-001..022): requisition snapshot lines, invitations with supplier snapshots, publication with the
+ * Guided RFQ workspace (SRC-001..022): five steps that follow the server status, with the action of the current step
+ * first and forms in a drawer. It covers requisition snapshot lines, invitations with supplier snapshots, publication with the
  * deadline and the Direct waiver reason, buyer-entered quote revisions, close, the server comparison (raw and
  * normalized totals, rate provenance, coverage, validity reasons, rank, warnings), manual rate, recommendation and
  * award confirmation with the waiver reasons the server asks for, history and conflict recovery. The browser formats
@@ -67,15 +75,19 @@ const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
     MoneyPipe,
     ProblemFeedback,
     StatusBadge,
+    NgIcon,
+    FormDrawer,
   ],
+  providers: [provideIcons({ lucideBell, lucideCheck })],
   templateUrl: './rfq-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './rfq-detail.page.css'],
 })
 export class RfqDetailPage {
   private readonly port = inject(SOURCING_PORT);
   private readonly masterData = inject(MASTER_DATA_PORT);
   private readonly transloco = inject(TranslocoService);
   private readonly route = inject(ActivatedRoute);
+  private readonly organization = inject(OrganizationContext);
   readonly sources = SOURCES;
   protected readonly session = inject(SessionFacade);
   readonly rfq = signal<Rfq | undefined>(undefined);
@@ -100,6 +112,44 @@ export class RfqDetailPage {
   readonly rateDate = signal('');
   readonly entries = computed(() => SourcingUseCases.rankedEntries(this.rfq()?.comparison));
   readonly pendingSuppliers = computed(() => SourcingUseCases.supplierWithoutQuote(this.rfq()));
+  readonly steps = computed(() => {
+    const rfq = this.rfq();
+    return rfq ? SourcingUseCases.steps(rfq) : [];
+  });
+  readonly supplierRows = computed(() => SourcingUseCases.suppliers(this.rfq()));
+  readonly activeCount = computed(() => SourcingUseCases.activeInvitations(this.rfq()).length);
+  readonly receivedCount = computed(
+    () => this.supplierRows().filter((row) => row.state === 'received').length,
+  );
+  private readonly withoutAnyQuote = computed(
+    () =>
+      new Set(SourcingUseCases.supplierWithoutAnyQuote(this.rfq()).map((item) => item.supplierId)),
+  );
+  /** Supplier whose quote revisions are expanded. */
+  readonly openSupplier = signal('');
+  /** Calendar days to the deadline in the organization time zone; `undefined` once it has passed. */
+  readonly daysLeft = computed(() => {
+    const deadline = Date.parse(this.rfq()?.deadline ?? '');
+    const now = this.loadedAt();
+    if (Number.isNaN(deadline) || deadline <= now) return undefined;
+    const zone = this.organization.timeZone();
+    return daysBetween(localDayOf(now, zone), localDayOf(deadline, zone));
+  });
+  private readonly loadedAt = signal(Date.now());
+  readonly quoteTitle = computed(() => {
+    const form = this.quoteForm();
+    if (!form) return '';
+    const name = this.supplierRows().find((row) => row.invitation.supplierId === form.supplierId)
+      ?.invitation.supplierLegalName;
+    const action = this.transloco.translate(
+      form.quoteId ? 'sourcing.reviseQuote' : 'sourcing.enterQuote',
+    );
+    return `${action}: ${name ?? ''}`;
+  });
+  /** The page feedback moves into the drawer while one is open, where the user is looking. */
+  readonly drawerOpen = computed(
+    () => !!this.quoteForm() || this.pending() === 'extend' || this.pending() === 'award',
+  );
   readonly eligibleSuppliers = computed(() => {
     const invited = new Set(
       SourcingUseCases.activeInvitations(this.rfq()).map((invitation) => invitation.supplierId),
@@ -154,6 +204,7 @@ export class RfqDetailPage {
       return;
     }
     this.error.set(undefined);
+    this.loadedAt.set(Date.now());
     this.apply(rfq.value);
     this.history.set(history.ok ? history.value : []);
     if (rfq.value.allowedActions.includes('invite') && this.suppliers().length === 0) {
@@ -186,13 +237,20 @@ export class RfqDetailPage {
     );
   }
 
-  extend() {
+  askExtend() {
+    this.deadline.set('');
+    this.reason.set('');
+    this.openDrawer('extend');
+  }
+
+  async extend() {
     const deadline = SourcingUseCases.deadlineInstant(this.deadline());
     if (!deadline) return;
-    return this.run(
+    const done = await this.run(
       (rfq) => this.port.extendDeadline(rfq, deadline, this.reason()),
       'sourcing.extended',
     );
+    if (done) this.pending.set(undefined);
   }
 
   remind() {
@@ -203,8 +261,60 @@ export class RfqDetailPage {
     return this.run((rfq) => this.port.close(rfq), 'sourcing.closedNotice');
   }
 
-  editQuote(quoteId: string, supplierId: string) {
+  /** SRC-009: only a supplier without any quote gets a first one; otherwise the change is a revision. */
+  canEnterQuote(row: RfqSupplier) {
+    return this.can('enter-quote') && this.withoutAnyQuote().has(row.invitation.supplierId);
+  }
+
+  openQuote(supplierId: string, quoteId = '') {
+    this.error.set(undefined);
+    this.notice.set(undefined);
     this.resetQuote(quoteId, supplierId);
+  }
+
+  closeDrawer() {
+    this.quoteForm.set(undefined);
+    this.pending.set(undefined);
+    this.error.set(undefined);
+  }
+
+  toggleQuote(supplierId: string) {
+    this.openSupplier.update((current) => (current === supplierId ? '' : supplierId));
+  }
+
+  stepDetail(step: RfqStep, rfq: Rfq): string {
+    const say = (key: string, params: Record<string, unknown> = {}) =>
+      this.transloco.translate<string>(`sourcing.steps.${key}`, params);
+    switch (step) {
+      case 'prepare':
+        return say(rfq.lines.length === 1 ? 'itemsOne' : 'items', { count: rfq.lines.length });
+      case 'invite':
+        return say('invited', { count: this.activeCount(), required: rfq.requiredInvitations });
+      case 'quotes':
+        if (rfq.status === 'Draft') return say('afterPublishing');
+        return rfq.commercialDetailsVisible
+          ? say('received', { count: this.receivedCount(), total: this.activeCount() })
+          : say('restricted');
+      case 'compare':
+        return rfq.comparison
+          ? say('valid', { count: rfq.comparison.validQuoteCount })
+          : say('afterClosing');
+      case 'submit':
+        return rfq.status === 'AwardPending' || rfq.status === 'Awarded'
+          ? this.transloco.translate(`statuses.${rfq.status}`)
+          : say('toApproval');
+    }
+  }
+
+  /** What the supplier section asks for now, in the words of the current step. */
+  supplierHeading(rfq: Rfq): string {
+    const say = (key: string, params: Record<string, unknown> = {}) =>
+      this.transloco.translate<string>(`sourcing.${key}`, params);
+    if (rfq.status === 'Draft') return say('inviteHeading');
+    if (rfq.status !== 'Published' || !rfq.commercialDetailsVisible) return say('invitations');
+    const missing = this.pendingSuppliers().length;
+    if (missing === 0) return say('allReceived');
+    return missing === 1 ? say('missingOne') : say('missingMany', { count: missing });
   }
 
   askWithdraw(quoteId: string) {
@@ -229,10 +339,10 @@ export class RfqDetailPage {
     );
   }
 
-  resetQuote(quoteId = '', supplierId = '') {
+  private resetQuote(quoteId: string, supplierId: string) {
     const rfq = this.rfq();
     this.quoteForm.set(
-      rfq && SourcingUseCases.can(rfq, 'enter-quote')
+      rfq
         ? {
             supplierId,
             quoteId,
@@ -287,7 +397,7 @@ export class RfqDetailPage {
   askAward(entry: ComparisonEntry) {
     this.awardEntry.set(entry);
     this.waiverNeeded.set([]);
-    this.pending.set('award');
+    this.openDrawer('award');
   }
 
   async award() {
@@ -351,7 +461,15 @@ export class RfqDetailPage {
 
   private apply(rfq: Rfq) {
     this.rfq.set(rfq);
-    if (!this.quoteForm() || !SourcingUseCases.can(rfq, 'enter-quote')) this.resetQuote();
+    const form = this.quoteForm();
+    if (form && !SourcingUseCases.can(rfq, form.quoteId ? 'revise-quote' : 'enter-quote'))
+      this.quoteForm.set(undefined);
+  }
+
+  private openDrawer(kind: 'extend' | 'award') {
+    this.error.set(undefined);
+    this.notice.set(undefined);
+    this.pending.set(kind);
   }
 
   /** Runs a versioned change; on success the server representation (with its new version) replaces the local one. */

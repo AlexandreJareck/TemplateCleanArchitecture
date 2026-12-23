@@ -1,0 +1,331 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+app-problem-feedback:empty {
+  display: none;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.head h1 {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.head p {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+.head p a {
+  color: var(--link);
+  font-weight: 700;
+}
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.done-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+.panel {
+  margin: 0;
+  border-radius: var(--radius-xl);
+}
+.panel > h2 {
+  font-size: 1.25rem;
+}
+.amount {
+  text-align: end;
+}
+/* The selection button must stay on screen: long names and headings wrap instead of widening the table. */
+.comparison :is(th, td):not(.amount) {
+  white-space: normal;
+}
+.comparison th {
+  height: auto;
+  padding-block: var(--space-3);
+  white-space: normal;
+}
+
+/* Guided steps */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.steps li[data-state='current'] {
+  background: var(--brand-magenta);
+  color: var(--ink);
+}
+.step-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--secondary);
+  font-weight: 700;
+}
+[data-state='current'] .step-mark {
+  background: var(--ink);
+  color: #fff;
+}
+.step-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.step-text > span:last-child {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+[data-state='current'] .step-text > span:last-child {
+  color: inherit;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.main-column,
+.side-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Suppliers */
+.suppliers {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.suppliers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.suppliers li:first-child {
+  border-top: 0;
+}
+.no-suppliers {
+  color: var(--muted-foreground);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--status-success);
+  color: var(--ink);
+  font-weight: 700;
+}
+.avatar[data-color='1'] {
+  background: var(--status-active);
+}
+.avatar[data-color='2'] {
+  background: var(--status-warning);
+}
+.avatar[data-color='3'] {
+  background: var(--status-info);
+}
+[data-state='removed'] .avatar {
+  background: var(--status-neutral);
+}
+[data-state='removed'] .supplier-name strong {
+  text-decoration: line-through;
+}
+.supplier-name {
+  flex: 1 1 12rem;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.supplier-name span {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.supplier-state {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--status-neutral);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+[data-state='received'] .supplier-state {
+  background: var(--status-success);
+}
+[data-state='waiting'] .supplier-state {
+  background: var(--status-warning);
+}
+.supplier-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.supplier-actions:empty {
+  display: none;
+}
+.quote {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}
+.quote h3 {
+  margin: 0 0 var(--space-3);
+  font-weight: 700;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+.quote-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.quote-grid .item-title {
+  margin: var(--space-2) 0 0;
+  font-weight: 700;
+}
+#quote-form .actions {
+  margin-top: var(--space-4);
+}
+.publish-form {
+  max-width: 24rem;
+}
+.invite {
+  display: grid;
+  margin-bottom: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+}
+.invite label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+/* Deadline and summary */
+.deadline-card {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--status-warning);
+  color: var(--ink);
+}
+.deadline-card :is(h2, p) {
+  margin: 0;
+}
+.deadline-card h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.deadline-card .days {
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.facts dt {
+  color: var(--muted-foreground);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: end;
+}
+
+@media (max-width: 64rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Only the current step keeps its text; the others stay as numbers in one row. */
+  .steps {
+    grid-template-columns: repeat(5, auto);
+  }
+  .steps li {
+    justify-content: center;
+    padding: var(--space-3);
+  }
+  .steps li:not([data-state='current']) .step-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 48rem) {
+  .quote-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel,
+  .deadline-card {
+    padding: var(--space-5);
+  }
+  .amount {
+    text-align: start;
+  }
+  .steps {
+    display: flex;
+  }
+  .steps li {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .steps li[data-state='current'] {
+    flex: 1;
+    font-size: 0.875rem;
+  }
+  .step-mark {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .supplier-actions,
+  .supplier-actions > button {
+    flex: 1 1 auto;
+  }
+}
