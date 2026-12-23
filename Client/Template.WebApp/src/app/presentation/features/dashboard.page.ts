@@ -20,7 +20,7 @@ interface DashboardCard {
   readonly descriptionKey: string;
   readonly link: string;
   readonly icon: string;
-  readonly tone: 'indigo' | 'cyan' | 'emerald' | 'amber';
+  readonly tone: 'magenta' | 'blue' | 'mint' | 'yellow';
   readonly permission: string;
 }
 
@@ -30,7 +30,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.audit',
     link: '/audit',
     icon: 'lucideShieldCheck',
-    tone: 'emerald',
+    tone: 'mint',
     permission: 'audit.read',
   },
   {
@@ -38,7 +38,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.newRequisition',
     link: '/requisitions/new',
     icon: 'lucideFilePlus',
-    tone: 'indigo',
+    tone: 'magenta',
     permission: 'requisitions.create',
   },
   {
@@ -46,7 +46,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.myRequisitions',
     link: '/requisitions/mine',
     icon: 'lucideFileText',
-    tone: 'cyan',
+    tone: 'blue',
     permission: 'requisitions.create',
   },
   {
@@ -54,7 +54,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.budgetAllocations',
     link: '/budget/allocations',
     icon: 'lucidePiggyBank',
-    tone: 'emerald',
+    tone: 'mint',
     permission: 'budget.read',
   },
   {
@@ -62,7 +62,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.suppliers',
     link: '/suppliers',
     icon: 'lucideTruck',
-    tone: 'amber',
+    tone: 'yellow',
     permission: 'suppliers.read',
   },
   {
@@ -70,7 +70,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.items',
     link: '/catalog/items',
     icon: 'lucidePackage',
-    tone: 'cyan',
+    tone: 'blue',
     permission: 'catalog.read',
   },
   {
@@ -78,7 +78,7 @@ const CARDS: readonly DashboardCard[] = [
     descriptionKey: 'dashboard.cards.departments',
     link: '/organization/departments',
     icon: 'lucideBuilding2',
-    tone: 'indigo',
+    tone: 'magenta',
     permission: 'organization.read',
   },
 ];
@@ -112,11 +112,8 @@ const CARDS: readonly DashboardCard[] = [
         margin-bottom: var(--space-8);
         padding: var(--space-8);
         border-radius: var(--radius-xl);
-        color: var(--on-brand);
-        background:
-          radial-gradient(circle at 85% 20%, var(--brand-glow), transparent 45%),
-          linear-gradient(135deg, var(--brand-hero-from), var(--brand-gradient-to));
-        box-shadow: var(--shadow-lg);
+        color: var(--ink);
+        background: var(--brand-blue);
       }
       .hero-copy {
         display: grid;
@@ -126,21 +123,15 @@ const CARDS: readonly DashboardCard[] = [
       .hero h1 {
         margin: 0;
         font-size: 2.25rem;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: -0.02em;
       }
       .hero p {
         margin: 0;
-        opacity: 0.92;
       }
       .eyebrow {
-        font-size: 0.75rem;
+        font-size: 0.9375rem;
         font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .hero-mark {
-        opacity: 0.9;
       }
       .section-title {
         margin: 0 0 var(--space-4);
@@ -156,6 +147,7 @@ const CARDS: readonly DashboardCard[] = [
       .card {
         position: relative;
         display: grid;
+        align-content: start;
         gap: var(--space-2);
         padding: var(--space-6);
         border: 1px solid var(--border);
@@ -163,16 +155,10 @@ const CARDS: readonly DashboardCard[] = [
         background: var(--card);
         color: var(--foreground);
         text-decoration: none;
-        box-shadow: var(--shadow-sm);
-        transition:
-          transform var(--transition-fast),
-          box-shadow var(--transition-fast),
-          border-color var(--transition-fast);
+        transition: border-color var(--transition-fast);
       }
       .card:hover {
-        transform: translateY(-3px);
-        border-color: var(--ring);
-        box-shadow: var(--shadow-md);
+        border-color: var(--link);
       }
       .card-icon {
         display: inline-grid;
@@ -182,20 +168,17 @@ const CARDS: readonly DashboardCard[] = [
         margin-bottom: var(--space-2);
         border-radius: var(--radius-md);
         font-size: 1.375rem;
-        background: var(--info-soft);
-        color: var(--info);
+        background: var(--status-info);
+        color: var(--ink);
       }
-      [data-tone='indigo'] .card-icon {
-        background: var(--accent);
-        color: var(--accent-foreground);
+      [data-tone='magenta'] .card-icon {
+        background: var(--status-active);
       }
-      [data-tone='emerald'] .card-icon {
-        background: var(--success-soft);
-        color: var(--success);
+      [data-tone='mint'] .card-icon {
+        background: var(--status-success);
       }
-      [data-tone='amber'] .card-icon {
-        background: var(--warning-soft);
-        color: var(--warning);
+      [data-tone='yellow'] .card-icon {
+        background: var(--status-warning);
       }
       .card-title {
         font-weight: 700;
@@ -213,7 +196,7 @@ const CARDS: readonly DashboardCard[] = [
       }
       .card:hover .card-arrow {
         transform: translateX(3px);
-        color: var(--primary);
+        color: var(--link);
       }
       @media (max-width: 48rem) {
         .hero {

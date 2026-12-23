@@ -132,7 +132,7 @@ export class ProblemFeedback {
 }
 
 /** Localized status badge for every workflow status; `prefix` selects an entity-specific translation group. */
-type StatusTone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
+type StatusTone = 'success' | 'info' | 'active' | 'warning' | 'danger' | 'neutral';
 
 const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Active: 'success',
@@ -141,15 +141,15 @@ const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Committed: 'success',
   Complete: 'success',
   Current: 'success',
-  Ordered: 'success',
+  Ordered: 'info',
   Ready: 'success',
-  InSourcing: 'info',
+  InSourcing: 'active',
   Open: 'info',
   Planned: 'info',
   Published: 'info',
   Reserved: 'info',
-  Running: 'info',
-  Submitted: 'info',
+  Running: 'active',
+  Submitted: 'success',
   AwardPending: 'warning',
   Incomplete: 'warning',
   Pending: 'warning',
@@ -175,37 +175,29 @@ const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
       .status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 0.375rem;
-        padding: 0.125rem 0.625rem;
+        padding: 0.25rem 0.75rem;
         border-radius: 999px;
         font-size: 0.8125rem;
-        font-weight: 600;
+        font-weight: 700;
+        line-height: 1.4;
         white-space: nowrap;
-        background: var(--neutral-soft);
-        color: var(--muted-foreground);
-      }
-      .status-badge::before {
-        content: '';
-        width: 0.4375rem;
-        height: 0.4375rem;
-        border-radius: 50%;
-        background: currentColor;
+        background: var(--status-neutral);
+        color: var(--ink);
       }
       [data-tone='success'] {
-        background: var(--success-soft);
-        color: var(--success);
+        background: var(--status-success);
       }
       [data-tone='info'] {
-        background: var(--info-soft);
-        color: var(--info);
+        background: var(--status-info);
+      }
+      [data-tone='active'] {
+        background: var(--status-active);
       }
       [data-tone='warning'] {
-        background: var(--warning-soft);
-        color: var(--warning);
+        background: var(--status-warning);
       }
       [data-tone='danger'] {
-        background: var(--danger-soft);
-        color: var(--destructive);
+        background: var(--status-danger);
       }
     `,
   ],
