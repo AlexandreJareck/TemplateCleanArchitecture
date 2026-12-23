@@ -221,11 +221,11 @@ test('login, permission-aware shell, refresh race, conflict, logout and accessib
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: 'Cadastros' })
     .click();
-  await page.getByRole('button', { name: 'Atualizar' }).click();
+  await page.getByRole('button', { name: 'Pesquisar' }).click();
   await expect(page.getByRole('cell', { name: 'FIN', exact: true })).toBeVisible();
   expect(state.refreshes).toBe(1);
-  await page.getByLabel('Pesquisar').fill('financeiro');
-  await page.getByRole('button', { name: 'Atualizar' }).click();
+  await page.getByLabel('Buscar nesta lista').fill('financeiro');
+  await page.getByRole('button', { name: 'Pesquisar' }).click();
   expect(state.lastDepartmentQuery).toBe('financeiro');
 
   await page.getByRole('button', { name: 'Editar' }).click();

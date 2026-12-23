@@ -205,7 +205,8 @@
     "all": "Todas",
     "previous": "Anterior",
     "next": "Próxima",
-    "range": "{{from}} a {{to}} de {{total}}"
+    "range": "{{from}} a {{to}} de {{total}}",
+    "searchLabel": "Buscar nesta lista"
   },
   "fields": {
     "code": "Código",

@@ -205,7 +205,8 @@
     "all": "All",
     "previous": "Previous",
     "next": "Next",
-    "range": "{{from}} to {{to}} of {{total}}"
+    "range": "{{from}} to {{to}} of {{total}}",
+    "searchLabel": "Search this list"
   },
   "fields": {
     "code": "Code",

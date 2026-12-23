@@ -1,69 +1,78 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.suppliers' | transloco }}</p>
+<header class="page-head">
   <h1>{{ 'nav.suppliers' | transloco }}</h1>
-</header>
-<div class="toolbar">
-  <input
-    hlmInput
-    [value]="query()"
-    (input)="query.set($any($event.target).value)"
-    [placeholder]="'common.search' | transloco"
-    aria-label="Pesquisar fornecedores"
-  /><button hlmBtn variant="outline" type="button" (click)="load()">
-    {{ 'common.search' | transloco }}
-  </button>
   @if (canManage) {
     <button hlmBtn type="button" class="toolbar-primary" (click)="create()">
       <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'common.create' | transloco }}
     </button>
   }
-</div>
+</header>
 @if (!drawerOpen()) {
   <app-problem-feedback [error]="error()" (reload)="load()" />
 }
-@if (loading()) {
-  <p role="status">{{ 'common.loading' | transloco }}</p>
-} @else if (page().items.length === 0) {
-  <div class="empty">
-    <h2>{{ 'common.empty' | transloco }}</h2>
-  </div>
-} @else {
-  <div class="table-scroll" role="region" tabindex="0" aria-label="Fornecedores">
-    <table hlmTable>
-      <thead hlmTHead>
-        <tr hlmTr>
-          <th hlmTh>{{ 'fields.name' | transloco }}</th>
-          <th hlmTh>CNPJ</th>
-          <th hlmTh>{{ 'fields.status' | transloco }}</th>
-          <th hlmTh>{{ 'common.actions' | transloco }}</th>
-        </tr>
-      </thead>
-      <tbody hlmTBody>
-        @for (item of page().items; track item.id) {
+<div class="list-card">
+  <form class="search" role="search" (submit)="$event.preventDefault(); submitSearch()">
+    <label for="search"
+      >{{ 'common.searchLabel' | transloco }}
+      <input
+        id="search"
+        hlmInput
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </label>
+    <button hlmBtn type="submit" variant="outline">
+      <ng-icon name="lucideSearch" aria-hidden="true" />{{ 'common.search' | transloco }}
+    </button>
+  </form>
+  @if (loading()) {
+    <p role="status">{{ 'common.loading' | transloco }}</p>
+  } @else if (page().items.length === 0) {
+    <div class="empty">
+      <h2>{{ 'common.empty' | transloco }}</h2>
+    </div>
+  } @else {
+    <div
+      class="table-scroll"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'nav.suppliers' | transloco"
+    >
+      <table hlmTable>
+        <thead hlmTHead>
           <tr hlmTr>
-            <td hlmTd [attr.data-label]="'fields.name' | transloco">{{ item.legalName }}</td>
-            <td hlmTd data-label="CNPJ">{{ item.taxId }}</td>
-            <td hlmTd [attr.data-label]="'fields.status' | transloco">
-              <app-status-badge prefix="supplierStatuses" [status]="item.status" />
-            </td>
-            <td hlmTd>
-              <button
-                hlmBtn
-                size="sm"
-                variant="outline"
-                type="button"
-                [attr.aria-label]="('common.details' | transloco) + ': ' + item.legalName"
-                (click)="open(item.id)"
-              >
-                {{ 'common.details' | transloco }}
-              </button>
-            </td>
+            <th hlmTh>{{ 'fields.name' | transloco }}</th>
+            <th hlmTh>CNPJ</th>
+            <th hlmTh>{{ 'fields.status' | transloco }}</th>
+            <th hlmTh>{{ 'common.actions' | transloco }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-}
+        </thead>
+        <tbody hlmTBody>
+          @for (item of page().items; track item.id) {
+            <tr hlmTr>
+              <td hlmTd [attr.data-label]="'fields.name' | transloco">{{ item.legalName }}</td>
+              <td hlmTd data-label="CNPJ">{{ item.taxId }}</td>
+              <td hlmTd [attr.data-label]="'fields.status' | transloco">
+                <app-status-badge prefix="supplierStatuses" [status]="item.status" />
+              </td>
+              <td hlmTd>
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  [attr.aria-label]="('common.details' | transloco) + ': ' + item.legalName"
+                  (click)="open(item.id)"
+                >
+                  {{ 'common.details' | transloco }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
 <app-pager [page]="page()" (moved)="move($event)" />
 <app-form-drawer
   [open]="drawerOpen()"

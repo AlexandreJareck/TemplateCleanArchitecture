@@ -12,7 +12,7 @@ import type {
 } from '@application/master-data/master-data';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { lucidePlus, lucideSearch } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { Pager } from '../shared/list-controls';
@@ -43,9 +43,9 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     Pager,
     StatusBadge,
   ],
-  providers: [provideIcons({ lucidePlus })],
+  providers: [provideIcons({ lucidePlus, lucideSearch })],
   templateUrl: './suppliers.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './list-pages.css'],
 })
 export class SuppliersPage {
   private readonly port = inject(MASTER_DATA_PORT);
@@ -101,6 +101,10 @@ export class SuppliersPage {
       this.page.set(result.value);
       this.error.set(undefined);
     } else this.error.set(result.error);
+  }
+  submitSearch() {
+    this.page.update((value) => ({ ...value, page: 1 }));
+    void this.load();
   }
   move(delta: number) {
     this.page.update((value) => ({ ...value, page: value.page + delta }));
