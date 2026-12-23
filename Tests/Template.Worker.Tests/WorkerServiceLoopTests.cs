@@ -1,7 +1,8 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Shouldly;
 
@@ -56,7 +57,7 @@ public sealed class WorkerServiceLoopTests
     [Fact]
     public async Task DisabledServices_CompleteWithoutTouchingAnyDependency()
     {
-        foreach (var service in Services(enabled: false, interval: TimeSpan.FromMilliseconds(1)))
+        foreach (var service in Services(enabled: false, interval: TimeSpan.FromMilliseconds(1), []))
         {
             await service.StartAsync(CancellationToken.None);
             await service.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
@@ -82,16 +83,15 @@ public sealed class WorkerServiceLoopTests
                 failures.Add(tags[0].Value!.ToString()!);
         });
         listener.Start();
-        var services = Services(enabled: true, interval: TimeSpan.FromMilliseconds(5));
+        var warnings = new ConcurrentDictionary<string, int>();
+        var services = Services(enabled: true, interval: TimeSpan.FromMilliseconds(5), warnings);
         foreach (var service in services)
             await service.StartAsync(CancellationToken.None);
 
         // One failing sweep or dataset never skips the others.
         string[] expected = ["rfq-close", "requisition-expiry", "idempotency-records", "inbox", "session-families"];
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!Seen() && DateTime.UtcNow < deadline)
-            await Task.Delay(5);
-        Seen().ShouldBeTrue();
+        // Every loop must have failed and tried again, whatever the speed of the machine, before the stop is checked.
+        await WaitUntilAsync(() => Seen() && services.All(service => warnings.GetValueOrDefault(service.GetType().Name) > LoopCount(service)));
         foreach (var service in services)
         {
             service.ExecuteTask!.IsCompleted.ShouldBeFalse(service.GetType().Name);
@@ -106,17 +106,60 @@ public sealed class WorkerServiceLoopTests
         }
     }
 
-    private static BackgroundService[] Services(bool enabled, TimeSpan interval) =>
+    [Fact]
+    public async Task EnabledServices_StopAtOnce_WhileWaitingForTheNextRound()
+    {
+        var warnings = new ConcurrentDictionary<string, int>();
+        var services = Services(enabled: true, interval: TimeSpan.FromHours(1), warnings);
+        foreach (var service in services)
+            await service.StartAsync(CancellationToken.None);
+
+        // The report loops and the three retention datasets run first and wait afterwards; the other services start by waiting.
+        await WaitUntilAsync(() => warnings.GetValueOrDefault(nameof(ReportWorkerService)) == LoopCount(services[0])
+            && warnings.GetValueOrDefault(nameof(DataRetentionService)) == 3);
+        foreach (var service in services)
+        {
+            await service.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+            service.ExecuteTask!.IsCompletedSuccessfully.ShouldBeTrue(service.GetType().Name);
+        }
+        warnings.Keys.ShouldBe([nameof(ReportWorkerService), nameof(DataRetentionService)], ignoreOrder: true);
+    }
+
+    /// <summary>The report service runs its lanes and the maintenance loop side by side; the others run one loop.</summary>
+    private static int LoopCount(BackgroundService service) => service is ReportWorkerService ? new ReportWorkerSettings().MaxConcurrentJobs + 1 : 1;
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!condition() && DateTime.UtcNow < deadline)
+            await Task.Delay(5);
+        condition().ShouldBeTrue();
+    }
+
+    private static BackgroundService[] Services(bool enabled, TimeSpan interval, ConcurrentDictionary<string, int> warnings) =>
     [
         new ReportWorkerService(Broken, Options.Create(new ReportWorkerSettings { Enabled = enabled, PollInterval = interval, MaintenanceInterval = interval }),
-            TimeProvider.System, NullLogger<ReportWorkerService>.Instance),
+            TimeProvider.System, new WarningCounter<ReportWorkerService>(warnings)),
         new ApprovalReconciliationService(Broken, Options.Create(new ApprovalReconciliationSettings { Enabled = enabled, Interval = interval }),
-            TimeProvider.System, NullLogger<ApprovalReconciliationService>.Instance),
+            TimeProvider.System, new WarningCounter<ApprovalReconciliationService>(warnings)),
         new ScheduledSweepService(Broken, Options.Create(new ScheduledSweepSettings { Enabled = enabled, Interval = interval }),
-            TimeProvider.System, NullLogger<ScheduledSweepService>.Instance),
+            TimeProvider.System, new WarningCounter<ScheduledSweepService>(warnings)),
         new DataRetentionService(Broken, Options.Create(new DataRetentionSettings { Enabled = enabled, Interval = interval }),
-            TimeProvider.System, NullLogger<DataRetentionService>.Instance)
+            TimeProvider.System, new WarningCounter<DataRetentionService>(warnings))
     ];
+
+    private sealed class WarningCounter<T>(ConcurrentDictionary<string, int> warnings) : ILogger<T>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+                warnings.AddOrUpdate(typeof(T).Name, 1, (_, count) => count + 1);
+        }
+    }
 
     private static void Accepts<T>(IValidateOptions<T> validator, T options) where T : class =>
         validator.Validate(null, options).Succeeded.ShouldBeTrue(typeof(T).Name);
