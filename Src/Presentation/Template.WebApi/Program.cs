@@ -31,7 +31,7 @@ var isTestEnvironment = builder.Environment.IsEnvironment("Test");
 
 Log.Logger = isTestEnvironment
     ? new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().WriteTo.Console().CreateLogger()
-    : new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().ReadFrom.Configuration(builder.Configuration).CreateLogger();
+    : new LoggerConfiguration().Enrich.With<SensitiveDataRedactionEnricher>().WriteTo.Console().ReadFrom.Configuration(builder.Configuration).CreateLogger();
 
 bool useInMemoryDatabase = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 
