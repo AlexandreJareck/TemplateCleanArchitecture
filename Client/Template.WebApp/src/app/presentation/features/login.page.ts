@@ -125,12 +125,13 @@ import { SessionFacade } from '../state/session.facade';
         .brand-copy li ng-icon {
           display: inline-grid;
           place-items: center;
-          width: 2rem;
-          height: 2rem;
+          box-sizing: content-box;
+          width: 1.1rem;
+          height: 1.1rem;
+          padding: 0.45rem;
           border-radius: var(--radius-md);
           background: var(--ink);
           color: var(--brand-magenta);
-          font-size: 1.05rem;
         }
         .brand-footer {
           margin: 0;
