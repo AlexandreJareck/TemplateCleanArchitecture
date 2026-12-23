@@ -55,6 +55,20 @@ export const NAV_ICONS = {
   lucideWallet,
 };
 
+/** Sections offered first in the bottom bar of a phone, from the most to the least used away from a desk. */
+export const QUICK_NAVIGATION: readonly string[] = [
+  '/requisitions',
+  '/approvals',
+  '/receiving',
+  '/sourcing',
+  '/purchasing',
+  '/budget',
+  '/suppliers',
+  '/organization',
+  '/reports',
+  '/audit',
+];
+
 export const NAVIGATION: readonly NavGroup[] = [
   {
     labelKey: 'nav.dashboard',

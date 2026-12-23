@@ -80,7 +80,8 @@
       "light": "Light theme (click for dark)",
       "dark": "Dark theme (click to follow the system)",
       "system": "System theme (click for light)"
-    }
+    },
+    "quickNavigation": "Quick access"
   },
   "nav": {
     "dashboard": "Dashboard",

@@ -28,6 +28,9 @@
         >
       }
     </nav>
+    <button hlmBtn variant="outline" type="button" class="menu-logout-all" (click)="logout(true)">
+      {{ 'auth.logoutAll' | transloco }}
+    </button>
   </aside>
   @if (open()) {
     <button
@@ -85,4 +88,18 @@
       <router-outlet />
     </main>
   </div>
+  @if (quickGroups().length > 1) {
+    <nav class="tabbar" [attr.aria-label]="'shell.quickNavigation' | transloco">
+      @for (group of quickGroups(); track group.labelKey) {
+        <a
+          [routerLink]="group.items[0]!.link"
+          [class.active]="group === activeGroup()"
+          [attr.aria-current]="group === activeGroup() ? 'page' : null"
+          ><ng-icon [name]="group.icon" aria-hidden="true" /><span>{{
+            group.labelKey | transloco
+          }}</span></a
+        >
+      }
+    </nav>
+  }
 </div>

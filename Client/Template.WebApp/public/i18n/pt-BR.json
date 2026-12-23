@@ -80,7 +80,8 @@
       "light": "Tema claro (clique para escuro)",
       "dark": "Tema escuro (clique para seguir o sistema)",
       "system": "Tema do sistema (clique para claro)"
-    }
+    },
+    "quickNavigation": "Acesso rápido"
   },
   "nav": {
     "dashboard": "Painel",

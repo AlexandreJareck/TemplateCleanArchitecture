@@ -24,7 +24,7 @@ import { filter } from 'rxjs';
 import { BrandLogo } from '../shared/brand-logo';
 import { SessionFacade } from '../state/session.facade';
 import { ThemeFacade } from '../state/theme.facade';
-import { NAV_ICONS, NAVIGATION, type NavGroup } from './navigation';
+import { NAV_ICONS, NAVIGATION, QUICK_NAVIGATION, type NavGroup } from './navigation';
 
 const pathOf = (url: string) => url.split(/[?#]/, 1)[0]!;
 const isWithin = (path: string, route: string) =>
@@ -72,6 +72,14 @@ export class AppShell {
         (item) => item.anyOf.length === 0 || item.anyOf.some((p) => this.session.can(p)),
       ),
     })).filter((group) => group.items.length > 0);
+  });
+  /** Bottom bar of a phone: the dashboard and up to three permitted sections; the menu keeps all of them. */
+  protected readonly quickGroups = computed(() => {
+    const groups = this.groups();
+    const preferred = QUICK_NAVIGATION.flatMap((route) =>
+      groups.filter((group) => group.routes[0] === route),
+    );
+    return [...groups.filter((group) => group.routes[0] === '/'), ...preferred.slice(0, 3)];
   });
   protected readonly activeGroup = computed(() =>
     this.groups().find((group) => group.routes.some((route) => isWithin(this.path(), route))),
