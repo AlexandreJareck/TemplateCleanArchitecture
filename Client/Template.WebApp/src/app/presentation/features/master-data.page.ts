@@ -13,7 +13,7 @@ import {
 } from '@application/master-data/master-data';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
+import { lucidePlus, lucideSearch } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { HlmSkeleton } from '@presentation/shared-ui/skeleton';
@@ -22,7 +22,7 @@ import { MASTER_DATA_PORT } from '../state/ports';
 import { SessionFacade } from '../state/session.facade';
 import { ActionConfirmation } from '../shared/action-confirmation';
 import { FormDrawer } from '../shared/form-drawer';
-import { ProblemFeedback } from '../shared/procurement-ui';
+import { ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 
@@ -41,11 +41,12 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     FormDrawer,
     NgIcon,
     ProblemFeedback,
+    StatusBadge,
     Pager,
   ],
-  providers: [provideIcons({ lucidePlus })],
+  providers: [provideIcons({ lucidePlus, lucideSearch })],
   templateUrl: './master-data.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './list-pages.css'],
 })
 export class MasterDataPage {
   private readonly port = inject(MASTER_DATA_PORT);
@@ -119,9 +120,9 @@ export class MasterDataPage {
       this.error.set(undefined);
     } else this.error.set(result.error);
   }
-  search(event: Event) {
-    this.query.set((event.target as HTMLInputElement).value);
+  submitSearch() {
     this.page.update((value) => ({ ...value, page: 1 }));
+    void this.load();
   }
   move(delta: number) {
     this.page.update((value) => ({ ...value, page: value.page + delta }));

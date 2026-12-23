@@ -80,7 +80,7 @@ const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
   ],
   providers: [provideIcons({ lucideBell, lucideCheck })],
   templateUrl: './rfq-detail.page.html',
-  styleUrls: ['./data-pages.css', './rfq-detail.page.css'],
+  styleUrls: ['./data-pages.css', './detail-pages.css', './rfq-detail.page.css'],
 })
 export class RfqDetailPage {
   private readonly port = inject(SOURCING_PORT);

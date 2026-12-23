@@ -1,18 +1,18 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    <a routerLink="/requisitions/mine">{{ 'nav.myRequisitions' | transloco }}</a> /
-    {{ requisition()?.number ?? ('requisition.new' | transloco) }}
-  </p>
-  <h1>
-    {{ requisition() ? ('requisition.editDraft' | transloco) : ('requisition.new' | transloco) }}
-  </h1>
-  @if (requisition(); as current) {
+<header class="head">
+  <div>
     <p>
-      <app-status-badge [status]="current.status" /> · {{ 'requisition.revision' | transloco }}
-      {{ current.revision }}
+      <a routerLink="/requisitions/mine">{{ 'nav.myRequisitions' | transloco }}</a>
     </p>
-  }
+    <h1>
+      {{ requisition() ? ('requisition.editDraft' | transloco) : ('requisition.new' | transloco) }}
+    </h1>
+    @if (requisition(); as current) {
+      <p>
+        {{ current.number }} · <app-status-badge [status]="current.status" /> ·
+        {{ 'requisition.revision' | transloco }} {{ current.revision }}
+      </p>
+    }
+  </div>
 </header>
 <app-problem-feedback [error]="error()" (reload)="reload()" />
 
@@ -55,262 +55,283 @@
 </section>
 
 @if (requisition(); as current) {
-  <section class="panel" aria-labelledby="lines-title">
-    <h2 id="lines-title">{{ 'requisition.lines' | transloco }}</h2>
-    @if (current.lines.length === 0) {
-      <p class="notice">{{ 'requisition.noLines' | transloco }}</p>
-    } @else {
-      <div
-        class="table-scroll"
-        role="region"
-        tabindex="0"
-        [attr.aria-label]="'requisition.linesTable' | transloco"
-      >
-        <table hlmTable>
-          <thead hlmTHead>
-            <tr hlmTr>
-              <th hlmTh>#</th>
-              <th hlmTh>{{ 'requisition.description' | transloco }}</th>
-              <th hlmTh>{{ 'requisition.quantity' | transloco }}</th>
-              <th hlmTh>{{ 'requisition.unitPrice' | transloco }}</th>
-              <th hlmTh>{{ 'requisition.lineTotal' | transloco }}</th>
-              <th hlmTh>{{ 'common.actions' | transloco }}</th>
-            </tr>
-          </thead>
-          <tbody hlmTBody>
-            @for (line of current.lines; track line.lineNumber) {
-              <tr hlmTr>
-                <td hlmTd data-label="#">{{ line.lineNumber }}</td>
-                <td hlmTd [attr.data-label]="'requisition.description' | transloco">
-                  {{ line.description }} ({{ line.categoryCode }})
-                </td>
-                <td hlmTd [attr.data-label]="'requisition.quantity' | transloco">
-                  {{ line.quantity }} {{ line.unitCode }}
-                </td>
-                <td hlmTd [attr.data-label]="'requisition.unitPrice' | transloco">
-                  {{ line.estimatedUnitPrice | money }}
-                </td>
-                <td hlmTd [attr.data-label]="'requisition.lineTotal' | transloco">
-                  {{ line.lineTotal | money }}
-                </td>
-                <td hlmTd>
-                  @if (editable()) {
-                    <button
-                      hlmBtn
-                      size="sm"
-                      variant="outline"
-                      type="button"
-                      (click)="editLine(line)"
-                    >
-                      {{ 'common.edit' | transloco }}
-                    </button>
-                    <button
-                      hlmBtn
-                      size="sm"
-                      variant="outline"
-                      type="button"
-                      (click)="removeLine(line)"
-                    >
-                      {{ 'requisition.removeLine' | transloco }}
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-    <dl class="summary-grid">
-      <div>
-        <dt>{{ 'requisition.serverTotal' | transloco }}</dt>
-        <dd>{{ current.estimatedTotal | money }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'requisition.previewTotal' | transloco }}</dt>
-        <dd data-testid="preview-total">{{ previewTotal() | money }}</dd>
-      </div>
-    </dl>
-    @if (editable()) {
-      <h3>
-        {{
-          editingLine()
-            ? ('requisition.editLine' | transloco: { number: editingLine() })
-            : ('requisition.addLine' | transloco)
-        }}
-      </h3>
-      <form class="form-grid" (submit)="saveLine($event)" novalidate>
-        <label>
-          {{ 'requisition.catalogItem' | transloco }}
-          <hlm-native-select
-            class="w-full"
-            [formField]="lineForm.catalogItemId"
-            (change)="applyCatalogItem()"
+  <div class="columns">
+    <div class="main-column">
+      <section class="panel" aria-labelledby="lines-title">
+        <h2 id="lines-title">{{ 'requisition.lines' | transloco }}</h2>
+        @if (current.lines.length === 0) {
+          <p class="notice">{{ 'requisition.noLines' | transloco }}</p>
+        } @else {
+          <div
+            class="table-scroll"
+            role="region"
+            tabindex="0"
+            [attr.aria-label]="'requisition.linesTable' | transloco"
           >
-            <option hlmNativeSelectOption value="">{{ 'requisition.freeLine' | transloco }}</option>
-            @for (option of catalogItems(); track option.id) {
-              <option hlmNativeSelectOption [value]="option.id">
-                {{ option.code }} — {{ option.name }}
-              </option>
-            }
-          </hlm-native-select>
-        </label>
-        <label>
-          {{ 'requisition.description' | transloco }}
-          <input hlmInput [formField]="lineForm.description" />
-        </label>
-        <label>
-          {{ 'fields.kind' | transloco }}
-          <hlm-native-select class="w-full" [formField]="lineForm.kind">
-            <option hlmNativeSelectOption value="Good">{{ 'fields.good' | transloco }}</option>
-            <option hlmNativeSelectOption value="Service">
-              {{ 'fields.service' | transloco }}
-            </option>
-          </hlm-native-select>
-        </label>
-        <label>
-          {{ 'nav.categories' | transloco }}
-          <hlm-native-select class="w-full" [formField]="lineForm.categoryId">
-            <option hlmNativeSelectOption value="">—</option>
-            @for (option of categories(); track option.id) {
-              <option hlmNativeSelectOption [value]="option.id">
-                {{ option.code }} — {{ option.name }}
-              </option>
-            }
-          </hlm-native-select>
-        </label>
-        <label>
-          {{ 'nav.units' | transloco }}
-          <hlm-native-select class="w-full" [formField]="lineForm.unitOfMeasureId">
-            <option hlmNativeSelectOption value="">—</option>
-            @for (option of units(); track option.id) {
-              <option hlmNativeSelectOption [value]="option.id">
-                {{ option.code }} — {{ option.name }}
-              </option>
-            }
-          </hlm-native-select>
-        </label>
-        <label>
-          {{ 'requisition.quantity' | transloco }}
-          <input hlmInput inputmode="decimal" [formField]="lineForm.quantity" />
-        </label>
-        <label>
-          {{ 'requisition.unitPrice' | transloco }} ({{ current.currency }})
-          <input hlmInput inputmode="decimal" [formField]="lineForm.unitPrice" />
-        </label>
-        <p class="notice" data-testid="line-preview">
-          {{ 'requisition.linePreview' | transloco }}: {{ linePreview() ?? '—' }}
-        </p>
-        <div class="actions">
-          <button hlmBtn type="submit" [disabled]="lineForm().invalid()">
-            {{ 'common.save' | transloco }}
-          </button>
-          @if (editingLine()) {
-            <button hlmBtn variant="outline" type="button" (click)="resetLine()">
-              {{ 'common.cancel' | transloco }}
-            </button>
+            <table hlmTable>
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh>#</th>
+                  <th hlmTh>{{ 'requisition.description' | transloco }}</th>
+                  <th hlmTh>{{ 'requisition.quantity' | transloco }}</th>
+                  <th hlmTh class="amount">{{ 'requisition.unitPrice' | transloco }}</th>
+                  <th hlmTh class="amount">{{ 'requisition.lineTotal' | transloco }}</th>
+                  <th hlmTh>{{ 'common.actions' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (line of current.lines; track line.lineNumber) {
+                  <tr hlmTr>
+                    <td hlmTd data-label="#">{{ line.lineNumber }}</td>
+                    <td hlmTd [attr.data-label]="'requisition.description' | transloco">
+                      {{ line.description }} ({{ line.categoryCode }})
+                    </td>
+                    <td hlmTd [attr.data-label]="'requisition.quantity' | transloco">
+                      {{ line.quantity }} {{ line.unitCode }}
+                    </td>
+                    <td
+                      hlmTd
+                      class="amount"
+                      [attr.data-label]="'requisition.unitPrice' | transloco"
+                    >
+                      {{ line.estimatedUnitPrice | money }}
+                    </td>
+                    <td
+                      hlmTd
+                      class="amount"
+                      [attr.data-label]="'requisition.lineTotal' | transloco"
+                    >
+                      {{ line.lineTotal | money }}
+                    </td>
+                    <td hlmTd>
+                      @if (editable()) {
+                        <button
+                          hlmBtn
+                          size="sm"
+                          variant="outline"
+                          type="button"
+                          (click)="editLine(line)"
+                        >
+                          {{ 'common.edit' | transloco }}
+                        </button>
+                        <button
+                          hlmBtn
+                          size="sm"
+                          variant="outline"
+                          type="button"
+                          (click)="removeLine(line)"
+                        >
+                          {{ 'requisition.removeLine' | transloco }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (editable()) {
+          <h3>
+            {{
+              editingLine()
+                ? ('requisition.editLine' | transloco: { number: editingLine() })
+                : ('requisition.addLine' | transloco)
+            }}
+          </h3>
+          <form class="form-grid" (submit)="saveLine($event)" novalidate>
+            <label>
+              {{ 'requisition.catalogItem' | transloco }}
+              <hlm-native-select
+                class="w-full"
+                [formField]="lineForm.catalogItemId"
+                (change)="applyCatalogItem()"
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ 'requisition.freeLine' | transloco }}
+                </option>
+                @for (option of catalogItems(); track option.id) {
+                  <option hlmNativeSelectOption [value]="option.id">
+                    {{ option.code }} — {{ option.name }}
+                  </option>
+                }
+              </hlm-native-select>
+            </label>
+            <label>
+              {{ 'requisition.description' | transloco }}
+              <input hlmInput [formField]="lineForm.description" />
+            </label>
+            <label>
+              {{ 'fields.kind' | transloco }}
+              <hlm-native-select class="w-full" [formField]="lineForm.kind">
+                <option hlmNativeSelectOption value="Good">{{ 'fields.good' | transloco }}</option>
+                <option hlmNativeSelectOption value="Service">
+                  {{ 'fields.service' | transloco }}
+                </option>
+              </hlm-native-select>
+            </label>
+            <label>
+              {{ 'nav.categories' | transloco }}
+              <hlm-native-select class="w-full" [formField]="lineForm.categoryId">
+                <option hlmNativeSelectOption value="">—</option>
+                @for (option of categories(); track option.id) {
+                  <option hlmNativeSelectOption [value]="option.id">
+                    {{ option.code }} — {{ option.name }}
+                  </option>
+                }
+              </hlm-native-select>
+            </label>
+            <label>
+              {{ 'nav.units' | transloco }}
+              <hlm-native-select class="w-full" [formField]="lineForm.unitOfMeasureId">
+                <option hlmNativeSelectOption value="">—</option>
+                @for (option of units(); track option.id) {
+                  <option hlmNativeSelectOption [value]="option.id">
+                    {{ option.code }} — {{ option.name }}
+                  </option>
+                }
+              </hlm-native-select>
+            </label>
+            <label>
+              {{ 'requisition.quantity' | transloco }}
+              <input hlmInput inputmode="decimal" [formField]="lineForm.quantity" />
+            </label>
+            <label>
+              {{ 'requisition.unitPrice' | transloco }} ({{ current.currency }})
+              <input hlmInput inputmode="decimal" [formField]="lineForm.unitPrice" />
+            </label>
+            <p class="notice" data-testid="line-preview">
+              {{ 'requisition.linePreview' | transloco }}: {{ linePreview() ?? '—' }}
+            </p>
+            <div class="actions">
+              <button hlmBtn type="submit" [disabled]="lineForm().invalid()">
+                {{ 'common.save' | transloco }}
+              </button>
+              @if (editingLine()) {
+                <button hlmBtn variant="outline" type="button" (click)="resetLine()">
+                  {{ 'common.cancel' | transloco }}
+                </button>
+              }
+            </div>
+          </form>
+        }
+      </section>
+      <section class="panel" aria-labelledby="attachments-title">
+        <h2 id="attachments-title">{{ 'requisition.attachments' | transloco }}</h2>
+        <p class="notice">{{ 'requisition.attachmentsNotice' | transloco }}</p>
+        <ul>
+          @for (attachment of current.attachments; track attachment.id) {
+            <li>
+              {{ attachment.fileName }} ({{ attachment.length | fileSize }} ·
+              {{ 'attachmentStatuses.' + attachment.status | transloco }})
+              @if (!attachment.locked && editable()) {
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  (click)="removeAttachment(attachment.id)"
+                >
+                  {{ 'requisition.removeLine' | transloco }}
+                </button>
+              }
+            </li>
           }
-        </div>
-      </form>
-    }
-  </section>
-
-  <section class="panel" aria-labelledby="attachments-title">
-    <h2 id="attachments-title">{{ 'requisition.attachments' | transloco }}</h2>
-    <p class="notice">{{ 'requisition.attachmentsNotice' | transloco }}</p>
-    <ul>
-      @for (attachment of current.attachments; track attachment.id) {
-        <li>
-          {{ attachment.fileName }} ({{ attachment.length | fileSize }} ·
-          {{ 'attachmentStatuses.' + attachment.status | transloco }})
-          @if (!attachment.locked && editable()) {
-            <button
-              hlmBtn
-              size="sm"
-              variant="ghost"
-              type="button"
-              (click)="removeAttachment(attachment.id)"
-            >
-              {{ 'requisition.removeLine' | transloco }}
-            </button>
-          }
-        </li>
-      }
-    </ul>
-    @if (can('attach')) {
-      <form class="form-grid" (submit)="addAttachment($event)" novalidate>
-        <label
-          >{{ 'requisition.fileName' | transloco
-          }}<input hlmInput [formField]="attachmentForm.fileName"
-        /></label>
-        <label>
-          {{ 'requisition.mediaType' | transloco }}
-          <hlm-native-select class="w-full" [formField]="attachmentForm.mediaType">
-            @for (type of mediaTypes; track type.value) {
-              <option hlmNativeSelectOption [value]="type.value">
-                {{ 'mediaTypes.' + type.key | transloco }}
-              </option>
-            }
-          </hlm-native-select>
-        </label>
-        <label
-          >{{ 'requisition.length' | transloco
-          }}<input hlmInput inputmode="numeric" [formField]="attachmentForm.length" />
-          <small class="field-hint">{{ 'requisition.lengthHint' | transloco }}</small>
-        </label>
-        <div class="actions">
-          <button hlmBtn variant="outline" type="submit" [disabled]="attachmentForm().invalid()">
-            {{ 'requisition.addAttachment' | transloco }}
-          </button>
-        </div>
-      </form>
-    }
-  </section>
-
-  <section class="panel" aria-labelledby="budget-title">
-    <h2 id="budget-title">{{ 'budget.availability' | transloco }}</h2>
-    @if (availability(); as budget) {
-      @if (budget.hasOpenAllocation) {
-        <dl class="summary-grid">
+        </ul>
+        @if (can('attach')) {
+          <form class="form-grid top-aligned" (submit)="addAttachment($event)" novalidate>
+            <label
+              >{{ 'requisition.fileName' | transloco
+              }}<input hlmInput [formField]="attachmentForm.fileName"
+            /></label>
+            <label>
+              {{ 'requisition.mediaType' | transloco }}
+              <hlm-native-select class="w-full" [formField]="attachmentForm.mediaType">
+                @for (type of mediaTypes; track type.value) {
+                  <option hlmNativeSelectOption [value]="type.value">
+                    {{ 'mediaTypes.' + type.key | transloco }}
+                  </option>
+                }
+              </hlm-native-select>
+            </label>
+            <label
+              >{{ 'requisition.length' | transloco
+              }}<input hlmInput inputmode="numeric" [formField]="attachmentForm.length" />
+              <small class="field-hint">{{ 'requisition.lengthHint' | transloco }}</small>
+            </label>
+            <div class="actions">
+              <button
+                hlmBtn
+                variant="outline"
+                type="submit"
+                [disabled]="attachmentForm().invalid()"
+              >
+                {{ 'requisition.addAttachment' | transloco }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    </div>
+    <div class="side-column">
+      <section class="panel" aria-labelledby="next-title">
+        <h2 id="next-title">{{ 'requisition.reviewAndSubmit' | transloco }}</h2>
+        <dl class="summary-grid facts">
           <div>
-            <dt>{{ 'budget.period' | transloco }}</dt>
-            <dd>{{ budget.fiscalPeriodCode }}</dd>
+            <dt>{{ 'requisition.serverTotal' | transloco }}</dt>
+            <dd>{{ current.estimatedTotal | money }}</dd>
           </div>
           <div>
-            <dt>{{ 'budget.available' | transloco }}</dt>
-            <dd data-testid="available">{{ budget.available | money }}</dd>
+            <dt>{{ 'requisition.previewTotal' | transloco }}</dt>
+            <dd data-testid="preview-total">{{ previewTotal() | money }}</dd>
           </div>
         </dl>
-        @if (fits() === false) {
-          <p class="warning">{{ 'budget.insufficientPreview' | transloco }}</p>
+        <div class="actions next-actions">
+          @if (can('submit')) {
+            <button
+              hlmBtn
+              type="button"
+              [disabled]="current.lines.length === 0"
+              (click)="pending.set('submit')"
+            >
+              {{ 'requisition.submit' | transloco }}
+            </button>
+          }
+          @if (can('discard')) {
+            <button hlmBtn variant="outline" type="button" (click)="pending.set('discard')">
+              {{ 'requisition.discard' | transloco }}
+            </button>
+          }
+          <a hlmBtn variant="ghost" [routerLink]="['/requisitions', current.id]">{{
+            'common.details' | transloco
+          }}</a>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="budget-title">
+        <h2 id="budget-title">{{ 'budget.availability' | transloco }}</h2>
+        @if (availability(); as budget) {
+          @if (budget.hasOpenAllocation) {
+            <dl class="summary-grid facts">
+              <div>
+                <dt>{{ 'budget.period' | transloco }}</dt>
+                <dd>{{ budget.fiscalPeriodCode }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'budget.available' | transloco }}</dt>
+                <dd data-testid="available">{{ budget.available | money }}</dd>
+              </div>
+            </dl>
+            @if (fits() === false) {
+              <p class="warning">{{ 'budget.insufficientPreview' | transloco }}</p>
+            }
+          } @else {
+            <p class="warning">{{ 'budget.noOpenAllocation' | transloco }}</p>
+          }
+        } @else {
+          <p class="notice">{{ 'budget.availabilityUnknown' | transloco }}</p>
         }
-      } @else {
-        <p class="warning">{{ 'budget.noOpenAllocation' | transloco }}</p>
-      }
-    } @else {
-      <p class="notice">{{ 'budget.availabilityUnknown' | transloco }}</p>
-    }
-  </section>
-
-  <div class="actions panel">
-    @if (can('submit')) {
-      <button
-        hlmBtn
-        type="button"
-        [disabled]="current.lines.length === 0"
-        (click)="pending.set('submit')"
-      >
-        {{ 'requisition.submit' | transloco }}
-      </button>
-    }
-    @if (can('discard')) {
-      <button hlmBtn variant="outline" type="button" (click)="pending.set('discard')">
-        {{ 'requisition.discard' | transloco }}
-      </button>
-    }
-    <a hlmBtn variant="ghost" [routerLink]="['/requisitions', current.id]">{{
-      'common.details' | transloco
-    }}</a>
+      </section>
+    </div>
   </div>
 }
 

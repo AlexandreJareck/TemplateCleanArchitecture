@@ -40,7 +40,7 @@ type PendingAction = 'withdraw' | 'cancel' | undefined;
     StatusBadge,
   ],
   templateUrl: './requisition-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class RequisitionDetailPage {
   private readonly port = inject(REQUISITION_PORT);

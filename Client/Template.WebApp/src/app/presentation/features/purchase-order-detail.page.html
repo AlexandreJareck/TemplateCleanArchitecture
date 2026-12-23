@@ -1,14 +1,48 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    <a routerLink="/purchasing/orders">{{ 'nav.purchaseOrders' | transloco }}</a>
-  </p>
-  <h1>
-    {{
-      'purchasing.title'
-        | transloco: { number: order()?.number ?? ('purchasing.draftNumber' | transloco) }
-    }}
-  </h1>
+<header class="head">
+  <div>
+    <p>
+      <a routerLink="/purchasing/orders">{{ 'nav.purchaseOrders' | transloco }}</a>
+    </p>
+    <h1>
+      {{
+        'purchasing.title'
+          | transloco: { number: order()?.number ?? ('purchasing.draftNumber' | transloco) }
+      }}
+    </h1>
+    @if (order(); as current) {
+      <p>
+        <app-status-badge prefix="purchasing.statuses" [status]="current.status" />
+        @if (current.shortClosed) {
+          · {{ 'purchasing.shortClosedBadge' | transloco }}
+        }
+        · {{ current.supplier.legalName }}
+      </p>
+    }
+  </div>
+  <div class="head-actions">
+    @if (order(); as current) {
+      @if (can('issue')) {
+        <button hlmBtn type="button" (click)="open('issue')">
+          {{ 'purchasing.issue' | transloco }}
+        </button>
+      }
+      @if (can('receive')) {
+        <a hlmBtn [routerLink]="['/receiving/orders', current.id, 'receipts', 'new']">{{
+          'purchasing.receive' | transloco
+        }}</a>
+      }
+      @if (can('short-close')) {
+        <button hlmBtn variant="outline" type="button" (click)="open('short-close')">
+          {{ 'purchasing.shortClose' | transloco }}
+        </button>
+      }
+      @if (can('cancel')) {
+        <button hlmBtn variant="destructive" type="button" (click)="open('cancel')">
+          {{ 'purchasing.cancel' | transloco }}
+        </button>
+      }
+    }
+  </div>
 </header>
 <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
 @if (stale()) {
@@ -31,146 +65,53 @@
 }
 
 @if (order(); as current) {
-  <section class="panel" aria-labelledby="order-summary">
-    <h2 id="order-summary">{{ 'purchasing.summary' | transloco }}</h2>
-    <dl class="summary-grid">
-      <div>
-        <dt>{{ 'fields.status' | transloco }}</dt>
-        <dd>
-          <app-status-badge prefix="purchasing.statuses" [status]="current.status" />
-          @if (current.shortClosed) {
-            <span class="notice">{{ 'purchasing.shortClosedBadge' | transloco }}</span>
+  @if (confirming(); as active) {
+    <section class="panel" aria-labelledby="order-actions">
+      <h2 id="order-actions">{{ 'purchasing.confirm.' + active | transloco }}</h2>
+      <form
+        class="form-grid"
+        (submit)="$event.preventDefault(); confirm()"
+        novalidate
+        [attr.aria-label]="'purchasing.confirm.' + active | transloco"
+      >
+        <p class="notice">{{ 'purchasing.confirmText.' + active | transloco }}</p>
+        @if (active !== 'issue') {
+          <label for="orderReason"
+            >{{ 'common.reason' | transloco }}
+            <textarea
+              hlmTextarea
+              id="orderReason"
+              rows="3"
+              [attr.maxlength]="reasonMax"
+              [attr.aria-invalid]="showReasonError() ? 'true' : null"
+              [attr.aria-describedby]="showReasonError() ? 'orderReasonError' : 'orderReasonHint'"
+              [value]="reason()"
+              (input)="reason.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          @if (showReasonError(); as problem) {
+            <p id="orderReasonError" class="warning">
+              {{
+                'purchasing.reasonErrors.' + problem | transloco: { min: reasonMin, max: reasonMax }
+              }}
+            </p>
+          } @else {
+            <p id="orderReasonHint" class="hint">
+              {{ 'purchasing.reasonHint' | transloco: { min: reasonMin, max: reasonMax } }}
+            </p>
           }
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.requisition' | transloco }}</dt>
-        <dd>
-          <a [routerLink]="['/requisitions', current.requisitionId]">{{
-            current.requisitionNumber
-          }}</a>
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.rfq' | transloco }}</dt>
-        <dd>{{ current.rfqNumber }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'purchasing.supplier' | transloco }}</dt>
-        <dd>
-          <strong>{{ current.supplier.legalName }}</strong> · {{ current.supplier.taxId }}
-          @if (current.supplier.address) {
-            <br />{{ current.supplier.address }}
-          }
-          @if (current.supplier.contactName) {
-            <br />{{ current.supplier.contactName }} · {{ current.supplier.contactEmail ?? '' }}
-          }
-        </dd>
-      </div>
-      @if (current.buyerName) {
-        <div>
-          <dt>{{ 'purchasing.buyer' | transloco }}</dt>
-          <dd>{{ current.buyerName }}</dd>
-        </div>
-      }
-      <div>
-        <dt>{{ 'purchasing.paymentTerms' | transloco }}</dt>
-        <dd>{{ current.paymentTerms }}</dd>
-      </div>
-      @if (current.pricesVisible) {
-        <div>
-          <dt>{{ 'purchasing.total' | transloco }}</dt>
-          <dd>
-            <strong>{{ current.total | money }}</strong>
-            ({{ 'purchasing.freight' | transloco }} {{ current.freight | money }} ·
-            {{ 'purchasing.discount' | transloco }} {{ current.discount | money }} ·
-            {{ 'purchasing.taxesIncluded' | transloco }} {{ current.taxesIncluded | money }})
-          </dd>
-        </div>
-      }
-      <div>
-        <dt>{{ 'purchasing.deliveryAddress' | transloco }}</dt>
-        <dd>{{ current.deliveryAddress ?? '—' }}</dd>
-      </div>
-      @if (current.issueDate) {
-        <div>
-          <dt>{{ 'purchasing.issuedOn' | transloco }}</dt>
-          <dd>{{ current.issueDate | localDate }}</dd>
-        </div>
-      }
-      <div>
-        <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
-        <dd>{{ current.receivingPolicy }}</dd>
-      </div>
-      @if (current.cancellationReason) {
-        <div>
-          <dt>{{ 'purchasing.cancellationReason' | transloco }}</dt>
-          <dd>“{{ current.cancellationReason }}”</dd>
-        </div>
-      }
-    </dl>
-  </section>
-
-  @if (current.status !== 'Draft') {
-    <section class="panel" aria-labelledby="order-dispatch">
-      <h2 id="order-dispatch">{{ 'purchasing.dispatch' | transloco }}</h2>
-      <dl class="summary-grid">
-        <div>
-          <dt>{{ 'purchasing.document' | transloco }}</dt>
-          <dd [attr.data-document]="current.documentStatus">
-            {{ 'purchasing.documentStatuses.' + current.documentStatus | transloco }}
-            @if (current.documentFailureCode) {
-              <span class="warning">{{ current.documentFailureCode }}</span>
-            }
-            @if (current.documentTemplateVersion) {
-              · {{ current.documentTemplateVersion }}
-            }
-            · {{ 'purchasing.attempts' | transloco: { count: current.documentAttempts } }}
-          </dd>
-        </div>
-        <div>
-          <dt>{{ 'purchasing.notification' | transloco }}</dt>
-          <dd [attr.data-notification]="current.notificationStatus">
-            {{ 'purchasing.notificationStatuses.' + current.notificationStatus | transloco }}
-            @if (current.notificationFailureCode) {
-              <span class="warning">{{ current.notificationFailureCode }}</span>
-            }
-            · {{ 'purchasing.attempts' | transloco: { count: current.notificationAttempts } }}
-          </dd>
-        </div>
-      </dl>
-      <div class="actions">
-        @if (can('download-document')) {
-          <button hlmBtn variant="outline" type="button" (click)="download()">
-            {{ 'purchasing.downloadDocument' | transloco }}
-          </button>
         }
-        @if (can('retry-document')) {
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="busy()"
-            (click)="retryDocument()"
-          >
-            {{ 'purchasing.retryDocument' | transloco }}
+        <div class="actions">
+          <button hlmBtn variant="outline" type="button" (click)="confirming.set(undefined)">
+            {{ 'common.cancel' | transloco }}
           </button>
-        }
-        @if (can('retry-notification')) {
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="busy()"
-            (click)="retryNotification()"
-          >
-            {{ 'purchasing.retryNotification' | transloco }}
+          <button hlmBtn type="submit" [disabled]="busy()">
+            {{ 'purchasing.confirm.' + active | transloco }}
           </button>
-        }
-      </div>
+        </div>
+      </form>
     </section>
   }
-
   <section class="panel" aria-labelledby="order-lines">
     <h2 id="order-lines">{{ 'purchasing.lines' | transloco }}</h2>
     <div
@@ -184,13 +125,13 @@
           <tr hlmTr>
             <th hlmTh>#</th>
             <th hlmTh>{{ 'purchasing.description' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.ordered' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.ordered' | transloco }}</th>
             @if (current.pricesVisible) {
-              <th hlmTh>{{ 'purchasing.unitPrice' | transloco }}</th>
-              <th hlmTh>{{ 'purchasing.lineTotal' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'purchasing.unitPrice' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'purchasing.lineTotal' | transloco }}</th>
             }
-            <th hlmTh>{{ 'purchasing.accepted' | transloco }}</th>
-            <th hlmTh>{{ 'purchasing.remaining' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.accepted' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'purchasing.remaining' | transloco }}</th>
             <th hlmTh>{{ 'purchasing.promisedDate' | transloco }}</th>
           </tr>
         </thead>
@@ -204,21 +145,21 @@
                   <span class="notice">{{ 'purchasing.shortClosedLine' | transloco }}</span>
                 }
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.ordered' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.ordered' | transloco">
                 {{ line.quantity }} {{ line.unitCode }}
               </td>
               @if (current.pricesVisible) {
-                <td hlmTd [attr.data-label]="'purchasing.unitPrice' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'purchasing.unitPrice' | transloco">
                   {{ line.unitPrice | money }}
                 </td>
-                <td hlmTd [attr.data-label]="'purchasing.lineTotal' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'purchasing.lineTotal' | transloco">
                   {{ line.lineTotal | money }}
                 </td>
               }
-              <td hlmTd [attr.data-label]="'purchasing.accepted' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.accepted' | transloco">
                 {{ line.acceptedQuantity }}
               </td>
-              <td hlmTd [attr.data-label]="'purchasing.remaining' | transloco">
+              <td hlmTd class="amount" [attr.data-label]="'purchasing.remaining' | transloco">
                 {{ line.remainingQuantity }}
               </td>
               <td hlmTd [attr.data-label]="'purchasing.promisedDate' | transloco">
@@ -243,7 +184,6 @@
       </table>
     </div>
   </section>
-
   @if (can('update')) {
     <section class="panel" aria-labelledby="order-draft">
       <h2 id="order-draft">{{ 'purchasing.draftFields' | transloco }}</h2>
@@ -280,117 +220,179 @@
     </section>
   }
 
-  @if (can('issue') || can('cancel') || can('short-close') || can('receive')) {
-    <section class="panel" aria-labelledby="order-actions">
-      <h2 id="order-actions">{{ 'common.actions' | transloco }}</h2>
-      <div class="actions">
-        @if (can('issue')) {
-          <button hlmBtn type="button" (click)="open('issue')">
-            {{ 'purchasing.issue' | transloco }}
-          </button>
-        }
-        @if (can('receive')) {
-          <a
-            hlmBtn
-            variant="outline"
-            [routerLink]="['/receiving/orders', current.id, 'receipts', 'new']"
-            >{{ 'purchasing.receive' | transloco }}</a
-          >
-        }
-        @if (can('short-close')) {
-          <button hlmBtn variant="outline" type="button" (click)="open('short-close')">
-            {{ 'purchasing.shortClose' | transloco }}
-          </button>
-        }
-        @if (can('cancel')) {
-          <button hlmBtn variant="destructive" type="button" (click)="open('cancel')">
-            {{ 'purchasing.cancel' | transloco }}
-          </button>
-        }
-      </div>
-      @if (confirming(); as active) {
-        <form
-          class="form-grid"
-          (submit)="$event.preventDefault(); confirm()"
-          novalidate
-          [attr.aria-label]="'purchasing.confirm.' + active | transloco"
-        >
-          <p class="notice">{{ 'purchasing.confirmText.' + active | transloco }}</p>
-          @if (active !== 'issue') {
-            <label for="orderReason"
-              >{{ 'common.reason' | transloco }}
-              <textarea
-                hlmTextarea
-                id="orderReason"
-                rows="3"
-                [attr.maxlength]="reasonMax"
-                [attr.aria-invalid]="showReasonError() ? 'true' : null"
-                [attr.aria-describedby]="showReasonError() ? 'orderReasonError' : 'orderReasonHint'"
-                [value]="reason()"
-                (input)="reason.set($any($event.target).value)"
-              ></textarea>
-            </label>
-            @if (showReasonError(); as problem) {
-              <p id="orderReasonError" class="warning">
-                {{
-                  'purchasing.reasonErrors.' + problem
-                    | transloco: { min: reasonMin, max: reasonMax }
-                }}
-              </p>
-            } @else {
-              <p id="orderReasonHint" class="hint">
-                {{ 'purchasing.reasonHint' | transloco: { min: reasonMin, max: reasonMax } }}
-              </p>
-            }
-          }
+  <div class="columns">
+    <div class="main-column">
+      @if (current.status !== 'Draft') {
+        <section class="panel" aria-labelledby="order-dispatch">
+          <h2 id="order-dispatch">{{ 'purchasing.dispatch' | transloco }}</h2>
+          <dl class="summary-grid">
+            <div>
+              <dt>{{ 'purchasing.document' | transloco }}</dt>
+              <dd [attr.data-document]="current.documentStatus">
+                {{ 'purchasing.documentStatuses.' + current.documentStatus | transloco }}
+                @if (current.documentFailureCode) {
+                  <span class="warning">{{ current.documentFailureCode }}</span>
+                }
+                @if (current.documentTemplateVersion) {
+                  · {{ current.documentTemplateVersion }}
+                }
+                · {{ 'purchasing.attempts' | transloco: { count: current.documentAttempts } }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'purchasing.notification' | transloco }}</dt>
+              <dd [attr.data-notification]="current.notificationStatus">
+                {{ 'purchasing.notificationStatuses.' + current.notificationStatus | transloco }}
+                @if (current.notificationFailureCode) {
+                  <span class="warning">{{ current.notificationFailureCode }}</span>
+                }
+                · {{ 'purchasing.attempts' | transloco: { count: current.notificationAttempts } }}
+              </dd>
+            </div>
+          </dl>
           <div class="actions">
-            <button hlmBtn variant="outline" type="button" (click)="confirming.set(undefined)">
-              {{ 'common.cancel' | transloco }}
-            </button>
-            <button hlmBtn type="submit" [disabled]="busy()">
-              {{ 'purchasing.confirm.' + active | transloco }}
-            </button>
+            @if (can('download-document')) {
+              <button hlmBtn variant="outline" type="button" (click)="download()">
+                {{ 'purchasing.downloadDocument' | transloco }}
+              </button>
+            }
+            @if (can('retry-document')) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="retryDocument()"
+              >
+                {{ 'purchasing.retryDocument' | transloco }}
+              </button>
+            }
+            @if (can('retry-notification')) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="retryNotification()"
+              >
+                {{ 'purchasing.retryNotification' | transloco }}
+              </button>
+            }
           </div>
-        </form>
+        </section>
       }
-    </section>
-  }
 
-  @if (receipts().length > 0) {
-    <section class="panel" aria-labelledby="order-receipts">
-      <h2 id="order-receipts">{{ 'purchasing.receipts' | transloco }}</h2>
-      <ul class="timeline">
-        @for (receipt of receipts(); track receipt.id) {
-          <li [attr.data-receipt]="receipt.number">
-            <a [routerLink]="['/receiving/receipts', receipt.id]">{{ receipt.number }}</a> ·
-            {{ receipt.receivedOn | localDate }}
-            @if (receipt.hasDiscrepancy) {
-              <span class="warning">{{ 'purchasing.discrepancy' | transloco }}</span>
+      @if (receipts().length > 0) {
+        <section class="panel" aria-labelledby="order-receipts">
+          <h2 id="order-receipts">{{ 'purchasing.receipts' | transloco }}</h2>
+          <ul class="timeline">
+            @for (receipt of receipts(); track receipt.id) {
+              <li [attr.data-receipt]="receipt.number">
+                <a [routerLink]="['/receiving/receipts', receipt.id]">{{ receipt.number }}</a> ·
+                {{ receipt.receivedOn | localDate }}
+                @if (receipt.hasDiscrepancy) {
+                  <span class="warning">{{ 'purchasing.discrepancy' | transloco }}</span>
+                }
+                @if (receipt.corrections.length > 0) {
+                  ·
+                  {{
+                    'purchasing.correctionsCount' | transloco: { count: receipt.corrections.length }
+                  }}
+                }
+              </li>
             }
-            @if (receipt.corrections.length > 0) {
-              ·
-              {{ 'purchasing.correctionsCount' | transloco: { count: receipt.corrections.length } }}
-            }
-          </li>
-        }
-      </ul>
-    </section>
-  }
+          </ul>
+        </section>
+      }
 
-  <section class="panel" aria-labelledby="order-history">
-    <h2 id="order-history">{{ 'requisition.timeline' | transloco }}</h2>
-    <ol class="timeline">
-      @for (entry of history(); track entry.sequence) {
-        <li>
-          <strong>{{ 'purchasing.history.' + entry.action | transloco }}</strong>
-          @if (entry.reason) {
-            · “{{ entry.reason }}”
-          } @else if (entry.reasonCode) {
-            · {{ entry.reasonCode }}
+      <section class="panel" aria-labelledby="order-history">
+        <h2 id="order-history">{{ 'requisition.timeline' | transloco }}</h2>
+        <ol class="timeline">
+          @for (entry of history(); track entry.sequence) {
+            <li>
+              <strong>{{ 'purchasing.history.' + entry.action | transloco }}</strong>
+              @if (entry.reason) {
+                · “{{ entry.reason }}”
+              } @else if (entry.reasonCode) {
+                · {{ entry.reasonCode }}
+              }
+              <br /><small>{{ entry.at | instant }}</small>
+            </li>
           }
-          <br /><small>{{ entry.at | instant }}</small>
-        </li>
-      }
-    </ol>
-  </section>
+        </ol>
+      </section>
+    </div>
+    <div class="side-column">
+      <section class="panel" aria-labelledby="order-summary">
+        <h2 id="order-summary">{{ 'purchasing.summary' | transloco }}</h2>
+        <dl class="summary-grid facts">
+          <div>
+            <dt>{{ 'purchasing.requisition' | transloco }}</dt>
+            <dd>
+              <a [routerLink]="['/requisitions', current.requisitionId]">{{
+                current.requisitionNumber
+              }}</a>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.rfq' | transloco }}</dt>
+            <dd>{{ current.rfqNumber }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'purchasing.supplier' | transloco }}</dt>
+            <dd>
+              <strong>{{ current.supplier.legalName }}</strong> · {{ current.supplier.taxId }}
+              @if (current.supplier.address) {
+                <br />{{ current.supplier.address }}
+              }
+              @if (current.supplier.contactName) {
+                <br />{{ current.supplier.contactName }} · {{ current.supplier.contactEmail ?? '' }}
+              }
+            </dd>
+          </div>
+          @if (current.buyerName) {
+            <div>
+              <dt>{{ 'purchasing.buyer' | transloco }}</dt>
+              <dd>{{ current.buyerName }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'purchasing.paymentTerms' | transloco }}</dt>
+            <dd>{{ current.paymentTerms }}</dd>
+          </div>
+          @if (current.pricesVisible) {
+            <div>
+              <dt>{{ 'purchasing.total' | transloco }}</dt>
+              <dd>
+                <strong>{{ current.total | money }}</strong>
+                ({{ 'purchasing.freight' | transloco }} {{ current.freight | money }} ·
+                {{ 'purchasing.discount' | transloco }} {{ current.discount | money }} ·
+                {{ 'purchasing.taxesIncluded' | transloco }} {{ current.taxesIncluded | money }})
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'purchasing.deliveryAddress' | transloco }}</dt>
+            <dd>{{ current.deliveryAddress ?? '—' }}</dd>
+          </div>
+          @if (current.issueDate) {
+            <div>
+              <dt>{{ 'purchasing.issuedOn' | transloco }}</dt>
+              <dd>{{ current.issueDate | localDate }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'purchasing.receivingPolicy' | transloco }}</dt>
+            <dd>{{ current.receivingPolicy }}</dd>
+          </div>
+          @if (current.cancellationReason) {
+            <div>
+              <dt>{{ 'purchasing.cancellationReason' | transloco }}</dt>
+              <dd>“{{ current.cancellationReason }}”</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    </div>
+  </div>
 }

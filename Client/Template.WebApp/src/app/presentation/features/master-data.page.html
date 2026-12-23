@@ -1,80 +1,86 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ titleKey | transloco }}</p>
+<header class="page-head">
   <h1>{{ titleKey | transloco }}</h1>
-</header>
-<div class="toolbar">
-  <label for="search" class="sr-only">{{ 'common.search' | transloco }}</label
-  ><input
-    id="search"
-    hlmInput
-    [value]="query()"
-    (input)="search($event)"
-    [placeholder]="'common.search' | transloco"
-  /><button hlmBtn type="button" variant="outline" (click)="load()">
-    {{ 'common.refresh' | transloco }}
-  </button>
   @if (canManage) {
     <button hlmBtn type="button" class="toolbar-primary" (click)="create()">
       <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'common.create' | transloco }}
     </button>
   }
-</div>
+</header>
 @if (!drawerOpen()) {
   <app-problem-feedback [error]="error()" (reload)="load()" />
 }
-@if (loading()) {
-  <div aria-busy="true" role="status"><div hlmSkeleton class="loading"></div></div>
-} @else if (page().items.length === 0) {
-  <div class="empty">
-    <h2>{{ 'common.empty' | transloco }}</h2>
-    <p>{{ 'common.emptyHelp' | transloco }}</p>
-  </div>
-} @else {
-  <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="titleKey | transloco">
-    <table hlmTable>
-      <thead hlmTHead>
-        <tr hlmTr>
-          <th hlmTh>{{ 'fields.code' | transloco }}</th>
-          <th hlmTh>{{ 'fields.name' | transloco }}</th>
-          <th hlmTh>{{ 'fields.status' | transloco }}</th>
-          <th hlmTh>{{ 'common.actions' | transloco }}</th>
-        </tr>
-      </thead>
-      <tbody hlmTBody>
-        @for (item of page().items; track item.id) {
+<div class="list-card">
+  <form class="search" role="search" (submit)="$event.preventDefault(); submitSearch()">
+    <label for="search"
+      >{{ 'common.searchLabel' | transloco }}
+      <input
+        id="search"
+        hlmInput
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </label>
+    <button hlmBtn type="submit" variant="outline">
+      <ng-icon name="lucideSearch" aria-hidden="true" />{{ 'common.search' | transloco }}
+    </button>
+  </form>
+  @if (loading()) {
+    <div aria-busy="true" role="status"><div hlmSkeleton class="loading"></div></div>
+  } @else if (page().items.length === 0) {
+    <div class="empty">
+      <h2>{{ 'common.empty' | transloco }}</h2>
+      <p>{{ 'common.emptyHelp' | transloco }}</p>
+    </div>
+  } @else {
+    <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="titleKey | transloco">
+      <table hlmTable>
+        <thead hlmTHead>
           <tr hlmTr>
-            <td hlmTd [attr.data-label]="'fields.code' | transloco">{{ item.code }}</td>
-            <td hlmTd [attr.data-label]="'fields.name' | transloco">{{ item.name }}</td>
-            <td hlmTd [attr.data-label]="'fields.status' | transloco">
-              {{ (item.active ? 'common.active' : 'common.inactive') | transloco }}
-            </td>
-            <td hlmTd>
-              <button
-                hlmBtn
-                size="sm"
-                variant="outline"
-                type="button"
-                (click)="edit(item)"
-                [disabled]="!canManage"
-              >
-                {{ 'common.edit' | transloco }}</button
-              ><button
-                hlmBtn
-                size="sm"
-                variant="ghost"
-                type="button"
-                (click)="pendingToggle.set(item)"
-                [disabled]="!canManage"
-              >
-                {{ (item.active ? 'common.deactivate' : 'common.reactivate') | transloco }}
-              </button>
-            </td>
+            <th hlmTh>{{ 'fields.code' | transloco }}</th>
+            <th hlmTh>{{ 'fields.name' | transloco }}</th>
+            <th hlmTh>{{ 'fields.status' | transloco }}</th>
+            <th hlmTh>{{ 'common.actions' | transloco }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-}
+        </thead>
+        <tbody hlmTBody>
+          @for (item of page().items; track item.id) {
+            <tr hlmTr>
+              <td hlmTd [attr.data-label]="'fields.code' | transloco">{{ item.code }}</td>
+              <td hlmTd [attr.data-label]="'fields.name' | transloco">{{ item.name }}</td>
+              <td hlmTd [attr.data-label]="'fields.status' | transloco">
+                <app-status-badge
+                  prefix="supplierStatuses"
+                  [status]="item.active ? 'Active' : 'Inactive'"
+                />
+              </td>
+              <td hlmTd>
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  (click)="edit(item)"
+                  [disabled]="!canManage"
+                >
+                  {{ 'common.edit' | transloco }}</button
+                ><button
+                  hlmBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  (click)="pendingToggle.set(item)"
+                  [disabled]="!canManage"
+                >
+                  {{ (item.active ? 'common.deactivate' : 'common.reactivate') | transloco }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
 <app-pager [page]="page()" (moved)="move($event)" />
 @if (canManage) {
   <app-form-drawer

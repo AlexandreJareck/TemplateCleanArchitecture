@@ -117,6 +117,12 @@
   }
 }
 
+@media (max-width: 48rem) {
+  /* A focused field is scrolled above the bottom bar, not behind it. */
+  html {
+    scroll-padding-bottom: 7rem;
+  }
+}
 html {
   min-height: 100%;
   background: var(--color-background);

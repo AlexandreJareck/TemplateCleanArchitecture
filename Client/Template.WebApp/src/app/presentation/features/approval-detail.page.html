@@ -1,11 +1,17 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    <a routerLink="/approvals/inbox">{{ 'nav.approvals' | transloco }}</a>
-  </p>
-  <h1>
-    {{ 'approvals.title' | transloco: { number: instance()?.requisitionNumber ?? '' } }}
-  </h1>
+<header class="head">
+  <div>
+    <p>
+      <a routerLink="/approvals/inbox">{{ 'nav.approvals' | transloco }}</a>
+    </p>
+    <h1>
+      {{ 'approvals.title' | transloco: { number: instance()?.requisitionNumber ?? '' } }}
+    </h1>
+    @if (instance(); as current) {
+      <p>
+        <app-status-badge prefix="approvals.statuses" [status]="current.status" />
+      </p>
+    }
+  </div>
 </header>
 <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
 @if (stale()) {
@@ -23,269 +29,284 @@
 }
 
 @if (instance(); as current) {
-  <section class="panel" aria-labelledby="approval-summary">
-    <h2 id="approval-summary">{{ 'approvals.summary' | transloco }}</h2>
-    <dl class="summary-grid">
-      <div>
-        <dt>{{ 'fields.status' | transloco }}</dt>
-        <dd>
-          <app-status-badge prefix="approvals.statuses" [status]="current.status" />
-        </dd>
-      </div>
-      <div>
-        <dt>{{ 'approvals.requisition' | transloco }}</dt>
-        <dd>
-          <a [routerLink]="['/requisitions', current.requisitionId]">{{
-            current.requisitionNumber
-          }}</a>
-        </dd>
-      </div>
-      @if (current.requesterName) {
-        <div>
-          <dt>{{ 'approvals.requester' | transloco }}</dt>
-          <dd>{{ current.requesterName }}</dd>
-        </div>
+  <div class="columns">
+    <div class="main-column">
+      @if (current.award; as award) {
+        <section class="panel" aria-labelledby="approval-award">
+          <h2 id="approval-award">{{ 'approvals.award' | transloco }}</h2>
+          <p>
+            {{ award.rfqNumber }} · <strong>{{ award.supplierName }}</strong> ·
+            {{ award.awarded | money }} ({{ award.normalized | money }}) ·
+            {{ 'approvals.rank' | transloco: { rank: award.rank } }}
+          </p>
+          @if (award.justification) {
+            <p class="notice">{{ award.justification }}</p>
+          }
+          @for (waiver of award.waivers; track waiver) {
+            <p class="notice">{{ 'approvals.waiver' | transloco: { type: waiver } }}</p>
+          }
+          @if (award.comparison.length > 0) {
+            <div
+              class="table-scroll"
+              role="region"
+              tabindex="0"
+              [attr.aria-label]="'approvals.comparison' | transloco"
+            >
+              <table hlmTable class="responsive-table">
+                <thead hlmTHead>
+                  <tr hlmTr>
+                    <th hlmTh>{{ 'approvals.rankColumn' | transloco }}</th>
+                    <th hlmTh>{{ 'approvals.supplier' | transloco }}</th>
+                    <th hlmTh class="amount">{{ 'approvals.quoted' | transloco }}</th>
+                    <th hlmTh class="amount">{{ 'approvals.normalized' | transloco }}</th>
+                    <th hlmTh>{{ 'approvals.deliveryDays' | transloco }}</th>
+                  </tr>
+                </thead>
+                <tbody hlmTBody>
+                  @for (entry of award.comparison; track entry.supplierId) {
+                    <tr hlmTr [attr.data-awarded]="entry.awarded">
+                      <td hlmTd [attr.data-label]="'approvals.rankColumn' | transloco">
+                        {{ entry.valid ? entry.rank : ('approvals.invalidQuote' | transloco) }}
+                      </td>
+                      <td hlmTd [attr.data-label]="'approvals.supplier' | transloco">
+                        {{ entry.supplierName }}
+                        @if (entry.awarded) {
+                          <strong> · {{ 'approvals.awarded' | transloco }}</strong>
+                        }
+                      </td>
+                      <td hlmTd class="amount" [attr.data-label]="'approvals.quoted' | transloco">
+                        {{ entry.quoted | money }}
+                      </td>
+                      <td
+                        hlmTd
+                        class="amount"
+                        [attr.data-label]="'approvals.normalized' | transloco"
+                      >
+                        {{ entry.normalized | money }}
+                      </td>
+                      <td hlmTd [attr.data-label]="'approvals.deliveryDays' | transloco">
+                        {{ entry.deliveryDays }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
       }
-      <div>
-        <dt>{{ 'approvals.amount' | transloco }}</dt>
-        <dd>{{ current.amount | money }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'approvals.level' | transloco }}</dt>
-        <dd>{{ current.currentLevel }}/{{ current.finalLevel }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'approvals.policy' | transloco }}</dt>
-        <dd>{{ current.policy }}</dd>
-      </div>
-      @if (current.endedAt) {
-        <div>
-          <dt>{{ 'approvals.endedAt' | transloco }}</dt>
-          <dd>
-            {{ current.endedAt | instant }}
-            @if (current.endReason) {
-              · “{{ current.endReason }}”
-            }
-          </dd>
-        </div>
-      }
-    </dl>
-  </section>
 
-  @if (current.award; as award) {
-    <section class="panel" aria-labelledby="approval-award">
-      <h2 id="approval-award">{{ 'approvals.award' | transloco }}</h2>
-      <p>
-        {{ award.rfqNumber }} · <strong>{{ award.supplierName }}</strong> ·
-        {{ award.awarded | money }} ({{ award.normalized | money }}) ·
-        {{ 'approvals.rank' | transloco: { rank: award.rank } }}
-      </p>
-      @if (award.justification) {
-        <p class="notice">{{ award.justification }}</p>
-      }
-      @for (waiver of award.waivers; track waiver) {
-        <p class="notice">{{ 'approvals.waiver' | transloco: { type: waiver } }}</p>
-      }
-      @if (award.comparison.length > 0) {
-        <div
-          class="table-scroll"
-          role="region"
-          tabindex="0"
-          [attr.aria-label]="'approvals.comparison' | transloco"
-        >
-          <table hlmTable class="responsive-table">
-            <thead hlmTHead>
-              <tr hlmTr>
-                <th hlmTh>{{ 'approvals.rankColumn' | transloco }}</th>
-                <th hlmTh>{{ 'approvals.supplier' | transloco }}</th>
-                <th hlmTh>{{ 'approvals.quoted' | transloco }}</th>
-                <th hlmTh>{{ 'approvals.normalized' | transloco }}</th>
-                <th hlmTh>{{ 'approvals.deliveryDays' | transloco }}</th>
-              </tr>
-            </thead>
-            <tbody hlmTBody>
-              @for (entry of award.comparison; track entry.supplierId) {
-                <tr hlmTr [attr.data-awarded]="entry.awarded">
-                  <td hlmTd [attr.data-label]="'approvals.rankColumn' | transloco">
-                    {{ entry.valid ? entry.rank : ('approvals.invalidQuote' | transloco) }}
-                  </td>
-                  <td hlmTd [attr.data-label]="'approvals.supplier' | transloco">
-                    {{ entry.supplierName }}
-                    @if (entry.awarded) {
-                      <strong> · {{ 'approvals.awarded' | transloco }}</strong>
-                    }
-                  </td>
-                  <td hlmTd [attr.data-label]="'approvals.quoted' | transloco">
-                    {{ entry.quoted | money }}
-                  </td>
-                  <td hlmTd [attr.data-label]="'approvals.normalized' | transloco">
-                    {{ entry.normalized | money }}
-                  </td>
-                  <td hlmTd [attr.data-label]="'approvals.deliveryDays' | transloco">
-                    {{ entry.deliveryDays }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  }
-
-  @if (hasActions()) {
-    <section class="panel" aria-labelledby="approval-actions">
-      <h2 id="approval-actions">{{ 'approvals.decision' | transloco }}</h2>
-      <div class="actions">
-        @if (can('approve')) {
-          <button hlmBtn type="button" (click)="open('Approved')">
-            {{ 'approvals.approve' | transloco }}
-          </button>
-        }
-        @if (can('reject')) {
-          <button hlmBtn variant="destructive" type="button" (click)="open('Rejected')">
-            {{ 'approvals.reject' | transloco }}
-          </button>
-        }
-        @if (can('delegate')) {
-          <button hlmBtn variant="outline" type="button" (click)="open('delegate')">
-            {{ 'approvals.delegate' | transloco }}
-          </button>
-        }
-        @if (can('cancel')) {
-          <button hlmBtn variant="outline" type="button" (click)="open('cancel')">
-            {{ 'approvals.cancel' | transloco }}
-          </button>
-        }
-      </div>
-
-      @if (mode(); as active) {
-        <form class="form-grid" (submit)="$event.preventDefault(); submit()" novalidate>
-          @if (active === 'delegate') {
-            <label for="delegateSearch"
-              >{{ 'approvals.delegateSearch' | transloco }}
-              <input
-                id="delegateSearch"
-                hlmInput
-                [value]="delegateQuery()"
-                (input)="delegateQuery.set($any($event.target).value)"
-                (keydown.enter)="$event.preventDefault(); searchDelegates()"
-              />
-            </label>
-            <button hlmBtn variant="outline" size="sm" type="button" (click)="searchDelegates()">
-              {{ 'common.search' | transloco }}
-            </button>
-            <label for="delegateUser"
-              >{{ 'approvals.delegateTo' | transloco }}
-              <hlm-native-select
-                class="w-full"
-                selectId="delegateUser"
-                [value]="delegateUserId()"
-                (valueChange)="delegateUserId.set($any($event))"
+      <section class="panel" aria-labelledby="approval-steps">
+        <h2 id="approval-steps">{{ 'approvals.steps' | transloco }}</h2>
+        <ol class="timeline">
+          @for (step of current.steps; track step.level) {
+            <li
+              [attr.data-step]="step.level"
+              [attr.aria-current]="isCurrent(step.level) ? 'step' : null"
+            >
+              <strong
+                >{{ 'approvals.levelLabel' | transloco: { level: step.level } }} ·
+                {{ 'approvals.resolvers.' + step.resolver | transloco }}</strong
               >
-                <option hlmNativeSelectOption value="">—</option>
-                @for (candidate of delegates(); track candidate.userId) {
-                  <option
-                    hlmNativeSelectOption
-                    [value]="candidate.userId"
-                    [disabled]="!candidate.eligible"
-                  >
-                    {{ candidate.displayName ?? candidate.userName }}
-                    @if (candidate.ineligibleReason) {
-                      ({{ 'approvals.ineligible.' + candidate.ineligibleReason | transloco }})
-                    }
-                  </option>
+              · {{ 'approvals.stepStatuses.' + step.status | transloco }}
+              @if (step.assigneeName || step.assigneeRole) {
+                <br />{{ 'approvals.assignee' | transloco }}:
+                {{
+                  step.assigneeName ??
+                    ('approvals.roleGroup' | transloco: { role: step.assigneeRole })
+                }}
+              }
+              @if (step.status === 'Pending' && step.dueAt) {
+                <br />{{ 'approvals.dueAt' | transloco }}: {{ step.dueAt | instant }}
+                @if (due(step.dueAt); as state) {
+                  @if (state === 'overdue' || state === 'due-soon') {
+                    <span class="warning">{{ 'approvals.due.' + state | transloco }}</span>
+                  }
                 }
-              </hlm-native-select>
-            </label>
+                @if (step.remindedAt) {
+                  · {{ 'approvals.remindedAt' | transloco }} {{ step.remindedAt | instant }}
+                }
+              }
+              @if (step.escalationCount > 0) {
+                <br /><span class="notice">{{
+                  'approvals.escalations' | transloco: { count: step.escalationCount }
+                }}</span>
+              }
+              @if (step.decidedAt) {
+                <br /><small
+                  >{{ step.decidedByName ?? '—' }} · {{ step.decidedAt | instant }}
+                  @if (step.reason) {
+                    · “{{ step.reason }}”
+                  }
+                </small>
+              }
+            </li>
           }
-          <label for="approvalReason"
-            >{{ reasonLabel() | transloco }}
-            <textarea
-              hlmTextarea
-              id="approvalReason"
-              rows="3"
-              [attr.maxlength]="reasonMax"
-              [attr.aria-invalid]="showReasonError() ? 'true' : null"
-              [attr.aria-describedby]="
-                showReasonError() ? 'approvalReasonError' : 'approvalReasonHint'
-              "
-              [value]="reason()"
-              (input)="reason.set($any($event.target).value)"
-            ></textarea>
-          </label>
-          @if (showReasonError(); as problem) {
-            <p id="approvalReasonError" class="warning">
-              {{
-                'approvals.reasonErrors.' + problem | transloco: { min: reasonMin, max: reasonMax }
-              }}
-            </p>
-          } @else {
-            <p id="approvalReasonHint" class="hint">
-              {{ 'approvals.reasonHint' | transloco: { min: reasonMin, max: reasonMax } }}
-            </p>
-          }
+        </ol>
+      </section>
+    </div>
+    <div class="side-column">
+      @if (hasActions()) {
+        <section class="panel" aria-labelledby="approval-actions">
+          <h2 id="approval-actions">{{ 'approvals.decision' | transloco }}</h2>
+          <p class="decision-top">
+            {{ 'approvals.amount' | transloco }}
+            <strong>{{ current.amount | money }}</strong>
+            {{ 'approvals.level' | transloco }} {{ current.currentLevel }}/{{ current.finalLevel }}
+          </p>
           <div class="actions">
-            <button hlmBtn variant="outline" type="button" (click)="close()">
-              {{ 'common.cancel' | transloco }}
-            </button>
-            <button hlmBtn type="submit" [disabled]="busy()">
-              {{ 'approvals.confirm.' + active | transloco }}
-            </button>
+            @if (can('approve')) {
+              <button hlmBtn type="button" (click)="open('Approved')">
+                {{ 'approvals.approve' | transloco }}
+              </button>
+            }
+            @if (can('reject')) {
+              <button hlmBtn variant="destructive" type="button" (click)="open('Rejected')">
+                {{ 'approvals.reject' | transloco }}
+              </button>
+            }
+            @if (can('delegate')) {
+              <button hlmBtn variant="outline" type="button" (click)="open('delegate')">
+                {{ 'approvals.delegate' | transloco }}
+              </button>
+            }
+            @if (can('cancel')) {
+              <button hlmBtn variant="outline" type="button" (click)="open('cancel')">
+                {{ 'approvals.cancel' | transloco }}
+              </button>
+            }
           </div>
-        </form>
-      }
-    </section>
-  }
 
-  <section class="panel" aria-labelledby="approval-steps">
-    <h2 id="approval-steps">{{ 'approvals.steps' | transloco }}</h2>
-    <ol class="timeline">
-      @for (step of current.steps; track step.level) {
-        <li
-          [attr.data-step]="step.level"
-          [attr.aria-current]="isCurrent(step.level) ? 'step' : null"
-        >
-          <strong
-            >{{ 'approvals.levelLabel' | transloco: { level: step.level } }} ·
-            {{ 'approvals.resolvers.' + step.resolver | transloco }}</strong
-          >
-          · {{ 'approvals.stepStatuses.' + step.status | transloco }}
-          @if (step.assigneeName || step.assigneeRole) {
-            <br />{{ 'approvals.assignee' | transloco }}:
-            {{
-              step.assigneeName ?? ('approvals.roleGroup' | transloco: { role: step.assigneeRole })
-            }}
-          }
-          @if (step.status === 'Pending' && step.dueAt) {
-            <br />{{ 'approvals.dueAt' | transloco }}: {{ step.dueAt | instant }}
-            @if (due(step.dueAt); as state) {
-              @if (state === 'overdue' || state === 'due-soon') {
-                <span class="warning">{{ 'approvals.due.' + state | transloco }}</span>
+          @if (mode(); as active) {
+            <form class="form-grid" (submit)="$event.preventDefault(); submit()" novalidate>
+              @if (active === 'delegate') {
+                <label for="delegateSearch"
+                  >{{ 'approvals.delegateSearch' | transloco }}
+                  <input
+                    id="delegateSearch"
+                    hlmInput
+                    [value]="delegateQuery()"
+                    (input)="delegateQuery.set($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); searchDelegates()"
+                  />
+                </label>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  (click)="searchDelegates()"
+                >
+                  {{ 'common.search' | transloco }}
+                </button>
+                <label for="delegateUser"
+                  >{{ 'approvals.delegateTo' | transloco }}
+                  <hlm-native-select
+                    class="w-full"
+                    selectId="delegateUser"
+                    [value]="delegateUserId()"
+                    (valueChange)="delegateUserId.set($any($event))"
+                  >
+                    <option hlmNativeSelectOption value="">—</option>
+                    @for (candidate of delegates(); track candidate.userId) {
+                      <option
+                        hlmNativeSelectOption
+                        [value]="candidate.userId"
+                        [disabled]="!candidate.eligible"
+                      >
+                        {{ candidate.displayName ?? candidate.userName }}
+                        @if (candidate.ineligibleReason) {
+                          ({{ 'approvals.ineligible.' + candidate.ineligibleReason | transloco }})
+                        }
+                      </option>
+                    }
+                  </hlm-native-select>
+                </label>
               }
-            }
-            @if (step.remindedAt) {
-              · {{ 'approvals.remindedAt' | transloco }} {{ step.remindedAt | instant }}
-            }
-          }
-          @if (step.escalationCount > 0) {
-            <br /><span class="notice">{{
-              'approvals.escalations' | transloco: { count: step.escalationCount }
-            }}</span>
-          }
-          @if (step.decidedAt) {
-            <br /><small
-              >{{ step.decidedByName ?? '—' }} · {{ step.decidedAt | instant }}
-              @if (step.reason) {
-                · “{{ step.reason }}”
+              <label for="approvalReason"
+                >{{ reasonLabel() | transloco }}
+                <textarea
+                  hlmTextarea
+                  id="approvalReason"
+                  rows="3"
+                  [attr.maxlength]="reasonMax"
+                  [attr.aria-invalid]="showReasonError() ? 'true' : null"
+                  [attr.aria-describedby]="
+                    showReasonError() ? 'approvalReasonError' : 'approvalReasonHint'
+                  "
+                  [value]="reason()"
+                  (input)="reason.set($any($event.target).value)"
+                ></textarea>
+              </label>
+              @if (showReasonError(); as problem) {
+                <p id="approvalReasonError" class="warning">
+                  {{
+                    'approvals.reasonErrors.' + problem
+                      | transloco: { min: reasonMin, max: reasonMax }
+                  }}
+                </p>
+              } @else {
+                <p id="approvalReasonHint" class="hint">
+                  {{ 'approvals.reasonHint' | transloco: { min: reasonMin, max: reasonMax } }}
+                </p>
               }
-            </small>
+              <div class="actions">
+                <button hlmBtn variant="outline" type="button" (click)="close()">
+                  {{ 'common.cancel' | transloco }}
+                </button>
+                <button hlmBtn type="submit" [disabled]="busy()">
+                  {{ 'approvals.confirm.' + active | transloco }}
+                </button>
+              </div>
+            </form>
           }
-        </li>
+        </section>
       }
-    </ol>
-  </section>
 
+      <section class="panel" aria-labelledby="approval-summary">
+        <h2 id="approval-summary">{{ 'approvals.summary' | transloco }}</h2>
+        <dl class="summary-grid facts">
+          <div>
+            <dt>{{ 'approvals.requisition' | transloco }}</dt>
+            <dd>
+              <a [routerLink]="['/requisitions', current.requisitionId]">{{
+                current.requisitionNumber
+              }}</a>
+            </dd>
+          </div>
+          @if (current.requesterName) {
+            <div>
+              <dt>{{ 'approvals.requester' | transloco }}</dt>
+              <dd>{{ current.requesterName }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'approvals.amount' | transloco }}</dt>
+            <dd>{{ current.amount | money }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'approvals.level' | transloco }}</dt>
+            <dd>{{ current.currentLevel }}/{{ current.finalLevel }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'approvals.policy' | transloco }}</dt>
+            <dd>{{ current.policy }}</dd>
+          </div>
+          @if (current.endedAt) {
+            <div>
+              <dt>{{ 'approvals.endedAt' | transloco }}</dt>
+              <dd>
+                {{ current.endedAt | instant }}
+                @if (current.endReason) {
+                  · “{{ current.endReason }}”
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    </div>
+  </div>
   <section class="panel" aria-labelledby="approval-history">
     <h2 id="approval-history">{{ 'requisition.timeline' | transloco }}</h2>
     <ol class="timeline">

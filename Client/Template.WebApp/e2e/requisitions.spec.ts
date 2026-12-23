@@ -364,4 +364,20 @@ test('insufficient budget is explained, the draft stays editable, and the list c
   await expect(header).toHaveCSS('position', 'absolute');
   await expect(page.getByText('REQ-2027-000001')).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+
+  const bar = page.getByRole('navigation', { name: 'Acesso rápido' });
+  await expect(bar.getByRole('link', { name: 'Requisições' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.goto('/requisitions/r1/edit');
+  const submit = page.getByRole('button', { name: 'Submeter' });
+  await submit.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const [last, fixed] = [(await submit.boundingBox())!, (await bar.boundingBox())!];
+  expect(last.y + last.height).toBeLessThanOrEqual(fixed.y);
+  await bar.getByRole('link', { name: 'Painel' }).click();
+  await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sair em todos os dispositivos' })).toBeVisible();
 });

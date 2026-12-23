@@ -44,7 +44,7 @@ type Confirmation = 'issue' | 'cancel' | 'short-close';
     StatusBadge,
   ],
   templateUrl: './purchase-order-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class PurchaseOrderDetailPage {
   private readonly purchasing = inject(PURCHASING_PORT);

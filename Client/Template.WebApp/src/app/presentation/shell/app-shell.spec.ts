@@ -36,7 +36,7 @@ async function render(url: string, permissions: readonly string[]) {
       href: a.getAttribute('href'),
       current: a.getAttribute('aria-current'),
     }));
-  return { rail: links('.sidebar nav'), tabs: links('.section-tabs') };
+  return { rail: links('.sidebar nav'), tabs: links('.section-tabs'), quick: links('.tabbar') };
 }
 
 describe('AppShell navigation', () => {
@@ -82,5 +82,28 @@ describe('AppShell navigation', () => {
       { href: '/', current: 'page' },
       { href: '/suppliers', current: null },
     ]);
+  });
+
+  it('offers the dashboard and the three most used permitted sections in the bottom bar', async () => {
+    const { quick } = await render('/approvals/abc', [
+      'audit.read',
+      'sourcing.rfqs.manage',
+      'receiving.receipts.create',
+      'approvals.decide',
+      'requisitions.create',
+    ]);
+    expect(quick).toEqual([
+      { href: '/', current: null },
+      { href: '/requisitions/mine', current: null },
+      { href: '/approvals/inbox', current: 'page' },
+      { href: '/receiving/queue', current: null },
+    ]);
+  });
+
+  it('fills the bottom bar with the sections a user has and hides it when there is only one', async () => {
+    const reader = await render('/', ['suppliers.read']);
+    expect(reader.quick.map((link) => link.href)).toEqual(['/', '/suppliers']);
+    TestBed.resetTestingModule();
+    expect((await render('/', [])).quick).toEqual([]);
   });
 });

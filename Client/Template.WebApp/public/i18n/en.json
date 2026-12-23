@@ -80,7 +80,8 @@
       "light": "Light theme (click for dark)",
       "dark": "Dark theme (click to follow the system)",
       "system": "System theme (click for light)"
-    }
+    },
+    "quickNavigation": "Quick access"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -204,7 +205,8 @@
     "all": "All",
     "previous": "Previous",
     "next": "Next",
-    "range": "{{from}} to {{to}} of {{total}}"
+    "range": "{{from}} to {{to}} of {{total}}",
+    "searchLabel": "Search this list"
   },
   "fields": {
     "code": "Code",
@@ -471,7 +473,8 @@
     "lengthHint": "File size in bytes.",
     "listSummary": "{{open}} in progress, {{approval}} in approval",
     "finished": "Finished",
-    "noMatch": "No requisition matches these filters. Choose another status or clear the search."
+    "noMatch": "No requisition matches these filters. Choose another status or clear the search.",
+    "reviewAndSubmit": "Review and submit"
   },
   "budget": {
     "availability": "Budget availability",

@@ -58,7 +58,7 @@ type PendingAction = 'submit' | 'discard' | undefined;
     StatusBadge,
   ],
   templateUrl: './requisition-editor.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class RequisitionEditorPage {
   private readonly port = inject(REQUISITION_PORT);

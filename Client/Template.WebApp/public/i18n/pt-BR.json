@@ -80,7 +80,8 @@
       "light": "Tema claro (clique para escuro)",
       "dark": "Tema escuro (clique para seguir o sistema)",
       "system": "Tema do sistema (clique para claro)"
-    }
+    },
+    "quickNavigation": "Acesso rápido"
   },
   "nav": {
     "dashboard": "Painel",
@@ -204,7 +205,8 @@
     "all": "Todas",
     "previous": "Anterior",
     "next": "Próxima",
-    "range": "{{from}} a {{to}} de {{total}}"
+    "range": "{{from}} a {{to}} de {{total}}",
+    "searchLabel": "Buscar nesta lista"
   },
   "fields": {
     "code": "Código",
@@ -471,7 +473,8 @@
     "lengthHint": "Tamanho do arquivo em bytes.",
     "listSummary": "{{open}} em andamento, {{approval}} em aprovação",
     "finished": "Finalizadas",
-    "noMatch": "Nenhuma requisição com esses filtros. Escolha outro status ou limpe a busca."
+    "noMatch": "Nenhuma requisição com esses filtros. Escolha outro status ou limpe a busca.",
+    "reviewAndSubmit": "Conferir e enviar"
   },
   "budget": {
     "availability": "Disponibilidade orçamentária",
