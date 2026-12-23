@@ -102,13 +102,71 @@
     "audit": "Audit"
   },
   "dashboard": {
-    "title": "Dashboard",
-    "welcome": "Hello, {{name}}. Open the modules available to your permissions.",
+    "title": "Procurement dashboard",
+    "now": "Do this first",
+    "next": "After that",
+    "more": "And {{count}} more pending items on the pages of each area.",
+    "moreOne": "And 1 more pending item on the pages of each area.",
+    "clearTitle": "All caught up",
+    "clearBody": "Nothing is waiting for you right now. New items appear here.",
+    "loading": "Loading your pending work",
+    "partial": "Part of the dashboard did not load.",
+    "retry": "Try again",
     "shortcuts": "Shortcuts",
+    "invitations": "{{count}} invited suppliers",
+    "invitationsOne": "1 invited supplier",
+    "due": {
+      "overdue": "Overdue since {{date}}",
+      "today": "Due today",
+      "later": "By {{date}}",
+      "none": "No deadline"
+    },
+    "work": {
+      "approve": {
+        "title": "Approve the supplier choice",
+        "action": "Decide"
+      },
+      "choose-supplier": {
+        "title": "Choose the supplier",
+        "action": "Compare"
+      },
+      "issue-order": {
+        "title": "Issue the purchase order",
+        "action": "Review"
+      },
+      "receive": {
+        "title": "Record the receipt",
+        "action": "Receive"
+      },
+      "start-sourcing": {
+        "title": "Start the quotation",
+        "action": "Start"
+      },
+      "publish-rfq": {
+        "title": "Publish the quotation",
+        "action": "Continue"
+      },
+      "follow-quotes": {
+        "title": "Follow the quotes",
+        "action": "Open"
+      },
+      "finish-draft": {
+        "title": "Finish the draft",
+        "action": "Continue"
+      }
+    },
+    "progress": {
+      "title": "{{count}} requisitions in progress",
+      "titleOne": "1 requisition in progress"
+    },
+    "budget": {
+      "title": "Budget used",
+      "hint": "Cost centers with the lowest balance in {{period}}",
+      "free": "{{amount}} left",
+      "nearLimit": "Close to the limit"
+    },
+    "recent": "Recent requisitions",
     "cards": {
-      "newRequisition": "Open a purchase request with a budget reservation.",
-      "myRequisitions": "Track drafts, submissions and approvals.",
-      "budgetAllocations": "See total, reserved, committed and available.",
       "suppliers": "Suppliers, contacts, addresses and categories.",
       "items": "Catalog items, units and categories.",
       "departments": "Organization structure and owners.",

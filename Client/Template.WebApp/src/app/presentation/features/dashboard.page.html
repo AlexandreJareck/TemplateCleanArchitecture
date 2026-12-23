@@ -1,20 +1,201 @@
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow">{{ 'shell.breadcrumbHome' | transloco }}</p>
+<header class="head">
+  <div>
     <h1>{{ 'dashboard.title' | transloco }}</h1>
-    <p>{{ 'dashboard.welcome' | transloco: { name: session.user()?.displayName } }}</p>
+    <p>{{ session.user()?.displayName }} · {{ today() }}</p>
   </div>
-  <app-brand-logo class="hero-mark" [size]="88" [showWordmark]="false" />
-</section>
-
-<h2 class="section-title">{{ 'dashboard.shortcuts' | transloco }}</h2>
-<div class="cards">
-  @for (card of cards(); track card.link) {
-    <a class="card" [routerLink]="card.link" [attr.data-tone]="card.tone">
-      <span class="card-icon"><ng-icon [name]="card.icon" aria-hidden="true" /></span>
-      <span class="card-title">{{ card.labelKey | transloco }}</span>
-      <span class="card-description">{{ card.descriptionKey | transloco }}</span>
-      <ng-icon class="card-arrow" name="lucideArrowRight" aria-hidden="true" />
-    </a>
+  @if (session.can('requisitions.create')) {
+    <a hlmBtn routerLink="/requisitions/new"
+      ><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'requisition.new' | transloco }}</a
+    >
   }
-</div>
+</header>
+
+@if (failed()) {
+  <div class="partial" role="alert">
+    <span>{{ 'dashboard.partial' | transloco }}</span>
+    <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">
+      {{ 'dashboard.retry' | transloco }}
+    </button>
+  </div>
+}
+
+@if (hasQueue) {
+  @if (queue(); as current) {
+    <div class="queue" [class.single]="next().length === 0">
+      @if (first(); as item) {
+        <section class="hero" [attr.data-kind]="item.kind" aria-labelledby="work-first">
+          <p class="hero-due">
+            <span>{{ dueLabel(item) }}</span
+            ><ng-icon [name]="icons[item.kind]" aria-hidden="true" />
+          </p>
+          <h2 id="work-first">{{ 'dashboard.work.' + item.kind + '.title' | transloco }}</h2>
+          <p>{{ describe(item) }}</p>
+          @if (item.amount) {
+            <p class="hero-amount">{{ item.amount | money }}</p>
+          }
+          <a
+            hlmBtn
+            class="hero-action"
+            [routerLink]="item.link"
+            [attr.aria-label]="actionLabel(item)"
+            ><ng-icon name="lucideArrowRight" aria-hidden="true" />{{
+              'dashboard.work.' + item.kind + '.action' | transloco
+            }}</a
+          >
+        </section>
+      } @else if (!current.error) {
+        <section class="hero" data-kind="clear">
+          <h2>{{ 'dashboard.clearTitle' | transloco }}</h2>
+          <p>{{ 'dashboard.clearBody' | transloco }}</p>
+        </section>
+      }
+      @if (next().length > 0) {
+        <section class="card" aria-labelledby="work-next">
+          <h2 id="work-next">{{ 'dashboard.next' | transloco }}</h2>
+          <ul class="work">
+            @for (item of next(); track item.kind + item.id) {
+              <li [attr.data-kind]="item.kind">
+                <ng-icon [name]="icons[item.kind]" aria-hidden="true" />
+                <div class="work-text">
+                  <strong>{{ 'dashboard.work.' + item.kind + '.title' | transloco }}</strong>
+                  <span>{{ describe(item) }}</span>
+                </div>
+                <span class="work-due" [attr.data-due]="item.due">{{ dueLabel(item) }}</span>
+                <a
+                  hlmBtn
+                  variant="outline"
+                  [routerLink]="item.link"
+                  [attr.aria-label]="actionLabel(item)"
+                  >{{ 'dashboard.work.' + item.kind + '.action' | transloco }}</a
+                >
+              </li>
+            }
+          </ul>
+          @if (hidden(); as count) {
+            <p class="more">
+              {{ (count === 1 ? 'dashboard.moreOne' : 'dashboard.more') | transloco: { count } }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="queue" aria-busy="true">
+      <span class="sr-only" role="status">{{ 'dashboard.loading' | transloco }}</span>
+      <span hlmSkeleton class="placeholder"></span>
+      <span hlmSkeleton class="placeholder"></span>
+    </div>
+  }
+}
+
+@if (progressTotal(); as count) {
+  <section class="card" aria-labelledby="progress-title">
+    <h2 id="progress-title">
+      {{
+        (count === 1 ? 'dashboard.progress.titleOne' : 'dashboard.progress.title')
+          | transloco: { count }
+      }}
+    </h2>
+    <div class="bar" aria-hidden="true">
+      @for (entry of progress(); track entry.status) {
+        @if (entry.count > 0) {
+          <span [attr.data-status]="entry.status" [style.flex-grow]="entry.count"></span>
+        }
+      }
+    </div>
+    <dl class="counts">
+      @for (entry of progress(); track entry.status) {
+        <div>
+          <dt>
+            <span class="dot" [attr.data-status]="entry.status" aria-hidden="true"></span
+            >{{ 'statuses.' + entry.status | transloco }}
+          </dt>
+          <dd>{{ entry.count }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+}
+
+@if (budget(); as current) {
+  <section class="card" aria-labelledby="budget-title">
+    <h2 id="budget-title">{{ 'dashboard.budget.title' | transloco }}</h2>
+    <p class="hint">{{ 'dashboard.budget.hint' | transloco: { period: current.period } }}</p>
+    <ul class="budgets">
+      @for (entry of current.entries; track entry.id) {
+        <li>
+          <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <circle class="track" cx="50" cy="50" r="42" />
+            <circle
+              class="value"
+              [class.near]="entry.near"
+              cx="50"
+              cy="50"
+              r="42"
+              pathLength="100"
+              [attr.stroke-dasharray]="entry.percent + ' 100'"
+            />
+            <text x="50" y="50">{{ entry.percent }}%</text>
+          </svg>
+          <div>
+            <a [routerLink]="['/budget/allocations', entry.id]">{{ entry.name }}</a>
+            <span class="sr-only">{{ entry.percent }}%</span>
+            <span>{{
+              'dashboard.budget.free' | transloco: { amount: (entry.available | money) }
+            }}</span>
+            @if (entry.near) {
+              <span class="near-label">{{ 'dashboard.budget.nearLimit' | transloco }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (recent().length > 0) {
+  <section class="card" aria-labelledby="recent-title">
+    <h2 id="recent-title">{{ 'dashboard.recent' | transloco }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'requisition.number' | transloco }}</th>
+            <th scope="col">{{ 'requisition.costCenter' | transloco }}</th>
+            <th scope="col">{{ 'requisition.neededBy' | transloco }}</th>
+            <th scope="col" class="amount">{{ 'requisition.total' | transloco }}</th>
+            <th scope="col">{{ 'fields.status' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of recent(); track item.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/requisitions', item.id]">{{ item.number }}</a>
+              </td>
+              <td>{{ item.costCenter.name }}</td>
+              <td>{{ item.neededBy | localDate }}</td>
+              <td class="amount">{{ item.estimatedTotal | money }}</td>
+              <td><app-status-badge [status]="item.status" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (cards().length > 0) {
+  <section aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">{{ 'dashboard.shortcuts' | transloco }}</h2>
+    <div class="cards">
+      @for (card of cards(); track card.link) {
+        <a class="shortcut" [routerLink]="card.link" [attr.data-tone]="card.tone">
+          <span class="card-icon"><ng-icon [name]="card.icon" aria-hidden="true" /></span>
+          <strong>{{ card.labelKey | transloco }}</strong>
+          <span>{{ card.descriptionKey | transloco }}</span>
+        </a>
+      }
+    </div>
+  </section>
+}
