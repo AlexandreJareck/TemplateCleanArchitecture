@@ -42,6 +42,8 @@ const NO_FILTERS: AuditFilters = {
   sort: '-occurredAt',
 };
 
+import { Pager } from '../shared/list-controls';
+
 /**
  * Global audit search (`/audit`, `audit.read`, AUD-004): read-only, paged, newest first, filtered by action, resource,
  * actor and a business-date range converted to UTC bounds in the organization time zone. Only the server's
@@ -57,12 +59,13 @@ const NO_FILTERS: AuditFilters = {
     HlmButton,
     HlmInput,
     ProblemFeedback,
+    Pager,
     StatusBadge,
     ActorName,
     InstantPipe,
   ],
   templateUrl: './audit.page.html',
-  styleUrls: ['./data-pages.css', './audit.page.css'],
+  styleUrls: ['./data-pages.css', './detail-pages.css', './audit.page.css'],
 })
 export class AuditPage {
   private readonly port = inject(AUDIT_PORT);

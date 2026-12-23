@@ -1,7 +1,10 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.audit' | transloco }}</p>
-  <h1>{{ 'nav.audit' | transloco }}</h1>
-  <p>{{ 'audit.intro' | transloco }}</p>
+<header class="head">
+  <div>
+    <h1>
+      {{ 'nav.audit' | transloco }}
+    </h1>
+    <p>{{ 'audit.intro' | transloco }}</p>
+  </div>
 </header>
 
 <section class="panel" aria-labelledby="audit-filters-title">
@@ -207,19 +210,5 @@
       </table>
     </div>
   }
-  <nav class="pager" [attr.aria-label]="'common.pagination' | transloco">
-    <button hlmBtn variant="outline" type="button" [disabled]="page() <= 1" (click)="move(-1)">
-      ←
-    </button>
-    <span>{{ page() }} / {{ records().totalPages || 1 }}</span>
-    <button
-      hlmBtn
-      variant="outline"
-      type="button"
-      [disabled]="page() >= records().totalPages"
-      (click)="move(1)"
-    >
-      →
-    </button>
-  </nav>
+  <app-pager [page]="records()" (moved)="move($event)" />
 </section>
