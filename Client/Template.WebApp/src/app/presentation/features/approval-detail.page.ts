@@ -46,7 +46,7 @@ type Mode = 'Approved' | 'Rejected' | 'delegate' | 'cancel';
     StatusBadge,
   ],
   templateUrl: './approval-detail.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class ApprovalDetailPage {
   private readonly approvals = inject(APPROVAL_PORT);
