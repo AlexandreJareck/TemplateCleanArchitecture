@@ -176,9 +176,11 @@ describe('ApprovalsInboxPage', () => {
 
   it('asks the server for escalated steps only', async () => {
     const { fixture, root, port } = await render(ApprovalsInboxPage);
-    find<HTMLInputElement>(root, '#escalatedOnly').click();
+    find(root, '[data-filter=escalated]').click();
     await settle(fixture);
-    expect(port.inbox).toHaveBeenLastCalledWith(expect.objectContaining({ escalated: true }));
+    expect(port.inbox).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageSize: 50, escalated: true }),
+    );
   });
 
   it('shows a failure', async () => {

@@ -1,38 +1,26 @@
-<header class="page-title">
-  <p>
-    {{ 'shell.breadcrumbHome' | transloco }} /
-    {{ (receiving() ? 'nav.receiving' : 'nav.purchaseOrders') | transloco }}
-  </p>
+<header class="page-head">
   <h1>
     {{ (receiving() ? 'purchasing.receivingQueue' : 'purchasing.ordersTitle') | transloco }}
   </h1>
 </header>
+@if (!receiving()) {
+  <app-filter-pills
+    [options]="filters"
+    [value]="status()"
+    [counts]="counts()"
+    [label]="'fields.status' | transloco"
+    (selected)="changeStatus($event)"
+  />
+}
 <app-problem-feedback [error]="error()" (reload)="load()" />
 
-<section class="panel" aria-labelledby="orders-title">
+<section class="list-card" aria-labelledby="orders-title">
   <h2 id="orders-title">
     {{ (receiving() ? 'purchasing.awaitingReceipt' : 'purchasing.queue') | transloco }}
   </h2>
-  <form class="toolbar" (submit)="$event.preventDefault(); load()">
-    @if (!receiving()) {
-      <label for="orderStatus"
-        >{{ 'fields.status' | transloco }}
-        <hlm-native-select
-          class="w-full"
-          selectId="orderStatus"
-          [value]="status()"
-          (valueChange)="changeStatus($any($event))"
-        >
-          @for (option of filters; track option) {
-            <option hlmNativeSelectOption [value]="option">
-              {{ 'purchasing.filters.' + (option || 'all') | transloco }}
-            </option>
-          }
-        </hlm-native-select>
-      </label>
-    }
+  <form class="search" role="search" (submit)="$event.preventDefault(); search()">
     <label for="orderSearch"
-      >{{ 'common.search' | transloco }}
+      >{{ 'purchasing.searchLabel' | transloco }}
       <input
         id="orderSearch"
         hlmInput
@@ -40,8 +28,8 @@
         (input)="query.set($any($event.target).value)"
       />
     </label>
-    <button hlmBtn variant="outline" size="sm" type="submit">
-      {{ 'common.search' | transloco }}
+    <button hlmBtn variant="outline" type="submit">
+      <ng-icon name="lucideSearch" aria-hidden="true" />{{ 'common.search' | transloco }}
     </button>
   </form>
   @if (items().items.length === 0) {
@@ -61,7 +49,7 @@
             <th hlmTh>{{ 'purchasing.supplier' | transloco }}</th>
             <th hlmTh>{{ 'fields.status' | transloco }}</th>
             @if (!receiving()) {
-              <th hlmTh>{{ 'purchasing.total' | transloco }}</th>
+              <th hlmTh class="amount">{{ 'purchasing.total' | transloco }}</th>
               <th hlmTh>{{ 'purchasing.document' | transloco }}</th>
             } @else {
               <th hlmTh>{{ 'purchasing.promisedBy' | transloco }}</th>
@@ -85,7 +73,7 @@
                 <app-status-badge prefix="purchasing.statuses" [status]="item.status" />
               </td>
               @if (!receiving()) {
-                <td hlmTd [attr.data-label]="'purchasing.total' | transloco">
+                <td hlmTd class="amount" [attr.data-label]="'purchasing.total' | transloco">
                   {{ item.total | money }}
                 </td>
                 <td hlmTd [attr.data-label]="'purchasing.document' | transloco">
@@ -123,3 +111,4 @@
     </div>
   }
 </section>
+<app-pager [page]="items()" (moved)="move($event)" />

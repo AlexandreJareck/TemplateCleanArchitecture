@@ -188,9 +188,18 @@ describe('PurchaseOrdersPage', () => {
     const { fixture, root, port } = await render(PurchaseOrdersPage);
     expect(port.list).toHaveBeenCalledWith({ page: 1, pageSize: 50, status: 'Draft', q: '' });
     expect(text(root.querySelector('[data-order=po1]'))).toContain('16.200,00');
-    type(root, '#orderStatus', 'Completed');
+    find(root, '[data-filter=Completed]').click();
     await settle(fixture);
     expect(port.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'Completed' }));
+    type(root, '#orderSearch', ' PO-2026 ');
+    click(root, 'common.search');
+    await settle(fixture);
+    expect(port.list).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 50,
+      status: 'Completed',
+      q: 'PO-2026',
+    });
   });
 
   it('is a price-free receiving queue under /receiving (PUR-011)', async () => {
@@ -198,7 +207,7 @@ describe('PurchaseOrdersPage', () => {
     expect(port.list).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'Issued,PartiallyReceived' }),
     );
-    expect(root.querySelector('#orderStatus')).toBeNull();
+    expect(root.querySelector('app-filter-pills')).toBeNull();
     expect(text(root.querySelector('[data-order=po1]'))).not.toContain('16.200,00');
   });
 });

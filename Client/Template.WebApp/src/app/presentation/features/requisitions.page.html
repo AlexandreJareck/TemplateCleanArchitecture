@@ -1,95 +1,84 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ titleKey | transloco }}</p>
-  <h1>{{ titleKey | transloco }}</h1>
-</header>
-<div class="toolbar">
-  <input
-    hlmInput
-    [value]="query()"
-    (input)="query.set($any($event.target).value)"
-    [placeholder]="'requisition.searchNumber' | transloco"
-    [attr.aria-label]="'requisition.searchNumber' | transloco"
-  />
-  <label for="statusFilter" class="sr-only">{{ 'fields.status' | transloco }}</label>
-  <hlm-native-select
-    class="w-full"
-    selectId="statusFilter"
-    [value]="status()"
-    (valueChange)="status.set($any($event))"
-  >
-    @for (option of statuses; track option) {
-      <option hlmNativeSelectOption [value]="option">
-        {{ (option ? 'statuses.' + option : 'requisition.allStatuses') | transloco }}
-      </option>
+<header class="page-head">
+  <div>
+    <h1>{{ titleKey | transloco }}</h1>
+    @if (summary(); as counts) {
+      <p>{{ 'requisition.listSummary' | transloco: counts }}</p>
     }
-  </hlm-native-select>
-  <button hlmBtn variant="outline" type="button" (click)="search()">
-    {{ 'common.search' | transloco }}
-  </button>
-  <a *appPermission="'requisitions.create'" hlmBtn routerLink="/requisitions/new">{{
-    'requisition.new' | transloco
-  }}</a>
-</div>
+  </div>
+  <a *appPermission="'requisitions.create'" hlmBtn routerLink="/requisitions/new"
+    ><ng-icon name="lucidePlus" aria-hidden="true" />{{ 'requisition.new' | transloco }}</a
+  >
+</header>
+<app-filter-pills
+  [options]="filters"
+  [value]="status()"
+  [counts]="counts()"
+  [label]="'fields.status' | transloco"
+  (selected)="filter($event)"
+/>
 <app-problem-feedback [error]="error()" (reload)="load()" />
-@if (loading()) {
-  <p role="status">{{ 'common.loading' | transloco }}</p>
-} @else if (page().items.length === 0) {
-  <div class="empty">
-    <h2>{{ 'common.empty' | transloco }}</h2>
-    <p>{{ 'requisition.emptyHelp' | transloco }}</p>
-  </div>
-} @else {
-  <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="titleKey | transloco">
-    <table hlmTable class="responsive-table">
-      <thead hlmTHead>
-        <tr hlmTr>
-          <th hlmTh>{{ 'requisition.number' | transloco }}</th>
-          <th hlmTh>{{ 'requisition.costCenter' | transloco }}</th>
-          <th hlmTh>{{ 'requisition.neededBy' | transloco }}</th>
-          <th hlmTh>{{ 'requisition.total' | transloco }}</th>
-          <th hlmTh>{{ 'fields.status' | transloco }}</th>
-          <th hlmTh>{{ 'common.actions' | transloco }}</th>
-        </tr>
-      </thead>
-      <tbody hlmTBody>
-        @for (item of page().items; track item.id) {
+<div class="list-card">
+  <form class="search" role="search" (submit)="$event.preventDefault(); search()">
+    <label for="requisitionSearch"
+      >{{ 'requisition.searchNumber' | transloco }}
+      <input
+        id="requisitionSearch"
+        hlmInput
+        placeholder="REQ-2026-000001"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </label>
+    <button hlmBtn variant="outline" type="submit">
+      <ng-icon name="lucideSearch" aria-hidden="true" />{{ 'common.search' | transloco }}
+    </button>
+  </form>
+  @if (loading()) {
+    <p role="status">{{ 'common.loading' | transloco }}</p>
+  } @else if (page().items.length === 0) {
+    <div class="empty">
+      <h2>{{ 'common.empty' | transloco }}</h2>
+      <p>
+        {{ (filtered() ? 'requisition.noMatch' : 'requisition.emptyHelp') | transloco }}
+      </p>
+    </div>
+  } @else {
+    <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="titleKey | transloco">
+      <table hlmTable class="responsive-table">
+        <thead hlmTHead>
           <tr hlmTr>
-            <td hlmTd [attr.data-label]="'requisition.number' | transloco">{{ item.number }}</td>
-            <td hlmTd [attr.data-label]="'requisition.costCenter' | transloco">
-              {{ item.costCenter.code }} — {{ item.costCenter.name }}
-            </td>
-            <td hlmTd [attr.data-label]="'requisition.neededBy' | transloco">
-              {{ item.neededBy | localDate }}
-            </td>
-            <td hlmTd [attr.data-label]="'requisition.total' | transloco">
-              {{ item.estimatedTotal | money }}
-            </td>
-            <td hlmTd [attr.data-label]="'fields.status' | transloco">
-              <app-status-badge [status]="item.status" />
-            </td>
-            <td hlmTd>
-              <a hlmBtn size="sm" variant="outline" [routerLink]="['/requisitions', item.id]">{{
-                'common.details' | transloco
-              }}</a>
-            </td>
+            <th hlmTh>{{ 'requisition.number' | transloco }}</th>
+            <th hlmTh>{{ 'requisition.costCenter' | transloco }}</th>
+            <th hlmTh>{{ 'requisition.neededBy' | transloco }}</th>
+            <th hlmTh class="amount">{{ 'requisition.total' | transloco }}</th>
+            <th hlmTh>{{ 'fields.status' | transloco }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <nav class="pager" [attr.aria-label]="'common.pagination' | transloco">
-    <button hlmBtn variant="outline" type="button" [disabled]="page().page <= 1" (click)="move(-1)">
-      ←
-    </button>
-    <span>{{ page().page }} / {{ page().totalPages || 1 }}</span>
-    <button
-      hlmBtn
-      variant="outline"
-      type="button"
-      [disabled]="page().page >= page().totalPages"
-      (click)="move(1)"
-    >
-      →
-    </button>
-  </nav>
-}
+        </thead>
+        <tbody hlmTBody>
+          @for (item of page().items; track item.id) {
+            <tr hlmTr>
+              <td hlmTd [attr.data-label]="'requisition.number' | transloco">
+                <a class="record-link" [routerLink]="['/requisitions', item.id]">{{
+                  item.number
+                }}</a>
+              </td>
+              <td hlmTd [attr.data-label]="'requisition.costCenter' | transloco">
+                {{ item.costCenter.code }} — {{ item.costCenter.name }}
+              </td>
+              <td hlmTd [attr.data-label]="'requisition.neededBy' | transloco">
+                {{ item.neededBy | localDate }}
+              </td>
+              <td hlmTd class="amount" [attr.data-label]="'requisition.total' | transloco">
+                {{ item.estimatedTotal | money }}
+              </td>
+              <td hlmTd [attr.data-label]="'fields.status' | transloco">
+                <app-status-badge [status]="item.status" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+<app-pager [page]="page()" (moved)="move($event)" />
