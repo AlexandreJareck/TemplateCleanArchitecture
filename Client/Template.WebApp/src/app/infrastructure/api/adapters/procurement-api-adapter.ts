@@ -254,7 +254,7 @@ export class ProcurementApiAdapter implements RequisitionPort, BudgetPort {
   }
 
   listAllocations(
-    request: { page: number; pageSize: number; fiscalPeriodId?: string },
+    request: { page: number; pageSize: number; fiscalPeriodId?: string; sort?: string },
     signal?: AbortSignal,
   ) {
     return this.execute(
@@ -262,6 +262,7 @@ export class ProcurementApiAdapter implements RequisitionPort, BudgetPort {
         page: request.page,
         pageSize: request.pageSize,
         fiscalPeriodId: request.fiscalPeriodId || undefined,
+        sort: request.sort,
       }),
       signal,
       (value) => mapPage(value, mapAllocation),

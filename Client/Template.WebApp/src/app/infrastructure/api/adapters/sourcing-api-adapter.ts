@@ -70,6 +70,7 @@ export class SourcingApiAdapter implements SourcingPort {
         status: query.status || undefined,
         requisitionId: query.requisitionId || undefined,
         q: query.q || undefined,
+        sort: query.sort,
       }),
       signal,
       (value) => mapPage(value, mapRfqSummary),
