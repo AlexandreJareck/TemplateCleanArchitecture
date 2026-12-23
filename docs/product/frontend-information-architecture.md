@@ -36,6 +36,10 @@ Primary navigation sections (shown only when at least one page is permitted): **
 
 The dashboard (`/`) shows the most urgent pending task first, then up to four more ordered by deadline (`WorkQueueUseCases`, built only from the existing v2 lists the user may read), requisitions in progress by status, the allocations with the lowest balance as ordered by the server, and recent requisitions. Users without a work queue (administration, audit) get shortcuts instead.
 
+Work lists (requisitions, RFQs, purchase orders, approval inbox) share one layout: status filters as pills with the server total of each one (one `pageSize=1` request per status; a failed count only hides its number), a borderless table whose record number is the link, and a pager that states the position ("1 a 20 de 142"). Filters offer only what the v2 API supports: requisitions are searched by number and have no cost-center filter or purpose column.
+
+The RFQ page is a guided flow of five steps (prepare, invite, receive quotes, compare, submit) derived only from the server status (`SourcingUseCases.steps`). Each invited supplier is one row with its quote state and the single action that applies: a first quote only while the supplier has none, otherwise a revision (SRC-009). Quote, deadline and award forms open in a drawer that stays open with the typed values when the API refuses them. Without `commercialDetailsVisible` (SRC-021) no quote state is shown.
+
 Role-specific dashboard entry points: requester → "Nova requisição", my open requisitions; approvers → inbox count and due-soon list; buyer → sourcing queue and approved orders to issue; receiver → receiving queue; budget controller → allocations near exhaustion (server-computed list, no client calculation); auditor → audit search and reports.
 
 ## 2. Screen states
