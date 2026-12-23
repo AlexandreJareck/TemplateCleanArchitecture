@@ -1,6 +1,14 @@
-<header class="page-title">
-  <p>{{ 'shell.breadcrumbHome' | transloco }} / {{ 'nav.reports' | transloco }}</p>
-  <h1>{{ 'nav.reports' | transloco }}</h1>
+<header class="head">
+  <div>
+    <h1>
+      {{ 'nav.reports' | transloco }}
+    </h1>
+  </div>
+  <div class="head-actions">
+    <button hlmBtn variant="outline" type="button" (click)="load()">
+      {{ 'common.refresh' | transloco }}
+    </button>
+  </div>
 </header>
 <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
 <app-problem-feedback [error]="error()" [fieldLabels]="fieldLabels" (reload)="load()" />
@@ -10,7 +18,7 @@
   @if (availableTypes().length === 0) {
     <p class="empty">{{ 'reports.noTypes' | transloco }}</p>
   } @else {
-    <form class="form-grid" novalidate (submit)="$event.preventDefault(); submit()">
+    <form class="form-grid top-aligned" novalidate (submit)="$event.preventDefault(); submit()">
       <label for="reportType"
         >{{ 'reports.type' | transloco }}
         <hlm-native-select
@@ -21,7 +29,7 @@
         >
           @for (option of availableTypes(); track option.type) {
             <option hlmNativeSelectOption [value]="option.type">
-              {{ 'reports.types.' + option.type | transloco }} ({{ option.format }})
+              {{ 'reports.types.' + option.type | transloco }} ({{ option.format | uppercase }})
             </option>
           }
         </hlm-native-select>
@@ -157,11 +165,6 @@
 
 <section class="panel" aria-labelledby="jobs-title">
   <h2 id="jobs-title">{{ 'reports.jobs' | transloco }}</h2>
-  <div class="toolbar">
-    <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">
-      {{ 'common.refresh' | transloco }}
-    </button>
-  </div>
   @if (jobs().items.length === 0) {
     <p class="empty">{{ 'reports.noJobs' | transloco }}</p>
   } @else {

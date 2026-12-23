@@ -22,6 +22,7 @@ import {
 } from '@application/reports/reports';
 import { EntityPicker, type EntityOption } from '../shared/entity-picker';
 import { OrganizationContext } from '../state/organization.context';
+import { UpperCasePipe } from '@angular/common';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
@@ -72,6 +73,7 @@ const BROWSER_CLOCK: PollingClock = {
     ...HlmTableImports,
     ...HlmNativeSelectImports,
     TranslocoPipe,
+    UpperCasePipe,
     HlmButton,
     HlmInput,
     ProblemFeedback,
@@ -79,7 +81,7 @@ const BROWSER_CLOCK: PollingClock = {
     EntityPicker,
   ],
   templateUrl: './reports.page.html',
-  styleUrl: './data-pages.css',
+  styleUrls: ['./data-pages.css', './detail-pages.css'],
 })
 export class ReportsPage {
   private readonly reports = inject(REPORT_PORT);
