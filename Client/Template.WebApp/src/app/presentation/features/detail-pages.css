@@ -1,0 +1,214 @@
+/* Record pages: title with the actions, a main column and a side column with the facts. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+app-problem-feedback:empty {
+  display: none;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.head h1 {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.head p {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+.head p a {
+  color: var(--link);
+  font-weight: 700;
+}
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.done-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+.panel {
+  margin: 0;
+  border-radius: var(--radius-xl);
+}
+.panel > h2 {
+  font-size: 1.25rem;
+}
+.amount {
+  text-align: end;
+}
+.head p > * {
+  vertical-align: middle;
+}
+.lead {
+  max-width: 60rem;
+}
+.table-scroll td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* Values stay on one line; only descriptions wrap. */
+.table-scroll td.amount {
+  white-space: nowrap;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.main-column,
+.side-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.main-column:empty {
+  display: none;
+}
+.main-column:empty + .side-column {
+  grid-column: 1 / -1;
+}
+.main-column > *,
+.side-column > * {
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.facts dt {
+  color: var(--muted-foreground);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Buttons and warnings that follow a list of facts */
+.facts + .warning,
+.next-actions {
+  margin-top: var(--space-5);
+}
+
+/* Receipt lines: narrow quantities and the discrepancy in two rows, so nothing leaves the screen. */
+.receipt-lines td input[inputmode='decimal'] {
+  width: 6.5rem;
+}
+.discrepancy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 13rem;
+}
+
+/* Fields start at the same line even when one of them has a hint or a second control. */
+.top-aligned {
+  align-items: start;
+}
+progress {
+  width: 8rem;
+  height: 0.625rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+  vertical-align: middle;
+}
+progress::-webkit-progress-bar {
+  background: var(--secondary);
+}
+progress::-webkit-progress-value {
+  background: var(--status-active);
+}
+progress::-moz-progress-bar {
+  background: var(--status-active);
+}
+
+/* Decision card: what is being decided first, then the actions. */
+.decision-top {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--brand-blue);
+  color: var(--ink);
+}
+.decision-top strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.panel > .actions + .form-grid {
+  margin-top: var(--space-5);
+}
+.link-list {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.link-list:empty {
+  display: none;
+}
+.link-list p {
+  margin: 0;
+}
+.link-list a {
+  color: var(--link);
+  font-weight: 700;
+}
+
+@media (max-width: 64rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 48rem) {
+  .panel {
+    padding: var(--space-5);
+  }
+  .amount {
+    text-align: start;
+  }
+  /* The frame is gone on a phone; its round corners would cut the first card. */
+  .table-scroll {
+    border-radius: 0;
+  }
+  .table-scroll tbody tr {
+    border: 1px solid var(--border);
+  }
+}
