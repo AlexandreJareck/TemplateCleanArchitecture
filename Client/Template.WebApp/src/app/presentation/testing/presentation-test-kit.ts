@@ -1,6 +1,7 @@
 import { signal, type EnvironmentProviders, type Provider } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { success } from '@application/common/result';
+import type { ApplicationError } from '@application/common/application-error';
+import { failure, success } from '@application/common/result';
 import type { Page } from '@application/master-data/master-data';
 import type { CurrentUser } from '@application/session/session';
 import { provideTransloco, type Translation, type TranslocoLoader } from '@jsverse/transloco';
@@ -50,6 +51,7 @@ export function provideTestRoute(
     {
       provide: ActivatedRoute,
       useValue: {
+        paramMap: of(convertToParamMap(params)),
         snapshot: {
           paramMap: convertToParamMap(params),
           queryParamMap: convertToParamMap(query),
@@ -122,4 +124,39 @@ export async function settle(fixture: { whenStable(): Promise<unknown>; detectCh
 
 export function text(element: Element | null | undefined) {
   return (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** A failed port answer with a stable problem code. */
+export function problem(kind: ApplicationError['kind'], code: string) {
+  return failure({ kind, code });
+}
+
+export function find<T extends HTMLElement = HTMLElement>(root: HTMLElement, selector: string): T {
+  const element = root.querySelector<T>(selector);
+  if (!element) throw new Error(`No element matches ${selector}`);
+  return element;
+}
+
+/** The first button or link whose visible text is exactly `label`; `undefined` when it is not offered. */
+export function action(root: HTMLElement, label: string) {
+  return [...root.querySelectorAll<HTMLButtonElement>('button, a')].find(
+    (element) => text(element) === label,
+  );
+}
+
+export function click(root: HTMLElement, label: string) {
+  const element = action(root, label);
+  if (!element) throw new Error(`No action is labelled ${label}`);
+  element.click();
+}
+
+export function type(root: HTMLElement, selector: string, value: string) {
+  const element = find<HTMLInputElement>(root, selector);
+  element.value = value;
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+  element.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+export function submit(root: HTMLElement, selector = 'form') {
+  find(root, selector).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
