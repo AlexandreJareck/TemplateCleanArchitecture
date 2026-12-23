@@ -15,22 +15,19 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       }
       svg {
         flex: none;
-        filter: drop-shadow(0 4px 10px var(--brand-glow));
       }
       .wordmark {
         display: grid;
         line-height: 1.05;
       }
       .name {
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: -0.01em;
       }
       .tagline {
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        opacity: 0.7;
+        margin-top: 0.125rem;
+        font-size: 0.75rem;
+        font-weight: 400;
       }
     `,
   ],
