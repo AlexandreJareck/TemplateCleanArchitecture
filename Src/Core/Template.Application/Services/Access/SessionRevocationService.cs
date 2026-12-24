@@ -11,7 +11,11 @@ namespace Template.Application.Services.Access;
 public interface ISessionRevocationService
 {
     /// <returns>The number of families revoked.</returns>
-    Task<int> RevokeAllAsync(Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken);
+    /// <param name="userId">Owner of the sessions.</param>
+    /// <param name="reason">Recorded on the family and in the audit trail.</param>
+    /// <param name="cancellationToken">Request cancellation.</param>
+    /// <param name="actorId">Audited actor when another person ends the sessions; the owner by default.</param>
+    Task<int> RevokeAllAsync(Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken, Guid? actorId = null);
 }
 
 public sealed class SessionRevocationService(
@@ -22,7 +26,7 @@ public sealed class SessionRevocationService(
 {
     private const int MaxAttempts = 3;
 
-    public async Task<int> RevokeAllAsync(Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken)
+    public async Task<int> RevokeAllAsync(Guid userId, SessionRevocationReason reason, CancellationToken cancellationToken, Guid? actorId = null)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -33,7 +37,7 @@ public sealed class SessionRevocationService(
                 if (!family.Revoke(reason, now))
                     continue;
 
-                audit.SessionEvent(SecurityAuditActions.SessionRevoked, userId, family.Id, SessionReasons.Describe(reason), "Revoked");
+                audit.SessionEvent(SecurityAuditActions.SessionRevoked, actorId ?? userId, family.Id, SessionReasons.Describe(reason), "Revoked");
                 revoked++;
             }
 
@@ -62,6 +66,8 @@ public static class SessionReasons
         SessionRevocationReason.SecurityStampChanged => "security-stamp-changed",
         SessionRevocationReason.PasswordChanged => "password-changed",
         SessionRevocationReason.FamilyLimitExceeded => "family-limit-exceeded",
+        SessionRevocationReason.AccountDeactivated => "account-deactivated",
+        SessionRevocationReason.PasswordReset => "password-reset",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null)
     };
 }

@@ -68,10 +68,10 @@ internal sealed class AccessTestDoubles
         public Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(userId == UserId || ActiveUsers.Contains(userId));
 
-        public Task<Template.Application.Common.Paging.PagedResult<UserSummary>> SearchUsersAsync(
-            string? search, Template.Application.Common.Paging.PageRequest page, CancellationToken cancellationToken) =>
-            Task.FromResult(new Template.Application.Common.Paging.PagedResult<UserSummary>(
-                [new UserSummary(UserId, "synthetic-user", "Synthetic", true)], page.Page, page.PageSize, 1));
+        public Task<Template.Application.Common.Paging.PagedResult<UserListItem>> SearchUsersAsync(
+            UserSearch search, Template.Application.Common.Paging.PageRequest page, CancellationToken cancellationToken) =>
+            Task.FromResult(new Template.Application.Common.Paging.PagedResult<UserListItem>(
+                [new UserListItem(UserId, "synthetic-user", "Synthetic", true, ["Buyer"])], page.Page, page.PageSize, 1));
     }
 
     internal sealed class FakeTokens : ISessionTokenService

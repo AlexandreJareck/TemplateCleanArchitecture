@@ -8,5 +8,7 @@ public enum SessionRevocationReason
     ReuseDetected,
     SecurityStampChanged,
     PasswordChanged,
-    FamilyLimitExceeded
+    FamilyLimitExceeded,
+    AccountDeactivated,
+    PasswordReset
 }
