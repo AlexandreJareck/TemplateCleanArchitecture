@@ -1,4 +1,5 @@
 #nullable enable
+using System.IO.Compression;
 using System.Security.Cryptography;
 using Template.Application.Interfaces.Files;
 
@@ -35,6 +36,52 @@ public static class FileContent
         var read = await content.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
         content.Position = position;
         return read == expected.Length && buffer.AsSpan().SequenceEqual(expected);
+    }
+
+    /// <summary>
+    /// Stricter check of a person's upload (FIL-002): the signature must match, an Office file must be a readable package
+    /// of the declared kind without macros, and text must hold no binary content.
+    /// </summary>
+    public static async Task<bool> MatchesUploadAsync(Stream content, string mediaType, CancellationToken cancellationToken) => mediaType switch
+    {
+        "text/plain" or "text/csv" => await IsTextAsync(content, cancellationToken),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" =>
+            await MatchesAsync(content, mediaType, cancellationToken) && IsOfficePackage(content, "xl/workbook.xml"),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =>
+            await MatchesAsync(content, mediaType, cancellationToken) && IsOfficePackage(content, "word/document.xml"),
+        _ => await MatchesAsync(content, mediaType, cancellationToken)
+    };
+
+    /// <summary>Any single-byte or UTF-8 encoding is accepted; control characters other than tab, line and page breaks are not.</summary>
+    private static async Task<bool> IsTextAsync(Stream content, CancellationToken cancellationToken)
+    {
+        var position = content.Position;
+        var buffer = new byte[81920];
+        var isText = true;
+        int read;
+        while (isText && (read = await content.ReadAsync(buffer, cancellationToken)) > 0)
+            isText = buffer.AsSpan(0, read).IndexOfAnyInRange((byte)0x00, (byte)0x08) < 0 && buffer.AsSpan(0, read).IndexOfAnyInRange((byte)0x0E, (byte)0x1F) < 0;
+        content.Position = position;
+        return isText;
+    }
+
+    private static bool IsOfficePackage(Stream content, string mainPart)
+    {
+        var position = content.Position;
+        try
+        {
+            using var package = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true);
+            return package.GetEntry("[Content_Types].xml") is not null && package.GetEntry(mainPart) is not null
+                && !package.Entries.Any(entry => entry.Name.Equals("vbaProject.bin", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+        finally
+        {
+            content.Position = position;
+        }
     }
 
     /// <summary>Re-reads the stored object and recomputes its length and SHA-256; <c>null</c> when it is missing.</summary>

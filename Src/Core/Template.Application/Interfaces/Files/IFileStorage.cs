@@ -58,6 +58,9 @@ public interface IStoredFileRepository
 
     Task<StoredFile?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Live uploads of a user that no record references yet.</summary>
+    Task<int> CountUnattachedAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken);
+
     /// <summary>FIL-005 selection: pending files older than the pending lifetime and available files past expiry, oldest first.</summary>
     Task<IReadOnlyList<StoredFile>> ListCleanupCandidatesAsync(FileRetentionPolicy policy, DateTime nowUtc, int max, CancellationToken cancellationToken);
 }
