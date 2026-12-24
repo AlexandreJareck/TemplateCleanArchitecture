@@ -9,7 +9,7 @@ Targets apply to the local reference deployment (single WebApi, Worker and Funct
 | NFR-SEC-1 | No secret in committed files; `scripts/secret-scan.ps1` and `CommittedSecretsTests` stay green ([configuration-secrets.md](../configuration-secrets.md)). New secrets (blob connection, SMTP, CSRF HMAC key, Functions keys) are added to the secret-key list with key names only. |
 | NFR-SEC-2 | Session design per [api-guidelines.md](api-guidelines.md#7-browser-session-and-csrf) and SEC-001..010; tokens, cookies and hashes are never logged or returned except the access token in the login/refresh body. |
 | NFR-SEC-3 | Every endpoint declares a permission policy or `[AllowAnonymous]` explicitly; an architecture test fails on a procurement controller action without either. |
-| NFR-SEC-4 | Input limits: JSON body ≤ 1 MB; uploads per `FilePolicy`; list `pageSize` ≤ 100; string fields have explicit maximum lengths. |
+| NFR-SEC-4 | Input limits: JSON body ≤ 1 MB; uploads per `FilePolicy` (10 MB, only on `POST /api/v2/files`); list `pageSize` ≤ 100; string fields have explicit maximum lengths. |
 | NFR-SEC-5 | Security headers on API responses: `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` for authenticated JSON, `Referrer-Policy: no-referrer`; the SPA host adds a CSP without `unsafe-eval` (exact policy in Phase 26B/33). |
 | NFR-SEC-6 | Dependency, image and license audits per existing policy (high/critical vulnerabilities block; license allow-list). |
 | NFR-SEC-7 | Durable orchestration input/history, Outbox payloads and logs carry IDs and minimal data only (no personal or commercial detail beyond what consumers need). |
