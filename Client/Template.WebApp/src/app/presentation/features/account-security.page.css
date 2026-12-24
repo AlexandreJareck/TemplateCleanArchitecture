@@ -80,7 +80,7 @@
   gap: var(--space-6);
 }
 /* A camera needs dark squares on white in both themes. */
-.scan svg {
+.scan > svg {
   flex: none;
   width: min(100%, 14rem);
   border-radius: var(--radius-md);

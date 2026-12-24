@@ -1372,6 +1372,7 @@
     "fewCodes": "Create new ones before they run out.",
     "codesTitle": "Keep your recovery codes",
     "codesHelp": "Each one signs you in once if you are without your phone. They are not shown again: keep them somewhere safe, away from the phone.",
+    "wrongPassword": "Wrong password.",
     "copyCodes": "Copy codes",
     "copyKey": "Copy key",
     "copied": "Copied",

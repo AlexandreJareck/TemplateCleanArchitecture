@@ -91,7 +91,11 @@
           />
         }
       </div>
-      <app-problem-feedback [error]="error()" [fieldLabels]="{ password: 'auth.password' }" />
+      @if (current === 'password' && error()?.kind === 'validation') {
+        <p class="feedback" role="alert">{{ 'security.wrongPassword' | transloco }}</p>
+      } @else {
+        <app-problem-feedback [error]="error()" />
+      }
       <div class="actions">
         <button
           hlmBtn

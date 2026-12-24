@@ -1372,6 +1372,7 @@
     "fewCodes": "Gere novos antes que acabem.",
     "codesTitle": "Guarde seus códigos de recuperação",
     "codesHelp": "Cada um serve para entrar uma vez se você ficar sem o celular. Eles não aparecem de novo: guarde em um lugar seguro, fora do celular.",
+    "wrongPassword": "Senha incorreta.",
     "copyCodes": "Copiar códigos",
     "copyKey": "Copiar chave",
     "copied": "Copiado",

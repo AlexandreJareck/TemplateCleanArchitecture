@@ -73,7 +73,7 @@ describe('AccountSecurityPage', () => {
 
     await send(' secret ');
     expect(port.start).toHaveBeenCalledWith(' secret ');
-    expect(find(root, '.scan svg path').getAttribute('d')).toBe('M4 4h7v1h-7z');
+    expect(find(root, '.scan > svg path').getAttribute('d')).toBe('M4 4h7v1h-7z');
     expect(text(root.querySelector('.manual code'))).toBe('ABCD EFGH IJ');
     expect(find<HTMLInputElement>(root, '#entry').value).toBe('');
     await press('Copiar chave');
@@ -83,13 +83,23 @@ describe('AccountSecurityPage', () => {
     await send('123456');
     expect(port.enable).toHaveBeenCalledWith('123456');
     expect([...root.querySelectorAll('.codes li')].map(text)).toEqual(CODES);
-    expect(root.querySelector('.scan svg path')).toBeNull();
+    expect(root.querySelector('.scan > svg path')).toBeNull();
     await press('Copiar códigos');
     expect(copy).toHaveBeenLastCalledWith(CODES.join('\n'));
 
     await press('Já guardei');
     expect(text(root)).toContain('Códigos de recuperação restantes: 9.');
     expect(text(root)).not.toContain(CODES[0]);
+  });
+
+  it('says that the password is wrong and keeps the form', async () => {
+    const { root, press, send } = await render(off, {
+      start: async () => problem('validation', 'validation'),
+    });
+    await press('Ativar');
+    await send('wrong');
+    expect(text(root.querySelector('[role=alert]'))).toBe('Senha incorreta.');
+    expect(root.querySelector('#entry')).not.toBeNull();
   });
 
   it('keeps the setup on screen when the first code is wrong', async () => {
@@ -100,7 +110,7 @@ describe('AccountSecurityPage', () => {
     await send('secret');
     await send('000000');
     expect(text(root.querySelector('[role=alert]'))).toContain('Código errado, vencido');
-    expect(root.querySelector('.scan svg path')).not.toBeNull();
+    expect(root.querySelector('.scan > svg path')).not.toBeNull();
     await press('Cancelar');
     expect(root.querySelector('form')).toBeNull();
   });
