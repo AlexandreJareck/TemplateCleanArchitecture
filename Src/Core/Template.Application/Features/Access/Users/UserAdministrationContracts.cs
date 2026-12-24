@@ -31,7 +31,7 @@ public sealed record GetUserQuery(Guid Id) : IRequest<Result<UserView>>;
 
 public sealed record ListRolesQuery : IRequest<Result<IReadOnlyList<RoleSummary>>>;
 
-/// <summary>USR-001/002: an active user with a temporary password.</summary>
+/// <summary>USR-001/002/007: an active user with a temporary password or, without one, with an access link sent by e-mail.</summary>
 public sealed record CreateUserCommand(string? UserName, string? DisplayName, string? Email, string? TemporaryPassword, IReadOnlyList<string>? Roles)
     : IRequest<Result<UserView>>
 {
@@ -48,6 +48,9 @@ public sealed record ChangeUserRolesCommand(Guid Id, long? ExpectedVersion, IRea
 public sealed record DeactivateUserCommand(Guid Id, long? ExpectedVersion, string? Reason) : IRequest<Result<UserView>>;
 
 public sealed record ReactivateUserCommand(Guid Id, long? ExpectedVersion, string? Reason) : IRequest<Result<UserView>>;
+
+/// <summary>USR-007: sends a link with which the user chooses a password; the current password keeps working until then.</summary>
+public sealed record SendAccessLinkCommand(Guid Id) : IRequest<Result<UserView>>;
 
 /// <summary>USR-002: a new temporary password; ends every session of the user.</summary>
 public sealed record ResetUserPasswordCommand(Guid Id, long? ExpectedVersion, string? TemporaryPassword) : IRequest<Result<UserView>>
@@ -88,7 +91,7 @@ public static class UserAdministration
         ProblemCodes.InvalidTransition, ErrorCategory.Conflict, "The user is already in this state.", "USR-006",
         new Dictionary<string, object?> { ["currentState"] = currentState });
 
-    internal static IRuleBuilderOptions<T, string?> TemporaryPassword<T>(this IRuleBuilder<T, string?> rule) =>
+    internal static IRuleBuilderOptions<T, string?> StrongPassword<T>(this IRuleBuilder<T, string?> rule) =>
         rule.NotEmpty()
             .MaximumLength(Commands.CreateSessionCommand.PasswordMaxLength)
             .Must(password => password is null || Regex.IsMatch(password, Regexs.Password))
@@ -107,7 +110,9 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
     {
         RuleFor(command => command.UserName).NotEmpty().Length(UserAdministration.UserNameMinLength, UserAdministration.UserNameMaxLength);
         UserAdministration.Profile(this, command => command.DisplayName, command => command.Email);
-        RuleFor(command => command.TemporaryPassword).TemporaryPassword();
+        RuleFor(command => command.TemporaryPassword).StrongPassword().When(command => command.TemporaryPassword is not null);
+        RuleFor(command => command.Email).NotEmpty().When(command => command.TemporaryPassword is null)
+            .WithMessage("An e-mail address is required to send the access link.");
     }
 }
 
@@ -123,5 +128,5 @@ public sealed class ChangeUserRolesCommandValidator : AbstractValidator<ChangeUs
 
 public sealed class ResetUserPasswordCommandValidator : AbstractValidator<ResetUserPasswordCommand>
 {
-    public ResetUserPasswordCommandValidator() => RuleFor(command => command.TemporaryPassword).TemporaryPassword();
+    public ResetUserPasswordCommandValidator() => RuleFor(command => command.TemporaryPassword).StrongPassword();
 }

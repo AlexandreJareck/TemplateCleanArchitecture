@@ -1,5 +1,6 @@
 using Shouldly;
 using Template.Application.Common.Results;
+using Template.Application.Features.Access.Links;
 using Template.Application.Features.Access.Users;
 using Template.Application.Interfaces;
 using Template.Application.Interfaces.Access;
@@ -20,10 +21,74 @@ public sealed class UserAdministrationHandlerTests
 
     public UserAdministrationHandlerTests() => actor = users.Add(SeededRoles.Administrator);
 
+    private bool emails = true;
+
+    private MasterDataWriter Writer => new(doubles.UnitOfWork, doubles.Audit, doubles.Clock, new AccessTestDoubles.FixedRequestContext(), new Actor(actor));
+
     private UserCommandHandlers Handlers => new(
         users,
         new SessionRevocationService(doubles.Sessions, doubles.UnitOfWork, doubles.Recorder, doubles.Clock),
-        new MasterDataWriter(doubles.UnitOfWork, doubles.Audit, doubles.Clock, new AccessTestDoubles.FixedRequestContext(), new Actor(actor)));
+        new AccessLinkService(doubles.AccessLinks, doubles.Accounts, new AccessLinkChannel(emails), Writer),
+        Writer);
+
+    [Fact]
+    public async Task T_USR_007_a_WithoutATemporaryPassword_TheUserReceivesALink()
+    {
+        var created = await Handlers.Handle(new CreateUserCommand("ana", "Ana", "ana@example.invalid", null, []), default);
+
+        created.Value.MustChangePassword.ShouldBeTrue();
+        doubles.AccessLinks.Messages.ShouldHaveSingleItem().ShouldBe(
+            (created.Value.UserId, doubles.AccessLinks.Links.Single().RequestId, AccessLinkService.FirstAccessTemplate));
+        doubles.Audit.Records.Select(record => record.Action).ShouldBe(["access.user.created", "access.link.requested"]);
+        doubles.Audit.Records[1].Details.ShouldBe(new Dictionary<string, string> { ["purpose"] = "FirstAccess" });
+
+        emails = false;
+        (await Handlers.Handle(new CreateUserCommand("eva", "Eva", "eva@example.invalid", null, []), default)).Error!.Code.ShouldBe(ProblemCodes.AccessLinkUnavailable);
+        (await Handlers.Handle(new CreateUserCommand("eva", "Eva", null, "Synthetic#1", []), default)).IsSuccess.ShouldBeTrue();
+        doubles.AccessLinks.Messages.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task T_USR_007_b_AnAdministratorSendsTheLink_OnlyToAnActiveOtherUserWithAnAddress()
+    {
+        var user = users.Add(SeededRoles.Buyer);
+        (await Handlers.Handle(new SendAccessLinkCommand(user), default)).Error!.FieldErrors!.Keys.ShouldBe(["email"]);
+        users.Change(user, account => account with { Email = "ana@example.invalid" });
+        (await Handlers.Handle(new SendAccessLinkCommand(user), default)).IsSuccess.ShouldBeTrue();
+        (await Handlers.Handle(new SendAccessLinkCommand(user), default)).IsSuccess.ShouldBeTrue();
+        doubles.AccessLinks.Links.Count.ShouldBe(1);
+        doubles.AccessLinks.Messages.Select(message => message.Template).ShouldBe([AccessLinkService.PasswordResetTemplate, AccessLinkService.PasswordResetTemplate]);
+        doubles.AccessLinks.Messages[0].RequestId.ShouldNotBe(doubles.AccessLinks.Links[0].RequestId);
+
+        users.Block(user);
+        (await Handlers.Handle(new SendAccessLinkCommand(user), default)).Error!.Code.ShouldBe(ProblemCodes.InvalidTransition);
+        (await Handlers.Handle(new SendAccessLinkCommand(actor), default)).Error!.Code.ShouldBe(ProblemCodes.UserSelfAdministration);
+        (await Handlers.Handle(new SendAccessLinkCommand(Guid.NewGuid()), default)).Error!.Code.ShouldBe(ProblemCodes.NotFound);
+        emails = false;
+        (await Handlers.Handle(new SendAccessLinkCommand(user), default)).Error!.Code.ShouldBe(ProblemCodes.AccessLinkUnavailable);
+    }
+
+    [Theory]
+    [InlineData("email", true)]
+    [InlineData("name", false)]
+    [InlineData("block", true)]
+    [InlineData("reset", true)]
+    public async Task T_SEC_011_d_AChangedAccount_WithdrawsTheLink(string change, bool withdrawn)
+    {
+        var user = users.Add(SeededRoles.Buyer);
+        doubles.AccessLinks.Add(AccessLink.Request(user, AccessLinkPurpose.PasswordReset, AccessTestDoubles.FakeAccounts.Fingerprint, doubles.Clock.UtcNow));
+
+        var result = change switch
+        {
+            "email" => await Handlers.Handle(new UpdateUserCommand(user, 1, "Person", "new@example.invalid"), default),
+            "name" => await Handlers.Handle(new UpdateUserCommand(user, 1, "Renamed", null), default),
+            "block" => await Handlers.Handle(new DeactivateUserCommand(user, 1, Reason), default),
+            _ => await Handlers.Handle(new ResetUserPasswordCommand(user, 1, "Synthetic#1"), default)
+        };
+
+        result.IsSuccess.ShouldBeTrue();
+        (doubles.AccessLinks.Links.Single().ClosedAtUtc is not null).ShouldBe(withdrawn);
+    }
 
     [Fact]
     public async Task T_USR_001_a_Create_TrimsAndAudits_WithoutPersonalData()
@@ -178,6 +243,7 @@ public sealed class UserAdministrationHandlerTests
         CreateUserCommand Create(string? name = "ana", string? display = "Ana", string? email = null, string? password = "Synthetic#1") => new(name, display, email, password, null);
         var create = new CreateUserCommandValidator();
         create.Validate(Create(email: "ana@example.invalid")).IsValid.ShouldBeTrue();
+        create.Validate(Create(email: "ana@example.invalid", password: null)).IsValid.ShouldBeTrue();
         foreach (var invalid in new[] { Create(name: "ab"), Create(display: " "), Create(email: "not-an-email"), Create(password: "weak"), Create(password: null) })
             create.Validate(invalid).IsValid.ShouldBeFalse();
         new UpdateUserCommandValidator().Validate(new UpdateUserCommand(actor, 1, null, null)).IsValid.ShouldBeFalse();
@@ -188,13 +254,13 @@ public sealed class UserAdministrationHandlerTests
         texts.ShouldAllBe(text => !text.Contains("Synthetic#1"));
     }
 
-    private sealed record Actor(Guid Id) : IAuthenticatedUserService
+    internal sealed record Actor(Guid Id) : IAuthenticatedUserService
     {
         public string? UserId => Id.ToString();
         public string? UserName => "synthetic-admin";
     }
 
-    private sealed class FakeUsers : IUserAdministration
+    internal sealed class FakeUsers : IUserAdministration
     {
         private readonly Dictionary<Guid, UserAccount> accounts = [];
         public ApplicationError? NextError { get; set; }
@@ -205,6 +271,20 @@ public sealed class UserAdministrationHandlerTests
             var id = Guid.NewGuid();
             accounts[id] = new UserAccount(id, $"user-{id:N}", "Person", null, true, false, roles, AccessTestDoubles.Start, 1);
             return id;
+        }
+
+        public string? Password { get; private set; }
+
+        public void Change(Guid id, Func<UserAccount, UserAccount> change) => accounts[id] = change(accounts[id]);
+
+        public Task<IReadOnlyList<UserAccount>> FindForRecoveryAsync(string identifier, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<UserAccount>>([.. accounts.Values.Where(user => user.UserName == identifier || user.Email == identifier)]);
+
+        public Task<ApplicationError?> SetPasswordAsync(Guid userId, string password, CancellationToken cancellationToken)
+        {
+            if (NextError is null)
+                Password = password;
+            return Write(userId, user => user with { MustChangePassword = false });
         }
 
         public void Block(Guid id) => accounts[id] = accounts[id] with { IsActive = false };
