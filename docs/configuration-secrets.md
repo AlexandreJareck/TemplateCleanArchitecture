@@ -75,7 +75,9 @@ The Worker sends the quotation and purchase-order messages to suppliers, and the
 | `FromAddress` | `EMAIL_FROM_ADDRESS` | empty (Compose: a fictitious `.test` address) | sender; a real provider accepts only a verified domain |
 | `ReplyToAddress` | `EMAIL_REPLY_TO_ADDRESS` | empty | where suppliers answer |
 | `IdempotencyHeaderName` | `EMAIL_IDEMPOTENCY_HEADER` | empty | header that lets the provider discard a repeated send |
-| `ApplicationUrl` | `EMAIL_APPLICATION_URL` | empty (Compose: the local web application) | address used by the links of internal messages; empty sends them without a link |
+| `ApplicationUrl` | `EMAIL_APPLICATION_URL` | empty (Compose: the local web application) | address used by the links of internal messages; empty sends them without a link and turns access links off |
+
+The WebApi reads only `Enabled` and `ApplicationUrl`, to know whether first-access and forgotten-password links can be delivered. **Give both hosts the same values** (Compose does). With either missing, those requests answer `503 auth.access-link-unavailable`, and an administrator uses temporary passwords instead.
 
 When the channel is on, the Worker also needs `ConnectionStrings:IdentityConnection`, from which it reads the names and addresses of internal users.
 
