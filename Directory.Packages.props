@@ -28,6 +28,7 @@
     <PackageVersion Include="Elastic.Serilog.Sinks" Version="9.0.0" />
     <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
     <PackageVersion Include="MediatR" Version="14.0.0" />
     <!-- Transitive pin resolved only by the VSIX (Microsoft.VisualStudio.SDK 17.14 brings MessagePack 2.5.192, below the 2.5.301 advisory fixes). -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
