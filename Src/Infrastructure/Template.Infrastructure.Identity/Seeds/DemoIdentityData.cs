@@ -46,6 +46,7 @@ public static class DemoIdentityData
             }
             else if (!await userManager.CheckPasswordAsync(user, password))
             {
+                user.MustChangePassword = false; // the shared demo password is ready to use
                 var resetToken = await userManager.GeneratePasswordResetTokenAsync(user);
                 EnsureSucceeded(await userManager.ResetPasswordAsync(user, resetToken, password), persona.UserName);
             }
