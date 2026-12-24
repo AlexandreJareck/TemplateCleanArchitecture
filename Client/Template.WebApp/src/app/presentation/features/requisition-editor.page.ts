@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { form, FormField, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
+import type { FileOwner, StoredFile } from '@application/files/files';
 import type { MasterDataItem, MasterDataKind } from '@application/master-data/master-data';
 import {
   RequisitionUseCases,
@@ -14,29 +15,18 @@ import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { ActionConfirmation, type ActionConfirmationRequest } from '../shared/action-confirmation';
 import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
-import { FileSizePipe } from '../shared/display';
+import { Attachments } from '../shared/attachments';
 import { MASTER_DATA_PORT, REQUISITION_PORT } from '../state/ports';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
 import { HlmTableImports } from '@presentation/shared-ui/table';
 import { HlmTextareaImports } from '@presentation/shared-ui/textarea';
 
 const CURRENCIES = ['BRL', 'USD', 'EUR'] as const;
-/** Media types FIL-002 accepts, with a translation key for the visible label (MIME types are not shown). */
-const MEDIA_TYPES = [
-  { value: 'application/pdf', key: 'pdf' },
-  { value: 'image/png', key: 'png' },
-  { value: 'image/jpeg', key: 'jpeg' },
-  { value: 'text/plain', key: 'text' },
-  { value: 'text/csv', key: 'csv' },
-  { value: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', key: 'xlsx' },
-  { value: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', key: 'docx' },
-] as const;
-
 type PendingAction = 'submit' | 'discard' | undefined;
 
 /**
- * Draft editor (REQ-001..004): header, lines with a client preview of totals (CALC-002, advisory), attachment metadata
- * (FIL-002), own-draft budget availability (BUD-012) and a submission confirmation. Every write sends the version it
+ * Draft editor (REQ-001..004): header, lines with a client preview of totals (CALC-002, advisory), attachments
+ * (FIL-002, D34), own-draft budget availability (BUD-012) and a submission confirmation. Every write sends the version it
  * read; a 412 shows the conflict with an explicit reload. Server totals and allowed actions are authoritative.
  */
 @Component({
@@ -53,7 +43,7 @@ type PendingAction = 'submit' | 'discard' | undefined;
     HlmInput,
     ActionConfirmation,
     MoneyPipe,
-    FileSizePipe,
+    Attachments,
     ProblemFeedback,
     StatusBadge,
   ],
@@ -67,7 +57,6 @@ export class RequisitionEditorPage {
   private readonly transloco = inject(TranslocoService);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
   readonly currencies = CURRENCIES;
-  readonly mediaTypes = MEDIA_TYPES;
   readonly requisition = signal<Requisition | undefined>(undefined);
   readonly availability = signal<BudgetAvailability | undefined>(undefined);
   readonly error = signal<ApplicationError | undefined>(undefined);
@@ -112,10 +101,9 @@ export class RequisitionEditorPage {
     required(path.quantity);
     required(path.unitPrice);
   });
-  readonly attachmentModel = signal({ fileName: '', mediaType: 'application/pdf', length: '' });
-  readonly attachmentForm = form(this.attachmentModel, (path) => {
-    required(path.fileName);
-    required(path.length);
+  readonly owner = computed<FileOwner | undefined>(() => {
+    const current = this.requisition();
+    return current && { type: 'purchase-requisition', id: current.id };
   });
 
   readonly editable = computed(() => {
@@ -265,19 +253,10 @@ export class RequisitionEditorPage {
     if (current) this.handle(await this.port.removeLine(current, line.lineNumber));
   }
 
-  async addAttachment(event: Event) {
-    event.preventDefault();
+  readonly attachFile = async (file: StoredFile) => {
     const current = this.requisition();
-    if (!current || this.attachmentForm().invalid()) return;
-    const model = this.attachmentModel();
-    const result = await this.port.addAttachment(current, {
-      fileName: model.fileName,
-      mediaType: model.mediaType,
-      length: Number(model.length),
-    });
-    if (this.handle(result))
-      this.attachmentModel.set({ fileName: '', mediaType: 'application/pdf', length: '' });
-  }
+    return current ? this.handle(await this.port.addAttachment(current, file.id)) : false;
+  };
 
   async removeAttachment(attachmentId: string) {
     const current = this.requisition();

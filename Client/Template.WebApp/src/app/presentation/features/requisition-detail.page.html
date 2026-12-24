@@ -93,17 +93,18 @@
             </tbody>
           </table>
         </div>
-        @if (current.attachments.length > 0) {
-          <h3>{{ 'requisition.attachments' | transloco }}</h3>
-          <ul>
-            @for (attachment of current.attachments; track attachment.id) {
-              <li>
-                {{ attachment.fileName }} ({{ attachment.length | fileSize }} ·
-                {{ 'attachmentStatuses.' + attachment.status | transloco }})
-              </li>
-            }
-          </ul>
-        }
+      </section>
+      <section class="panel" aria-labelledby="attachments-title">
+        <h2 id="attachments-title">{{ 'requisition.attachments' | transloco }}</h2>
+        <app-attachments
+          [items]="current.attachments"
+          [owner]="owner()"
+          [attach]="attachFile"
+          [canAdd]="can('attach')"
+          [canRemove]="can('edit')"
+          (removed)="removeAttachment($event.id)"
+          (reload)="load()"
+        />
       </section>
       <section class="panel" aria-labelledby="timeline-title">
         <h2 id="timeline-title">{{ 'requisition.timeline' | transloco }}</h2>

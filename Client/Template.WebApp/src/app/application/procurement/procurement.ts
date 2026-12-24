@@ -1,4 +1,5 @@
 import type { Result } from '../common/result';
+import type { Attachment } from '../files/files';
 import type { Page } from '../master-data/master-data';
 import { fitsAvailability, previewLineTotal, previewTotal } from '../../domain/requisition-preview';
 
@@ -114,12 +115,8 @@ export interface RequisitionLine {
   readonly lineTotal: Money;
 }
 
-export interface RequisitionAttachment {
-  readonly id: string;
-  readonly fileName: string;
-  readonly mediaType: string;
-  readonly length: number;
-  readonly status: string;
+export interface RequisitionAttachment extends Attachment {
+  /** Already part of a submitted revision, so it can no longer be removed. */
   readonly locked: boolean;
 }
 
@@ -191,12 +188,6 @@ export interface RequisitionLineInput {
   readonly currency: string;
 }
 
-export interface AttachmentInput {
-  readonly fileName: string;
-  readonly mediaType: string;
-  readonly length: number;
-}
-
 export type RequisitionScope = 'mine' | 'visible';
 
 export interface RequisitionQuery {
@@ -239,7 +230,7 @@ export interface RequisitionPort {
   ): Promise<Result<Requisition>>;
   addAttachment(
     requisition: Requisition,
-    attachment: AttachmentInput,
+    fileId: string,
     signal?: AbortSignal,
   ): Promise<Result<Requisition>>;
   removeAttachment(

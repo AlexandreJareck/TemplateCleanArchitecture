@@ -12,9 +12,11 @@ import { REQUISITION_PORT } from '../state/ports';
 import {
   action,
   click,
+  chooseFiles,
   find,
   page,
   problem,
+  provideTestFiles,
   provideTestRoute,
   provideTestSession,
   provideTestTransloco,
@@ -62,7 +64,6 @@ const requisition: Requisition = {
       fileName: 'escopo.pdf',
       mediaType: 'application/pdf',
       length: 2048,
-      status: 'Pending',
       locked: false,
     },
   ],
@@ -78,6 +79,8 @@ function requisitionPort(current = requisition, timeline: readonly TimelineEntry
     availability: vi.fn(async () => success({ hasOpenAllocation: false, asOfDate: '2026-12-01' })),
     withdraw: vi.fn(async () => success(current)),
     cancel: vi.fn(async () => success(current)),
+    addAttachment: vi.fn<RequisitionPort['addAttachment']>(async () => success(current)),
+    removeAttachment: vi.fn<RequisitionPort['removeAttachment']>(async () => success(current)),
     copy: vi.fn(async () => success({ ...current, id: 'r2' })),
   };
 }
@@ -94,6 +97,7 @@ async function render<T>(
       ...provideTestTransloco(),
       ...provideTestRoute({ id: 'r1' }, data),
       ...provideTestSession(permissions),
+      provideTestFiles(),
       { provide: REQUISITION_PORT, useValue: port as unknown as RequisitionPort },
     ],
   });
@@ -197,6 +201,32 @@ describe('RequisitionDetailPage', () => {
     expect(action(root, 'common.edit')).toBeUndefined();
     expect(action(root, 'requisition.withdraw')).toBeDefined();
     expect(port.availability).not.toHaveBeenCalled();
+  });
+
+  it('attaches files one after the other, each against the version the previous one returned', async () => {
+    const port = requisitionPort({ ...requisition, allowedActions: ['attach'] });
+    const next = { ...requisition, version: 'v-next', allowedActions: ['attach' as const] };
+    port.addAttachment.mockResolvedValueOnce(success(next));
+    port.addAttachment.mockResolvedValueOnce(problem('version-mismatch', 'stale'));
+    const { fixture, root } = await render(RequisitionDetailPage, port, ['files.upload']);
+    chooseFiles(root, 'a.pdf', 'b.pdf');
+    await settle(fixture);
+    const calls = port.addAttachment.mock.calls;
+    expect(calls.map((call) => call[1])).toEqual(['file-a.pdf', 'file-b.pdf']);
+    expect(calls[1]![0].version).toBe('v-next');
+    expect(text(find(root, '[data-testid=problem-feedback]'))).toContain('version-mismatch');
+    expect(text(find(root, '.refused'))).toContain('b.pdf');
+  });
+
+  it('removes an attachment only while the draft can be edited', async () => {
+    const port = requisitionPort({ ...requisition, allowedActions: ['edit'] });
+    const { fixture, root } = await render(RequisitionDetailPage, port);
+    click(root, 'attachments.remove');
+    await settle(fixture);
+    expect(port.removeAttachment).toHaveBeenCalledWith(expect.anything(), 'f1');
+    TestBed.resetTestingModule();
+    const readOnly = await render(RequisitionDetailPage);
+    expect(action(readOnly.root, 'attachments.remove')).toBeUndefined();
   });
 
   it('warns about a missing allocation only for budget readers', async () => {

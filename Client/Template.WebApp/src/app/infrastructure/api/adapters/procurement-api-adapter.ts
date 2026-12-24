@@ -2,7 +2,6 @@ import { inject, Injectable } from '@angular/core';
 import { failure, success, type Result } from '@application/common/result';
 import type { Page } from '@application/master-data/master-data';
 import type {
-  AttachmentInput,
   BudgetAllocation,
   BudgetAllocationInput,
   BudgetAvailability,
@@ -34,6 +33,7 @@ import type { RequisitionSummaryView } from '../generated/models/requisitionSumm
 import type { RequisitionTimelineView } from '../generated/models/requisitionTimelineView';
 import type { RequisitionView } from '../generated/models/requisitionView';
 import { PurchaseRequisitionsService } from '../generated/purchase-requisitions/purchase-requisitions.service';
+import { mapAttachment } from './file-api-adapter';
 import { mapProblem } from '../../http/problem-mapper';
 
 const ACTIONS: readonly RequisitionAction[] = [
@@ -166,11 +166,15 @@ export class ProcurementApiAdapter implements RequisitionPort, BudgetPort {
     );
   }
 
-  addAttachment(requisition: Requisition, attachment: AttachmentInput, signal?: AbortSignal) {
+  addAttachment(requisition: Requisition, fileId: string, signal?: AbortSignal) {
     return this.execute(
-      this.requisitions.postApiV2PurchaseRequisitionsIdAttachments(requisition.id, attachment, {
-        headers: { ...ifMatch(requisition.version), ...idempotency() },
-      }),
+      this.requisitions.postApiV2PurchaseRequisitionsIdAttachments(
+        requisition.id,
+        { fileId },
+        {
+          headers: { ...ifMatch(requisition.version), ...idempotency() },
+        },
+      ),
       signal,
       mapRequisition,
     );
@@ -409,11 +413,7 @@ export function mapRequisition(value: RequisitionView): Requisition {
       lineTotal: money(line.lineTotal),
     })),
     attachments: (value.attachments ?? []).map((attachment) => ({
-      id: attachment.id ?? '',
-      fileName: attachment.fileName ?? '',
-      mediaType: attachment.mediaType ?? '',
-      length: attachment.length ?? 0,
-      status: attachment.status ?? '',
+      ...mapAttachment(attachment),
       locked: attachment.lockedAtRevision !== null && attachment.lockedAtRevision !== undefined,
     })),
     submissions: (value.submissions ?? []).map((submission) => ({
