@@ -19,6 +19,7 @@ import { MasterDataApiAdapter } from '@infrastructure/api/adapters/master-data-a
 import { ProcurementApiAdapter } from '@infrastructure/api/adapters/procurement-api-adapter';
 import { ReportApiAdapter } from '@infrastructure/api/adapters/report-api-adapter';
 import { SourcingApiAdapter } from '@infrastructure/api/adapters/sourcing-api-adapter';
+import { UserAdministrationApiAdapter } from '@infrastructure/api/adapters/user-administration-api-adapter';
 import { TranslocoHttpLoader } from '@infrastructure/localization/transloco-http-loader';
 import type { RuntimeConfig } from '@infrastructure/runtime/runtime-config';
 import { routes } from '@presentation/routes';
@@ -34,6 +35,7 @@ import {
   REQUISITION_PORT,
   SESSION_PORT,
   SOURCING_PORT,
+  USER_ADMINISTRATION_PORT,
   USER_DIRECTORY_PORT,
 } from '@presentation/state/ports';
 import { apiBaseUrlInterceptor } from './api-base-url.interceptor';
@@ -82,6 +84,7 @@ export function createAppConfig(runtimeConfig: RuntimeConfig): ApplicationConfig
       { provide: FILE_PORT, useExisting: FileApiAdapter },
       { provide: AUDIT_PORT, useExisting: AuditApiAdapter },
       { provide: ORGANIZATION_SETTINGS_PORT, useExisting: OrganizationApiAdapter },
+      { provide: USER_ADMINISTRATION_PORT, useExisting: UserAdministrationApiAdapter },
       { provide: USER_DIRECTORY_PORT, useExisting: OrganizationApiAdapter },
     ],
   };

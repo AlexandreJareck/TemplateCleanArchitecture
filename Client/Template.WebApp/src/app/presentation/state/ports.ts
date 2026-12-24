@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { UserAdministrationPort } from '@application/access/user-administration';
 import type { ApprovalPort } from '@application/approvals/approvals';
 import type { AuditPort } from '@application/auditing/audit';
 import type { FilePort } from '@application/files/files';
@@ -25,5 +26,8 @@ export const PURCHASING_PORT = new InjectionToken<PurchasingPort>('PURCHASING_PO
 export const AUDIT_PORT = new InjectionToken<AuditPort>('AUDIT_PORT');
 export const ORGANIZATION_SETTINGS_PORT = new InjectionToken<OrganizationSettingsPort>(
   'ORGANIZATION_SETTINGS_PORT',
+);
+export const USER_ADMINISTRATION_PORT = new InjectionToken<UserAdministrationPort>(
+  'USER_ADMINISTRATION_PORT',
 );
 export const USER_DIRECTORY_PORT = new InjectionToken<UserDirectoryPort>('USER_DIRECTORY_PORT');
