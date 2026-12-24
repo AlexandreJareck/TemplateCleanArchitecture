@@ -276,6 +276,8 @@ The owner asked for user and role administration, deferred by D25-14.
 | D35-7 | Email appears only in the user detail; roles only in the administration list and detail. The delegate lookup is unchanged. | SEC-009 | Approvers may look up delegates and must not see roles or email. |
 | D35-8 | The first administrator comes from `InitialAdministrator:UserName` and `InitialAdministrator:Password`, only while nobody has the `Administrator` role. | USR-002 | Without demo data no user had the role, so nobody could manage users. |
 | D35-9 | Editing the permissions of a role (`access.roles.manage`) stays out; `GET /api/v2/roles` only lists them. | USR-003 | The seeded matrix covers the current need, and a wrong edit could break segregation of duties. |
+| D35-10 | The browser generates the temporary password (cryptographic generator, 16 characters that meet the rule) and shows it until the drawer closes; the administrator no longer types it (refines D35-4). | USR-002 | A typed one tends to be weak or reused. It is kept only in memory. |
+| D35-11 | A person with a temporary password reaches only `/new-password`; after the change the app signs in again by itself. | USR-002, SEC-006 | The person has no permission yet, and the change ends every session, the current one included. |
 
 ## Deferrals
 
