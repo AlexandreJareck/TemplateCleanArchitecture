@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   provideRouter,
@@ -10,11 +10,12 @@ import type { ApplicationError } from '@application/common/application-error';
 import type { SessionSnapshot } from '@application/session/session';
 import { describe, expect, it, vi } from 'vitest';
 import { SessionFacade } from '../state/session.facade';
-import { authenticatedGuard, permissionGuard } from './guards';
+import { authenticatedGuard, permissionGuard, temporaryPasswordGuard } from './guards';
 
 function setup(snapshot: SessionSnapshot, error?: ApplicationError, allowed = false) {
   const facade = {
     snapshot: signal(snapshot),
+    user: computed(() => (snapshot.status === 'authenticated' ? snapshot.user : undefined)),
     error: signal(error),
     restore: vi.fn(),
     can: vi.fn((permission: string) => allowed && permission.length > 0),
@@ -26,6 +27,28 @@ function setup(snapshot: SessionSnapshot, error?: ApplicationError, allowed = fa
 }
 
 describe('route guards', () => {
+  it.each([
+    [true, '/new-password', true],
+    [false, true, '/'],
+  ])('with a temporary password = %s: pages %s, new password %s', async (must, pages, change) => {
+    const user = { id: '1', userName: 'u', displayName: 'U', permissions: new Set<string>() };
+    setup({ status: 'authenticated', user: { ...user, mustChangePassword: must } });
+    const run = (guard: typeof authenticatedGuard) =>
+      TestBed.runInInjectionContext(() =>
+        guard({} as ActivatedRouteSnapshot, { url: '/users' } as RouterStateSnapshot),
+      );
+    expect(String(await run(authenticatedGuard))).toBe(String(pages));
+    expect(String(await run(temporaryPasswordGuard))).toBe(String(change));
+  });
+
+  it('asks for a sign-in before the new password page', async () => {
+    setup({ status: 'anonymous' });
+    const result = await TestBed.runInInjectionContext(() =>
+      temporaryPasswordGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    );
+    expect(String(result)).toBe('/login?reason=expired');
+  });
+
   it('routes an unavailable bootstrap to the dedicated experience', async () => {
     setup({ status: 'anonymous' }, { kind: 'unavailable', code: 'http.0' });
     const result = await TestBed.runInInjectionContext(() =>
