@@ -18,6 +18,7 @@ public static class ServiceRegistration
         services.AddOptions<EmailSettings>().Bind(configuration.GetSection(EmailSettings.SectionName)).ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.Replace(ServiceDescriptor.Singleton<IEmailSender, SmtpEmailSender>());
+        services.AddSingleton(provider => EmailSettingsValidator.LinksTo(provider.GetRequiredService<IOptions<EmailSettings>>().Value.ApplicationUrl));
         return services;
     }
 }
