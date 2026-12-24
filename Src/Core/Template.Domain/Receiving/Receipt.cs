@@ -36,7 +36,7 @@ public sealed record ReceivingPolicy(int Version, decimal OverReceiptTolerancePe
 
 /// <summary>
 /// Evidence attachment limits of a receipt: the <c>FilePolicy</c> v1 values (10 attachments, 10 MB, the approved media
-/// types). Only metadata is recorded; byte upload is outside Phase 32 like requisition attachments.
+/// types). The file itself is uploaded first and referenced by its ID (FIL-002).
 /// </summary>
 public static class ReceiptEvidencePolicy
 {
@@ -60,7 +60,7 @@ public sealed record ReceiptOrderLine(int LineNumber, string Description, string
 
 public sealed record ReceiptLineInput(int PoLineNumber, decimal Received, decimal Accepted, decimal Rejected, DiscrepancyType? Discrepancy, string? DiscrepancyNotes);
 
-public sealed record ReceiptAttachmentInput(string? FileName, string? MediaType, long Length);
+public sealed record ReceiptAttachmentInput(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>Header facts of a posting (RCV-005): the authenticated receiver, the local receipt date and its window.</summary>
 public sealed record ReceiptPosting(
@@ -197,7 +197,7 @@ public sealed class Receipt : VersionedAggregateRoot
             if (attachment.Length <= 0 || attachment.Length > ReceiptEvidencePolicy.MaxBytes)
                 return (null, ReceivingErrors.FileTooLarge);
             receipt.attachments.Add(new ReceiptAttachment(Guid.NewGuid(), id, name, attachment.MediaType.ToLowerInvariant(), attachment.Length,
-                posting.ReceiverId, nowUtc));
+                posting.ReceiverId, nowUtc, attachment.FileId));
         }
 
         receipt.HasDiscrepancy = receipt.lines.Any(line => line.RejectedQuantity > 0);
@@ -367,7 +367,7 @@ public sealed class ReceiptCorrection
     public string CorrelationId { get; private set; }
 }
 
-/// <summary>Evidence metadata (photo, delivery note); bytes are outside Phase 32.</summary>
+/// <summary>Evidence (photo, delivery note); <see cref="FileId"/> is <c>null</c> when only metadata was recorded.</summary>
 public sealed class ReceiptAttachment
 {
     public const int FileNameMaxLength = 255;
@@ -378,11 +378,12 @@ public sealed class ReceiptAttachment
         MediaType = string.Empty;
     }
 
-    internal ReceiptAttachment(Guid id, Guid receiptId, string fileName, string mediaType, long length, Guid addedBy, DateTime addedAtUtc)
+    internal ReceiptAttachment(Guid id, Guid receiptId, string fileName, string mediaType, long length, Guid addedBy, DateTime addedAtUtc, Guid? fileId)
         : this()
     {
         Id = id;
         ReceiptId = receiptId;
+        FileId = fileId;
         FileName = fileName;
         MediaType = mediaType;
         Length = length;
@@ -392,6 +393,7 @@ public sealed class ReceiptAttachment
 
     public Guid Id { get; private set; }
     public Guid ReceiptId { get; private set; }
+    public Guid? FileId { get; private set; }
     public string FileName { get; private set; }
     public string MediaType { get; private set; }
     public long Length { get; private set; }

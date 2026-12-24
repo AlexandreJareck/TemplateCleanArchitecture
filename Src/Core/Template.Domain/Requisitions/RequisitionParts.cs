@@ -27,8 +27,11 @@ public enum RequisitionLineKind
 
 public enum AttachmentStatus
 {
-    /// <summary>Metadata only; bytes arrive with the Files module (FIL-002, Phase 30).</summary>
-    Pending
+    /// <summary>Metadata only: recorded without a file.</summary>
+    Pending,
+
+    /// <summary>The file is stored and can be downloaded (FIL-003).</summary>
+    Available
 }
 
 /// <summary>Cost center identity, state and the snapshot fields kept on the requisition (domain-model.md §4).</summary>
@@ -135,7 +138,7 @@ public sealed class RequisitionLine
 }
 
 /// <summary>
-/// Attachment metadata in <see cref="AttachmentStatus.Pending"/> (FIL-002 placeholder until Phase 30). An attachment
+/// Attachment metadata; <see cref="FileId"/> names the stored file when one was uploaded (FIL-002). An attachment
 /// that was part of a submitted revision is locked (FIL-004: append-only after submission).
 /// </summary>
 public sealed class RequisitionAttachment
@@ -146,14 +149,15 @@ public sealed class RequisitionAttachment
         MediaType = string.Empty;
     }
 
-    internal RequisitionAttachment(Guid id, Guid requisitionId, string fileName, string mediaType, long length, Guid? addedBy, DateTime addedAtUtc)
+    internal RequisitionAttachment(Guid id, Guid requisitionId, string fileName, string mediaType, long length, Guid? addedBy, DateTime addedAtUtc, Guid? fileId)
     {
         Id = id;
         RequisitionId = requisitionId;
         FileName = fileName;
         MediaType = mediaType;
         Length = length;
-        Status = AttachmentStatus.Pending;
+        FileId = fileId;
+        Status = fileId is null ? AttachmentStatus.Pending : AttachmentStatus.Available;
         AddedBy = addedBy;
         AddedAtUtc = addedAtUtc;
     }
@@ -166,6 +170,8 @@ public sealed class RequisitionAttachment
     public AttachmentStatus Status { get; private set; }
     public Guid? AddedBy { get; private set; }
     public DateTime AddedAtUtc { get; private set; }
+
+    public Guid? FileId { get; private set; }
 
     /// <summary>First submitted revision that contained the attachment; locked attachments are never removed.</summary>
     public int? LockedAtRevision { get; private set; }

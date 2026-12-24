@@ -730,7 +730,7 @@ public sealed class RequestForQuotation : VersionedAggregateRoot
         return input.ReceivedAtUtc > DeadlineUtc ? SourcingErrors.QuoteLate(DeadlineUtc!.Value) : null;
     }
 
-    private (string? Currency, string? Terms, string? Notes, IReadOnlyList<(string, string, long)>? Files, DomainError? Error) ValidateQuote(
+    private (string? Currency, string? Terms, string? Notes, IReadOnlyList<(string, string, long, Guid?)>? Files, DomainError? Error) ValidateQuote(
         QuoteInput input, DateOnly deadlineLocalDate)
     {
         var currency = CurrencyCodes.Normalize(input.Currency);
@@ -774,7 +774,7 @@ public sealed class RequestForQuotation : VersionedAggregateRoot
         var attachments = input.Attachments ?? [];
         if (attachments.Count > MaxQuoteAttachments)
             return Fail(new DomainError("file.limit-reached", DomainErrorKind.BusinessRule, $"A quote revision has at most {MaxQuoteAttachments} attachments.", "FIL-002"));
-        var files = new List<(string, string, long)>();
+        var files = new List<(string, string, long, Guid?)>();
         foreach (var attachment in attachments)
         {
             var name = SanitizeFileName(attachment.FileName);
@@ -787,12 +787,12 @@ public sealed class RequestForQuotation : VersionedAggregateRoot
                 return Fail(SourcingErrors.Validation("attachments.length", "The length must be greater than zero.", "FIL-002"));
             if (attachment.Length > MaxAttachmentBytes)
                 return Fail(new DomainError("file.too-large", DomainErrorKind.TooLarge, $"An attachment has at most {MaxAttachmentBytes} bytes.", "FIL-002", "length"));
-            files.Add((name, type, attachment.Length));
+            files.Add((name, type, attachment.Length, attachment.FileId));
         }
 
         return (currency, terms, string.IsNullOrEmpty(notes) ? null : notes, files, null);
 
-        static (string?, string?, string?, IReadOnlyList<(string, string, long)>?, DomainError?) Fail(DomainError error) => (null, null, null, null, error);
+        static (string?, string?, string?, IReadOnlyList<(string, string, long, Guid?)>?, DomainError?) Fail(DomainError error) => (null, null, null, null, error);
     }
 
     /// <summary><c>FilePolicy</c> v1 values (FIL-002); the Requisitions module holds the same policy, not referenced here (ADR-0001).</summary>
