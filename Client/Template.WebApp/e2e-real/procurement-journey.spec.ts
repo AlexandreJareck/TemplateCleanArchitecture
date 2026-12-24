@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
@@ -78,6 +79,27 @@ function isoDate(daysFromNow: number) {
   return new Date(Date.now() + daysFromNow * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Chooses a small PDF in the page's file area and waits until it is listed. */
+async function choosePdf(page: Page, name: string) {
+  const buffer = Buffer.from(`%PDF-1.4\n% ${name} ${RUN}\n%%EOF\n`);
+  const uploaded = page.waitForResponse((response) => response.url().endsWith('/api/v2/files'));
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name, mimeType: 'application/pdf', buffer });
+  expect((await uploaded).status()).toBe(201);
+  await expect(page.getByRole('list', { name: 'Arquivos anexados' }).last()).toContainText(name);
+  return buffer;
+}
+
+/** Downloads an attachment and checks that the bytes are the ones that were sent. */
+async function downloadsAs(page: Page, name: string, content: Buffer) {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: `Baixar: ${name}` }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(name);
+  expect((await readFile(await file.path())).equals(content)).toBe(true);
+}
+
 async function realOptions(select: Locator) {
   return select
     .locator('option')
@@ -121,6 +143,8 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
     await page.getByRole('button', { name: 'Salvar' }).nth(1).click();
     await expect(page.getByText('Total estimado')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Submeter' })).toBeEnabled();
+    const scope = await choosePdf(page, 'escopo.pdf');
+    await downloadsAs(page, 'escopo.pdf', scope);
     await page.mouse.move(0, 0);
     expect(await axe(page)).toEqual([]);
 
@@ -176,6 +200,7 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
       await page.getByLabel('Válida até').fill(isoDate(30));
       await page.getByLabel('Prazo de entrega (dias)').fill('10');
       await page.getByLabel('Condições de pagamento').fill('30 dias');
+      const proposal = index === 0 ? await choosePdf(page, 'proposta.pdf') : undefined;
       const saved = page.waitForResponse(
         (response) => response.url().endsWith('/quotes') && response.request().method() === 'POST',
       );
@@ -184,6 +209,10 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
       // The page reloads the RFQ (new version) after each quote; the next save must use it.
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('Proposta registrada.')).toBeVisible();
+      if (proposal) {
+        await page.getByRole('button', { name: `Ver proposta: ${supplier}` }).click();
+        await downloadsAs(page, 'proposta.pdf', proposal);
+      }
     }
     expect(await axe(page)).toEqual([]);
 
@@ -251,9 +280,11 @@ test('SC-01 requisition to receipt, report and history on the real stack', async
     await page.goto(orderPath);
     await page.getByRole('link', { name: 'Receber' }).click();
     await page.getByLabel('Quantidade recebida da linha 1').fill('8');
+    const note = await choosePdf(page, 'nota-de-entrega.pdf');
     await page.getByRole('button', { name: 'Registrar recebimento' }).click();
     await expect(page.getByRole('heading', { name: /Recebimento RCV-\d{4}-\d{6}/ })).toBeVisible();
     await expect(page.locator('[data-status="Completed"]')).toBeVisible();
+    await downloadsAs(page, 'nota-de-entrega.pdf', note);
     expect(await axe(page)).toEqual([]);
     await page.context().close();
   });
