@@ -78,8 +78,45 @@ describe('SessionFacade', () => {
   it('signs in again with the new password, because the change ends the session (SEC-006)', async () => {
     const { facade, port, outcome } = await change({ ok: true, value: undefined });
     expect(outcome).toBe('changed');
-    expect(port.login).toHaveBeenCalledWith('ana', 'next', undefined);
+    expect(port.login).toHaveBeenCalledWith('ana', 'next', undefined, undefined);
     expect(facade.user()?.mustChangePassword).toBe(false);
+  });
+
+  it('keeps a sign-in open until the code arrives (SEC-013)', async () => {
+    const login = vi.fn<SessionPort['login']>(async (_user, password, code) => {
+      if (password !== 'right')
+        return {
+          ok: false,
+          error: { kind: 'not-authenticated', code: 'auth.invalid-credentials' },
+        };
+      if (!code)
+        return { ok: false, error: { kind: 'not-authenticated', code: 'auth.two-step-required' } };
+      return code === '123456'
+        ? { ok: true, value: temporary }
+        : { ok: false, error: { kind: 'not-authenticated', code: 'auth.two-step-code-invalid' } };
+    });
+    const port = { login } as unknown as SessionPort;
+    TestBed.configureTestingModule({ providers: [{ provide: SESSION_PORT, useValue: port }] });
+    const facade = TestBed.inject(SessionFacade);
+
+    expect(await facade.confirmCode('123456')).toBe(false);
+    expect(await facade.login('ana', 'wrong')).toBe(false);
+    expect(facade.codeRequired()).toBe(false);
+    expect(await facade.login('ana', 'right')).toBe(false);
+    expect(facade.codeRequired()).toBe(true);
+    expect(facade.error()).toBeUndefined(); // nothing went wrong
+    expect(await facade.confirmCode('000000')).toBe(false);
+    expect(facade.codeRequired()).toBe(true);
+    expect(facade.error()?.code).toBe('auth.two-step-code-invalid');
+    facade.cancelCode();
+    expect(facade.codeRequired()).toBe(false);
+    expect(facade.error()).toBeUndefined();
+
+    await facade.login('ana', 'right');
+    expect(await facade.confirmCode(' 123456 ')).toBe(true);
+    expect(login).toHaveBeenLastCalledWith('ana', 'right', '123456', undefined);
+    expect(facade.codeRequired()).toBe(false);
+    expect(facade.user()?.userName).toBe('ana');
   });
 
   it('keeps the session and the reason when the new password is refused', async () => {
