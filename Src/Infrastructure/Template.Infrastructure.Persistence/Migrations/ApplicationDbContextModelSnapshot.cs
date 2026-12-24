@@ -3746,6 +3746,10 @@ namespace Template.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("RecipientId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RecipientRole")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("RecipientType")
                         .IsRequired()
                         .HasMaxLength(40)

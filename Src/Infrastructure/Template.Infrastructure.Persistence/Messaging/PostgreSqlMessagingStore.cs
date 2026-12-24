@@ -182,10 +182,12 @@ public sealed class PostgreSqlMessagingStore(ApplicationDbContext dbContext) :
             await dbContext.Database.ExecuteSqlInterpolatedAsync($$"""
                 INSERT INTO "MessagingNotificationDeliveries"
                     ("Id", "ConsumerName", "EventId", "EventType", "RecipientType", "RecipientId", "Template", "AggregateType", "AggregateId",
-                     "Channel", "Status", "CreatedAtUtc", "NextAttemptAtUtc", "CorrelationId", "AttemptCount")
+                     "Channel", "Status", "CreatedAtUtc", "NextAttemptAtUtc", "CorrelationId", "AttemptCount",
+                     "RecipientRole")
                 VALUES ({{delivery.Id}}, {{delivery.ConsumerName}}, {{delivery.EventId}}, {{delivery.EventType}}, {{delivery.RecipientType}},
                     {{delivery.RecipientId}}, {{delivery.Template}}, {{delivery.AggregateType}}, {{delivery.AggregateId}}, {{delivery.Channel}},
-                    {{delivery.Status}}, {{delivery.CreatedAtUtc}}, {{delivery.NextAttemptAtUtc}}, {{delivery.CorrelationId}}, 0)
+                    {{delivery.Status}}, {{delivery.CreatedAtUtc}}, {{delivery.NextAttemptAtUtc}}, {{delivery.CorrelationId}}, 0,
+                    {{delivery.RecipientRole}})
                 ON CONFLICT ("EventId", "RecipientId", "Template") DO NOTHING
                 """, cancellationToken);
         }
@@ -200,7 +202,8 @@ public sealed class PostgreSqlMessagingStore(ApplicationDbContext dbContext) :
 
     private static NotificationDelivery Delivery(string consumerName, IntegrationEventEnvelope envelope, NotificationRequest request, DateTime atUtc) =>
         new(Guid.NewGuid(), consumerName, envelope.EventId, envelope.EventType, request.RecipientType, request.RecipientId, request.Template,
-            request.AggregateType, request.AggregateId, atUtc, request.Channel == NotificationChannel.Email, envelope.CorrelationId);
+            request.AggregateType, request.AggregateId, atUtc, request.Channel == NotificationChannel.Email, envelope.CorrelationId,
+            request.RecipientRole);
 
     private async Task<OutboxMessage> ClaimedAsync(Guid eventId, string owner, CancellationToken cancellationToken) =>
         await dbContext.Set<OutboxMessage>().SingleOrDefaultAsync(
