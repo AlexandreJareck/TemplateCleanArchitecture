@@ -59,6 +59,8 @@ public static class ServiceRegistration
         services.AddScoped<Features.Purchasing.PurchasingEventHandler>();
         services.AddScoped<Services.Reporting.IReportBuilder, Services.Reporting.PurchaseOrderPdfBuilder>();
         // No e-mail by default; the Worker replaces the sender with the SMTP adapter and runs the delivery queue.
+        services.TryAddSingleton(new Interfaces.Access.AccessLinkChannel(false));
+        services.AddScoped<Features.Access.Links.AccessLinkService>();
         services.TryAddSingleton<Interfaces.Email.IEmailSender, Interfaces.Email.DisabledEmailSender>();
         services.AddScoped<ISessionRevocationService, SessionRevocationService>();
         services.AddSingleton<IValidateOptions<SessionSettings>, SessionSettingsValidator>();
