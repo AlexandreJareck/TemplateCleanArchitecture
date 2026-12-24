@@ -212,3 +212,12 @@ progress::-moz-progress-bar {
     border: 1px solid var(--border);
   }
 }
+
+/* Attachments inside a form */
+.wide > h3 {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+}
+.wide > .hint {
+  margin: 0 0 var(--space-3);
+}

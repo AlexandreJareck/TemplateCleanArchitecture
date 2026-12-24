@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, type HttpResponse } from '@angular/common/http';
+import { HttpClient, type HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { failure, success, type Result } from '@application/common/result';
 import type { Money } from '@application/procurement/procurement';
@@ -30,7 +30,8 @@ import type { PurchaseOrderSummaryView } from '../generated/models/purchaseOrder
 import type { PurchaseOrderView } from '../generated/models/purchaseOrderView';
 import type { ReceiptPostingView } from '../generated/models/receiptPostingView';
 import type { ReceiptView } from '../generated/models/receiptView';
-import { mapProblem } from '../../http/problem-mapper';
+import { mapAttachment } from './file-api-adapter';
+import { mapProblem, withJsonProblem } from '../../http/problem-mapper';
 import { BrowserFileSaver } from '../../runtime/browser-file-saver';
 import { mapPage } from './procurement-api-adapter';
 
@@ -222,7 +223,7 @@ export class PurchasingApiAdapter implements PurchasingPort {
             discrepancyType: line.discrepancyType ?? null,
             discrepancyNotes: line.discrepancyNotes?.trim() || null,
           })),
-          attachments: [],
+          attachments: draft.fileIds.map((fileId) => ({ fileId })),
         },
         { headers: { 'Idempotency-Key': crypto.randomUUID() } },
       ),
@@ -265,26 +266,6 @@ export class PurchasingApiAdapter implements PurchasingPort {
 
 function changeHeaders(version: string) {
   return { 'If-Match': `"${version}"`, 'Idempotency-Key': crypto.randomUUID() };
-}
-
-/** Blob responses carry Problem Details as a Blob; parse it so the stable `code` reaches the Application error. */
-async function withJsonProblem(error: unknown): Promise<unknown> {
-  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
-  try {
-    return new HttpErrorResponse({
-      error: JSON.parse(await error.error.text()) as unknown,
-      headers: error.headers,
-      status: error.status,
-      statusText: error.statusText,
-      url: error.url ?? undefined,
-    });
-  } catch {
-    return new HttpErrorResponse({
-      status: error.status,
-      headers: error.headers,
-      statusText: error.statusText,
-    });
-  }
 }
 
 function money(value: MoneyView | null | undefined): Money | undefined {
@@ -437,6 +418,7 @@ export function mapReceipt(value: ReceiptView): Receipt {
       reason: correction.reason ?? '',
       at: correction.at ?? '',
     })),
+    attachments: (value.attachments ?? []).map(mapAttachment),
     canCorrect: (value.allowedActions ?? []).includes('correct'),
   };
 }

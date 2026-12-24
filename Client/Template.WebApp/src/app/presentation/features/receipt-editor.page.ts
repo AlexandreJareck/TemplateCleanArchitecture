@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
+import type { FileOwner, StoredFile } from '@application/files/files';
 import {
   DISCREPANCY_NOTES_MAX,
   DISCREPANCY_TYPES,
@@ -13,6 +14,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
+import { Attachments } from '../shared/attachments';
 import { PolicyVersionPipe } from '../shared/display';
 import { ProblemFeedback } from '../shared/procurement-ui';
 import { PURCHASING_PORT } from '../state/ports';
@@ -38,6 +40,7 @@ import { HlmTableImports } from '@presentation/shared-ui/table';
     HlmButton,
     HlmInput,
     ProblemFeedback,
+    Attachments,
   ],
   templateUrl: './receipt-editor.page.html',
   styleUrls: ['./data-pages.css', './detail-pages.css'],
@@ -55,6 +58,12 @@ export class ReceiptEditorPage {
   readonly receivedOn = signal(localDate());
   readonly location = signal('');
   readonly reference = signal('');
+  readonly files = signal<readonly StoredFile[]>([]);
+  readonly uploading = signal(false);
+  readonly owner = computed<FileOwner | undefined>(() => {
+    const order = this.order();
+    return order && { type: 'purchase-order', id: order.id };
+  });
   readonly error = signal<ApplicationError | undefined>(undefined);
   readonly busy = signal(false);
   readonly submitted = signal(false);
@@ -102,6 +111,15 @@ export class ReceiptEditorPage {
     });
   }
 
+  readonly attachFile = (file: StoredFile) => {
+    this.files.update((files) => [...files, file]);
+    return true;
+  };
+
+  removeFile(id: string) {
+    this.files.update((files) => files.filter((file) => file.id !== id));
+  }
+
   issuesFor(line: PurchaseOrderLine): readonly LineIssue[] {
     const draft = this.drafts()[line.lineNumber];
     if (!draft || PurchasingUseCases.activeLines([draft]).length === 0) return [];
@@ -111,7 +129,7 @@ export class ReceiptEditorPage {
   async post() {
     const order = this.order();
     this.submitted.set(true);
-    if (!order) return;
+    if (!order || this.uploading()) return;
     const lines = this.active();
     if (lines.length === 0) return;
     if (this.openLines().some((line) => this.issuesFor(line).length > 0)) return;
@@ -122,6 +140,7 @@ export class ReceiptEditorPage {
       location: this.location(),
       deliveryReference: this.reference(),
       lines,
+      fileIds: this.files().map((file) => file.id),
     });
     this.busy.set(false);
     if (!result.ok) {

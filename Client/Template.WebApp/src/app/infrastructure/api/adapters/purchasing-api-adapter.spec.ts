@@ -207,6 +207,7 @@ describe('PurchasingApiAdapter', () => {
           discrepancyNotes: ' Caixa ',
         },
       ],
+      fileIds: ['f1'],
     });
     expect(posted.ok && posted.value.order.number).toBe('PO-2027-000001');
     expect(requests[2]).toMatchObject({
@@ -220,7 +221,7 @@ describe('PurchasingApiAdapter', () => {
         },
       ],
       location: null,
-      attachments: [],
+      attachments: [{ fileId: 'f1' }],
     });
     const receipt = mapReceipt(posting.receipt);
     await subject.correct(receipt, 1, ' -1 ', 'Motivo da correção');
