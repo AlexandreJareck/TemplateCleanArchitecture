@@ -70,5 +70,10 @@ public sealed class NotificationDeliveryConfiguration : IEntityTypeConfiguration
         // Event catalog §3: delivery records are idempotent per (event, recipient, template).
         builder.HasIndex(delivery => new { delivery.EventId, delivery.RecipientId, delivery.Template }).IsUnique();
         builder.HasIndex(delivery => new { delivery.AggregateId, delivery.CreatedAtUtc });
+        builder.Property(delivery => delivery.CorrelationId).HasMaxLength(128);
+        builder.Property(delivery => delivery.ClaimOwner).HasMaxLength(200);
+        builder.Property(delivery => delivery.LastFailureCode).HasMaxLength(60);
+        // The e-mail queue reads only the open deliveries, oldest due first.
+        builder.HasIndex(delivery => delivery.NextAttemptAtUtc).HasFilter("\"NextAttemptAtUtc\" IS NOT NULL");
     }
 }

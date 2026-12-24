@@ -541,7 +541,7 @@ internal sealed class PurchasingScenario
 
     private sealed class RefusingNotifier : ISupplierOrderNotifier
     {
-        public Task NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken) =>
+        public Task<SupplierNotificationOutcome> NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken) =>
             throw new SupplierNotificationException("notification.channel-refused", "synthetic refusal");
     }
 

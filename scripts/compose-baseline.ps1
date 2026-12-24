@@ -106,6 +106,23 @@ function Wait-SqlValue([string]$DatabaseVariable, [string]$Sql, [string]$Expecte
     return $false
 }
 
+# Messages captured by the local Mailpit whose subject carries the given document number.
+function Get-CapturedMail([string]$Number) {
+    $json = Invoke-Compose exec -T mailpit wget -q -O - http://127.0.0.1:8025/api/v1/messages?limit=200 2>$null | Out-String
+    if (-not $json.Trim()) { return @() }
+    return @(($json | ConvertFrom-Json).messages | Where-Object { $Number -and $_.Subject -like "*$Number*" })
+}
+
+function Wait-CapturedMail([string]$Number, [int]$TimeoutSeconds = 90) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $messages = @(Get-CapturedMail $Number)
+        if ($messages.Count -gt 0) { break }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    return ,$messages
+}
+
 function Get-Status([string]$Method, [string]$Path, [string]$Body, [hashtable]$Headers = @{}) {
     try {
         $parameters = @{ Uri = "$baseUri$Path"; Method = $Method; UseBasicParsing = $true; TimeoutSec = 30; Headers = $Headers }
@@ -164,7 +181,7 @@ $images = @(Invoke-Compose config --images 2>$null | Where-Object { $_ -and $_ -
 $dockerfileImages = @(Select-String -Path 'Src\Presentation\Template.WebApi\Dockerfile','Src\Workers\Template.Worker\Dockerfile' -Pattern '^FROM\s+(\S+)' |
     ForEach-Object { $_.Matches[0].Groups[1].Value } | Where-Object { $_ -notin @('base', 'build', 'publish') })
 $allImages = $images + $dockerfileImages
-$mutable = @($allImages | Where-Object { $_ -notmatch '^[^@\s]+:[0-9][^@\s:]*@sha256:[0-9a-f]{64}$' })
+$mutable = @($allImages | Where-Object { $_ -notmatch '^[^@\s]+:v?[0-9][^@\s:]*@sha256:[0-9a-f]{64}$' })
 Write-Check 'images.all-pinned-version-and-digest' ($mutable.Count -eq 0) ("count=$($allImages.Count) unpinned=" + ($mutable -join ','))
 $allImages | Set-Content (Join-Path $outputDirectory 'images.txt')
 
@@ -700,6 +717,11 @@ Write-Check 'approvals.supplier-active' ($activated.Status -eq 200) "status=$($a
 $rfq = Invoke-Api 'POST' '/api/v2/requests-for-quotation' @{ requisitionId = $requisitionId }
 $invited = Invoke-Api 'POST' "/api/v2/requests-for-quotation/$($rfq.View.id)/invitations" @{ supplierId = $supplier.View.id } $rfq.View.version
 $published = Invoke-Api 'POST' "/api/v2/requests-for-quotation/$($rfq.View.id)/publish" @{ deadline = (Get-Date).ToUniversalTime().AddDays(2).ToString('o') } $invited.View.version
+# The invitation goes out by e-mail and is captured by Mailpit; wait for it, because a closed quotation is not announced.
+$invitationMail = Wait-CapturedMail $published.View.number
+Write-Check 'email.quotation-invitation-captured' ($invitationMail.Count -eq 1 -and $invitationMail[0].To.Count -eq 1 -and $invitationMail[0].Attachments -eq 0) "number=$($published.View.number) messages=$($invitationMail.Count)"
+$invitationId = [string]$invitationMail[0].ID
+Invoke-Compose exec -T mailpit wget -q -O - "http://127.0.0.1:8025/view/$invitationId.html" 2>$null | Set-Content (Join-Path $outputDirectory 'email-invitation.html') -Encoding utf8
 $quoted = Invoke-Api 'POST' "/api/v2/requests-for-quotation/$($rfq.View.id)/quotes" @{ supplierId = $supplier.View.id; currency = 'BRL';
     lines = @(@{ rfqLineNumber = 1; quantityOffered = '1'; unitPrice = '2900.00' }); freight = '0'; validUntil = (Get-Date).AddDays(60).ToString('yyyy-MM-dd');
     deliveryDays = 7; paymentTerms = '30 days'; source = 'Email'; receivedAt = (Get-Date).ToUniversalTime().AddMinutes(-1).ToString('o') } $published.View.version
@@ -809,11 +831,19 @@ Write-Check 'purchasing.repeated-issue-same-number' ($repeated.Status -eq 200 -a
 $requisitionOrdered = Invoke-Api 'GET' "/api/v2/purchase-requisitions/$requisitionId" $null
 Write-Check 'purchasing.requisition-ordered' ($requisitionOrdered.View.status -eq 'Ordered' -and $requisitionOrdered.View.purchaseOrderId -eq $orderId) "status=$($requisitionOrdered.View.status)"
 Write-Check 'purchasing.worker-outage-document-pending' ((Invoke-Api 'GET' "/api/v2/purchase-orders/$orderId" $null).View.document.status -eq 'Pending') ''
+Invoke-Compose stop mailpit 2>&1 | Out-Null
 Invoke-Compose up -d --no-build --no-recreate --wait --wait-timeout 180 worker 2>&1 | Out-Null
+# The mail server is down for the first attempt: the order keeps waiting and the delivery is retried one minute later.
+$mailRetrying = Wait-SqlValue 'POSTGRES_DB_NAME' "SELECT ""Status"" || ':' || ""LastFailureCode"" FROM ""MessagingNotificationDeliveries"" WHERE ""AggregateId"" = '$orderId' AND ""RecipientType"" = 'Supplier';" 'Pending:email.unavailable' 240
+Write-Check 'email.outage-keeps-the-order-pending' ($mailRetrying -and (Invoke-Api 'GET' "/api/v2/purchase-orders/$orderId" $null).View.notification.status -eq 'Pending') ''
+Invoke-Compose up -d --no-build --no-recreate --wait --wait-timeout 60 mailpit 2>&1 | Out-Null
 $documentReady = Wait-SqlValue 'POSTGRES_DB_NAME' "SELECT ""DocumentStatus"" || ':' || ""NotificationStatus"" FROM ""PurchasingOrders"" WHERE ""Id"" = '$orderId';" 'Ready:Sent' 240
 Write-Check 'purchasing.worker-renders-document-and-notifies-after-restart' $documentReady ''
 $deliveries = (Invoke-Sql 'POSTGRES_DB_NAME' "SELECT count(*) FROM ""MessagingNotificationDeliveries"" WHERE ""AggregateId"" = '$orderId' AND ""RecipientType"" = 'Supplier';").Trim()
 Write-Check 'purchasing.supplier-notified-once-locally' ($deliveries -eq '1') "deliveries=$deliveries"
+$orderMail = Wait-CapturedMail $poNumber
+Write-Check 'email.order-captured-once-with-document' ($orderMail.Count -eq 1 -and $orderMail[0].Attachments -eq 1) "messages=$($orderMail.Count)"
+Invoke-Compose exec -T mailpit wget -q -O - "http://127.0.0.1:8025/view/$([string]$orderMail[0].ID).html" 2>$null | Set-Content (Join-Path $outputDirectory 'email-order.html') -Encoding utf8
 $documentPath = Join-Path $outputDirectory 'purchase-order.pdf'
 function Save-OrderDocument([string]$Target) {
     try {

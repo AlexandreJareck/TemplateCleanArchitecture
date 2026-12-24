@@ -967,6 +967,15 @@
       "Ready": "Available",
       "Failed": "Failed"
     },
+    "notificationFailures": {
+      "unavailable": "the e-mail server did not answer",
+      "not-authorized": "the e-mail server refused the system sign-in",
+      "rejected": "the e-mail server refused the message",
+      "missing-address": "the supplier has no valid e-mail",
+      "attachment-unavailable": "the order document could not be read",
+      "disabled": "e-mail delivery is off",
+      "other": "the e-mail could not be sent"
+    },
     "notificationStatuses": {
       "NotRequested": "Not requested",
       "Pending": "Queued",

@@ -16,6 +16,7 @@ This page names configuration keys and environment variables only. Never copy a 
 | `ConnectionStrings:BlobStorage` | `ConnectionStrings__BlobStorage` | `FileStorageSettings:Enabled` is true outside Test (Phase 30; `true` in the Worker's `appsettings.json` and in Compose) | `ConnectionStrings:BlobStorage is required when FileStorageSettings:Enabled is true.` |
 | — (Compose only) | `AZURITE_ACCOUNT_KEY` | Compose | Azurite rejects the account; report outputs fail with `report.storage-unavailable` and downloads answer 503 |
 | `ApprovalWorkflowSettings:Key` | `ApprovalWorkflowSettings__Key` (Compose: `APPROVAL_WORKFLOW_KEY`) | `ApprovalWorkflowSettings:Enabled` is true in the WebApi or the Worker (Phase 31; `false` in the WebApi profiles, `true` in Compose), and always in the WorkflowFunctions host | `ApprovalWorkflowSettings:Key must be configured with at least 32 characters.` (client) or a WorkflowFunctions startup failure naming the key |
+| `EmailSettings:Password` | `EmailSettings__Password` (Compose: `EMAIL_PASSWORD`) | `EmailSettings:UserName` is set in the Worker | `EmailSettings:UserName and EmailSettings:Password must be configured together.` |
 | `AzureWebJobsStorage` | `AzureWebJobsStorage` | always in the WorkflowFunctions host | the Functions host does not start; Compose builds it from `AZURITE_ACCOUNT_NAME`/`AZURITE_ACCOUNT_KEY` against the separate `workflow-storage` Azurite |
 
 `InitialAdministrator:Password` (`InitialAdministrator__Password`; Compose: `INITIAL_ADMIN_PASSWORD`) is needed only together with `InitialAdministrator:UserName` (`INITIAL_ADMIN_USER_NAME`), to create the first administrator while no user has the `Administrator` role (USR-002). It is a temporary password that must be changed at the first sign-in; remove both values afterwards.
@@ -60,6 +61,24 @@ Wildcard origins, origins with a path, query or user information and non-HTTP(S)
 | `CircuitBreakerBreakDuration` | `00:00:30` | open-circuit duration before one trial call (up to 30 min) |
 
 Environment variables follow the usual form, for example `BrasilApiSettings__Enabled` and `BcbPtaxSettings__Timeout`. Invalid values fail startup with a message naming the section only.
+
+## E-mail to suppliers
+
+The Worker sends the quotation and purchase-order messages through any SMTP server (`EmailSettings`). The channel is **disabled in every committed profile**; when it is off, notifications are recorded locally as before. Compose turns it on and points it to Mailpit, which captures every message and delivers none: open <http://localhost:8025> (`MAILPIT_PORT`, loopback only).
+
+| Configuration key | Compose variable | Default | Meaning |
+|---|---|---|---|
+| `Enabled` | `EMAIL_ENABLED` | `false` (Compose `true`) | turns the channel on |
+| `Host`, `Port` | `EMAIL_HOST`, `EMAIL_PORT` | empty, `587` (Compose `mailpit`, `1025`) | SMTP server |
+| `Security` | `EMAIL_SECURITY` | `StartTls` (Compose `None`) | `Tls` (usually port 465), `StartTls` (usually 587) or `None`; never falls back to plain text, and `None` refuses credentials |
+| `UserName`, `Password` | `EMAIL_USER_NAME`, `EMAIL_PASSWORD` | empty | credentials, configured together |
+| `FromAddress` | `EMAIL_FROM_ADDRESS` | empty (Compose: a fictitious `.test` address) | sender; a real provider accepts only a verified domain |
+| `ReplyToAddress` | `EMAIL_REPLY_TO_ADDRESS` | empty | where suppliers answer |
+| `IdempotencyHeaderName` | `EMAIL_IDEMPOTENCY_HEADER` | empty | header that lets the provider discard a repeated send |
+
+To send for real through Resend: verify the domain in the provider, create an API key and set only in `.env` `EMAIL_HOST=smtp.resend.com`, `EMAIL_PORT=465`, `EMAIL_SECURITY=Tls`, `EMAIL_USER_NAME=resend`, `EMAIL_PASSWORD` (the API key), `EMAIL_FROM_ADDRESS` (the verified domain) and `EMAIL_IDEMPOTENCY_HEADER=Resend-Idempotency-Key`; then recreate the Worker. **Check the supplier contacts first**: from that moment real addresses receive messages. Another provider needs only its own values.
+
+`EmailDispatchSettings` (Worker, no secret) controls the queue: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `FirstRetryDelay` and `MaxRetryDelay`.
 
 ## Sources by profile
 

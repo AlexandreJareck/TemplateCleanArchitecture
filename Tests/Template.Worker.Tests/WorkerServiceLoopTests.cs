@@ -52,6 +52,14 @@ public sealed class WorkerServiceLoopTests
             new DataRetentionSettings { MaxBatchesPerRun = 0 },
             new DataRetentionSettings { InboxRetention = TimeSpan.FromHours(1) },
             new DataRetentionSettings { SessionFamilyRetention = TimeSpan.FromDays(-1) });
+        Accepts(new EmailDispatchSettingsValidator(), new EmailDispatchSettings());
+        Rejects(new EmailDispatchSettingsValidator(),
+            new EmailDispatchSettings { PollInterval = TimeSpan.Zero },
+            new EmailDispatchSettings { BatchSize = 0 },
+            new EmailDispatchSettings { MaxAttempts = 21 },
+            new EmailDispatchSettings { LeaseDuration = TimeSpan.FromMinutes(2) },
+            new EmailDispatchSettings { FirstRetryDelay = TimeSpan.Zero },
+            new EmailDispatchSettings { MaxRetryDelay = TimeSpan.FromSeconds(1) });
     }
 
     [Fact]
@@ -114,15 +122,16 @@ public sealed class WorkerServiceLoopTests
         foreach (var service in services)
             await service.StartAsync(CancellationToken.None);
 
-        // The report loops and the three retention datasets run first and wait afterwards; the other services start by waiting.
+        // The report loops, the three retention datasets and the e-mail queue run first and wait afterwards; the other services start by waiting.
         await WaitUntilAsync(() => warnings.GetValueOrDefault(nameof(ReportWorkerService)) == LoopCount(services[0])
-            && warnings.GetValueOrDefault(nameof(DataRetentionService)) == 3);
+            && warnings.GetValueOrDefault(nameof(DataRetentionService)) == 3
+            && warnings.GetValueOrDefault(nameof(EmailDispatcherService)) == 1);
         foreach (var service in services)
         {
             await service.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
             service.ExecuteTask!.IsCompletedSuccessfully.ShouldBeTrue(service.GetType().Name);
         }
-        warnings.Keys.ShouldBe([nameof(ReportWorkerService), nameof(DataRetentionService)], ignoreOrder: true);
+        warnings.Keys.ShouldBe([nameof(ReportWorkerService), nameof(DataRetentionService), nameof(EmailDispatcherService)], ignoreOrder: true);
     }
 
     /// <summary>The report service runs its lanes and the maintenance loop side by side; the others run one loop.</summary>
@@ -145,8 +154,17 @@ public sealed class WorkerServiceLoopTests
         new ScheduledSweepService(Broken, Options.Create(new ScheduledSweepSettings { Enabled = enabled, Interval = interval }),
             TimeProvider.System, new WarningCounter<ScheduledSweepService>(warnings)),
         new DataRetentionService(Broken, Options.Create(new DataRetentionSettings { Enabled = enabled, Interval = interval }),
-            TimeProvider.System, new WarningCounter<DataRetentionService>(warnings))
+            TimeProvider.System, new WarningCounter<DataRetentionService>(warnings)),
+        new EmailDispatcherService(Broken, new Channel(enabled), Options.Create(new EmailDispatchSettings { PollInterval = interval }),
+            TimeProvider.System, new WarningCounter<EmailDispatcherService>(warnings))
     ];
+
+    private sealed class Channel(bool enabled) : Template.Application.Interfaces.Email.IEmailSender
+    {
+        public bool IsEnabled => enabled;
+
+        public Task SendAsync(Template.Application.Interfaces.Email.EmailMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     private sealed class WarningCounter<T>(ConcurrentDictionary<string, int> warnings) : ILogger<T>
     {

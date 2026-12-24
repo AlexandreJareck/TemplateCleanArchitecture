@@ -967,6 +967,15 @@
       "Ready": "Disponível",
       "Failed": "Falhou"
     },
+    "notificationFailures": {
+      "unavailable": "o servidor de e-mail não respondeu",
+      "not-authorized": "o servidor de e-mail recusou o acesso do sistema",
+      "rejected": "o servidor de e-mail recusou a mensagem",
+      "missing-address": "o fornecedor não tem um e-mail válido",
+      "attachment-unavailable": "não foi possível ler o documento do pedido",
+      "disabled": "o envio de e-mail está desligado",
+      "other": "não foi possível enviar o e-mail"
+    },
     "notificationStatuses": {
       "NotRequested": "Não solicitada",
       "Pending": "Na fila",

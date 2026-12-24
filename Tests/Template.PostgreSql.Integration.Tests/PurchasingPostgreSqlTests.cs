@@ -57,6 +57,7 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
     private static int nextYear = 2800;
 
     private readonly int year = Interlocked.Increment(ref nextYear);
+    private readonly RecordingEmail email = new();
     private readonly SwitchableActor actor = new();
     private readonly Approvers approvers = new();
     private readonly Guid requester = Guid.NewGuid();
@@ -90,6 +91,9 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
         services.AddSingleton<IApproverDirectory>(approvers);
         services.AddSingleton<IApprovalWorkflowClient>(new RunningWorkflow());
         services.AddSingleton<IExchangeRateProvider>(new NoRates());
+        services.AddSingleton<Template.Application.Interfaces.Email.IEmailSender>(email);
+        services.AddSingleton<IInboundCorrelation>(email);
+        services.AddScoped<Template.Application.Features.Email.EmailDeliveryProcessor>();
         foreach (var handler in new[]
                  {
                      typeof(FiscalPeriodCommandHandlers), typeof(BudgetAllocationCommandHandlers), typeof(RequisitionDraftCommandHandlers),
@@ -278,6 +282,120 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
         (await context.Set<PurchaseRequisition>().SingleAsync(item => item.Id == order.RequisitionId)).Status.ShouldBe(RequisitionStatus.Closed);
     }
 
+    [Fact]
+    public async Task T_PUR_007_e_ConcurrentWorkers_SendTheOrderEmailOnce_AndTheOrderEndsWithTheDelivery()
+    {
+        await using (var migrated = fixture.CreateContext())
+        {
+            var migrator = migrated.Database.GetService<IMigrator>();
+            await migrator.MigrateAsync("20261224013958_AttachmentFiles");
+            const string queueColumns = "SELECT count(*) FROM information_schema.columns WHERE table_name = 'MessagingNotificationDeliveries' "
+                + "AND column_name IN ('AttemptCount', 'NextAttemptAtUtc', 'ClaimOwner', 'ClaimExpiresAtUtc', 'CompletedAtUtc', 'LastFailureCode', 'CorrelationId')";
+            (await PostgreSqlFixture.ExecuteScalarAsync<long>(migrated, queueColumns)).ShouldBe(0);
+            await migrator.MigrateAsync();
+            (await PostgreSqlFixture.ExecuteScalarAsync<long>(migrated, queueColumns)).ShouldBe(7);
+        }
+
+        email.IsEnabled = true;
+        var order = await IssuedAsync();
+        await DocumentReadyAsync(order.Id);
+        (await OrderAsync(order.Id)).NotificationStatus.ShouldBe(PurchaseOrderNotificationStatus.Pending);
+
+        // First an outage: the delivery waits and the order stays pending.
+        email.Failure = new("email.unavailable", isTransient: true);
+        (await SendAsync("worker-a")).ShouldBe(Template.Application.Features.Email.EmailDeliveryOutcome.Retrying);
+        (await SendAsync("worker-a")).ShouldBe(Template.Application.Features.Email.EmailDeliveryOutcome.None);
+        email.Failure = null;
+        clock.UtcNow = clock.UtcNow.AddMinutes(2);
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 6).Select(index => Task.Run(() => SendAsync($"worker-{index}"))));
+
+        outcomes.Count(outcome => outcome == Template.Application.Features.Email.EmailDeliveryOutcome.Sent).ShouldBe(1);
+        outcomes.Count(outcome => outcome == Template.Application.Features.Email.EmailDeliveryOutcome.None).ShouldBe(5);
+        var message = email.Sent.ShouldHaveSingleItem();
+        (message.RecipientAddress, message.Attachments.Count).ShouldBe(("contact@example.invalid", 1));
+        (await OrderAsync(order.Id)).NotificationStatus.ShouldBe(PurchaseOrderNotificationStatus.Sent);
+        await using var context = fixture.CreateContext();
+        var delivery = await context.Set<NotificationDelivery>().SingleAsync(item => item.AggregateId == order.Id);
+        (delivery.Id, delivery.Channel, delivery.Status, delivery.AttemptCount, delivery.ClaimOwner).ShouldBe((message.DeliveryId, "Email", "Sent", 2, null));
+        delivery.CorrelationId.ShouldBe("pg-purchasing");
+    }
+
+    [Fact]
+    public async Task T_SRC_022_b_AnInterruptedAttempt_IsRepeatedAfterItsLease_AndTheOldOwnerRecordsNothing()
+    {
+        var envelope = ProcurementIntegrationEventContract.FromDomainEvent(
+            new RfqPublished(Now, Guid.NewGuid(), "RFQ-0000-000001", Guid.NewGuid(), Now.AddDays(3), [Guid.NewGuid()], SourcingMethod.Competitive), "pg-email");
+        email.IsEnabled = true;
+        await using (var scope = provider.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IProcurementIntegrationEventHandler>()
+                .HandleAsync(ProcurementConsumers.Notification, envelope, default);
+
+        async Task<T> Queue<T>(Func<Template.Application.Interfaces.Email.IEmailDeliveryQueue, IUnitOfWork, Task<T>> action)
+        {
+            await using var scope = provider.CreateAsyncScope();
+            return await action(scope.ServiceProvider.GetRequiredService<Template.Application.Interfaces.Email.IEmailDeliveryQueue>(),
+                scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
+        }
+
+        var lease = TimeSpan.FromMinutes(5);
+        var first = (await Queue((queue, _) => queue.ClaimNextAsync("old", clock.UtcNow, lease, default))).ShouldNotBeNull();
+        (first.Attempt, first.CorrelationId, first.Template).ShouldBe((1, "pg-email", RfqNotificationPlanner.InvitationTemplate));
+        (await Queue((queue, _) => queue.ClaimNextAsync("new", clock.UtcNow.AddMinutes(4), lease, default))).ShouldBeNull();
+        var second = (await Queue((queue, _) => queue.ClaimNextAsync("new", clock.UtcNow.AddMinutes(5), lease, default))).ShouldNotBeNull();
+        (second.Id, second.Attempt).ShouldBe((first.Id, 2));
+
+        await Queue(async (queue, _) => { await queue.RescheduleAsync(first.Id, "old", "email.unavailable", clock.UtcNow, default); return 0; });
+        Task<bool> CompleteAsync(string owner) => Queue(async (queue, unitOfWork) =>
+        {
+            await unitOfWork.BeginTransactionAsync();
+            var completed = await queue.CompleteAsync(first.Id, owner, Template.Application.Interfaces.Email.EmailDeliveryStatus.Sent, null, clock.UtcNow, default);
+            await unitOfWork.CommitTransactionAsync();
+            return completed;
+        });
+        (await CompleteAsync("old")).ShouldBeFalse();
+        (await CompleteAsync("new")).ShouldBeTrue();
+        (await Queue((queue, _) => queue.ClaimNextAsync("new", clock.UtcNow.AddDays(1), lease, default))).ShouldBeNull();
+    }
+
+    private Task<Template.Application.Features.Email.EmailDeliveryOutcome> SendAsync(string owner)
+    {
+        actor.Current = null;
+        return Scoped<Template.Application.Features.Email.EmailDeliveryProcessor, Template.Application.Features.Email.EmailDeliveryOutcome>(processor =>
+            processor.ProcessNextAsync(owner, new(8, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(1), TimeSpan.FromHours(1)), default));
+    }
+
+    private async Task<PurchaseOrder> OrderAsync(Guid id)
+    {
+        await using var context = fixture.CreateContext();
+        return await context.Set<PurchaseOrder>().AsNoTracking().SingleAsync(order => order.Id == id);
+    }
+
+    /// <summary>Stores a synthetic document for the order and queues its notification as the consumer does.</summary>
+    private async Task DocumentReadyAsync(Guid orderId)
+    {
+        actor.Current = null;
+        var fileId = Guid.NewGuid();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var writer = scope.ServiceProvider.GetRequiredService<Template.Application.Services.Procurement.ProcurementWriter>();
+            var order = (await scope.ServiceProvider.GetRequiredService<IPurchaseOrderRepository>().FindAsync(orderId, default))!;
+            await scope.ServiceProvider.GetRequiredService<Template.Application.Interfaces.Files.IFileStorage>()
+                .WriteAsync(fileId, new MemoryStream("%PDF-1.7 synthetic"u8.ToArray()), "application/pdf", 1024, default);
+            order.RecordDocumentReady(order.DocumentJobId!.Value, fileId, "purchase-order-pdf.v1", clock.UtcNow, "pg-purchasing").ShouldBeTrue();
+            writer.Stage(order.DomainEvents);
+            order.ClearDomainEvents();
+            (await writer.CommitAsync(_ => Task.FromResult<long?>(null), null, default)).ShouldBeNull();
+        }
+
+        await using var context = fixture.CreateContext();
+        var row = await context.Set<OutboxMessage>().AsNoTracking()
+            .SingleAsync(message => message.AggregateId == orderId && message.EventType == "procurement.purchase-order.notification-requested");
+        using var document = System.Text.Json.JsonDocument.Parse(row.PayloadJson);
+        (await DeliverAsync(new IntegrationEventEnvelope(row.EventId, row.EventType, row.EventVersion, DateTime.SpecifyKind(row.OccurredAtUtc, DateTimeKind.Utc),
+            row.CorrelationId, row.CausationId, row.AggregateType, row.AggregateId, row.AggregateVersion, document.RootElement.Clone()))).ShouldBe(InboxApplyResult.Applied);
+    }
+
     private async Task<PurchaseOrderView> IssuedAsync()
     {
         var draft = await DraftWithAddressAsync();
@@ -463,6 +581,27 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
 
         public string? UserId => current.Value?.ToString();
         public string? UserName => current.Value is null ? null : "pg-purchasing";
+    }
+
+    private sealed class RecordingEmail : Template.Application.Interfaces.Email.IEmailSender, IInboundCorrelation
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Template.Application.Interfaces.Email.EmailMessage> sent = new();
+
+        public bool IsEnabled { get; set; }
+        public Template.Application.Interfaces.Email.EmailDeliveryException? Failure { get; set; }
+        public IReadOnlyCollection<Template.Application.Interfaces.Email.EmailMessage> Sent => sent;
+
+        public async Task SendAsync(Template.Application.Interfaces.Email.EmailMessage message, CancellationToken cancellationToken)
+        {
+            await Task.Delay(50, cancellationToken);
+            if (Failure is not null)
+                throw Failure;
+            sent.Enqueue(message);
+        }
+
+        public void Adopt(string correlationId)
+        {
+        }
     }
 
     private sealed class Trace : IRequestContext

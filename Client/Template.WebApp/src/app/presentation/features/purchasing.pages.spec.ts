@@ -285,9 +285,14 @@ describe('PurchaseOrderDetailPage (PUR-002..011)', () => {
     const current = order(['retry-document', 'retry-notification', 'download-document'], {
       documentStatus: 'Failed',
       documentFailureCode: 'report.render-failed',
+      notificationStatus: 'Failed',
+      notificationFailureCode: 'email.missing-address',
     });
     const { fixture, root, port } = await render(PurchaseOrderDetailPage, current);
     expect(text(root.querySelector('[data-document=Failed]'))).toContain('report.render-failed');
+    expect(text(root.querySelector('[data-notification=Failed]'))).toContain(
+      'purchasing.notificationFailures.missing-address',
+    );
     expect(text(root.querySelector('[data-receipt=RCV-1]'))).toContain('purchasing.discrepancy');
     click(root, 'purchasing.retryDocument');
     await settle(fixture);

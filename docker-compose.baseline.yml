@@ -16,6 +16,9 @@ services:
   workflow-monitor:
     container_name: !reset null
 
+  mailpit:
+    container_name: !reset null
+
   workflow-storage:
     container_name: !reset null
 

@@ -279,6 +279,21 @@ The owner asked for user and role administration, deferred by D25-14.
 | D35-10 | The browser generates the temporary password (cryptographic generator, 16 characters that meet the rule) and shows it until the drawer closes; the administrator no longer types it (refines D35-4). | USR-002 | A typed one tends to be weak or reused. It is kept only in memory. |
 | D35-11 | A person with a temporary password reaches only `/new-password`; after the change the app signs in again by itself. | USR-002, SEC-006 | The person has no permission yet, and the change ends every session, the current one included. |
 
+## E-mail delivery (2026-12-24)
+
+The owner chose standard SMTP, with Mailpit locally and a real provider (Resend) later.
+
+| ID | Decision | Rules | Rationale |
+|---|---|---|---|
+| D36-1 | The channel is an Application port (`IEmailSender`) with one SMTP adapter on MailKit (MIT) in `Template.Infrastructure.Email`, composed only by the Worker. | SRC-022, PUR-007 | Every provider speaks SMTP, so changing it is a configuration change and no provider SDK enters the solution. |
+| D36-2 | The existing delivery table is the queue. The consumer inserts the pending row together with the Inbox entry; the Worker claims it with a lease (`FOR UPDATE SKIP LOCKED`), sends outside the transaction and records the outcome. | SRC-022 | One row per event, recipient and template already existed. A slow mail server never blocks a broker consumer. |
+| D36-3 | Delivery is at least once: a crash between the acceptance and the record repeats the message with the same `Message-ID` and, when configured, the same provider idempotency header. | SRC-022 | SMTP has no transaction with the database. Providers with the header discard the copy. |
+| D36-4 | Up to 8 attempts, from 1 minute to 1 hour apart, for temporary failures; a permanent refusal ends at once. The order stays `Pending` while the message is queued and becomes `Sent` or `Failed` together with the delivery. | PUR-007 | The buyer sees the real outcome and retries from the order. A failed quotation e-mail appears only in metrics, logs and diagnostics for now. |
+| D36-5 | The address is read from the supplier when sending and is never stored in the delivery, logged or put in an event. | NFR §9 | A corrected contact works on the next attempt, and personal data keeps one home. |
+| D36-6 | A message that lost its meaning (quotation closed, cancelled or past the deadline; order cancelled or already notified) is skipped. | SRC-022, PUR-007 | A late retry must not invite a supplier to a closed quotation. |
+| D36-7 | Suppliers of Brazil read Portuguese and the others English. The message never names other suppliers, the requisition or the estimate. | SRC-021 | The supplier has no language field, and the estimate would weaken the negotiation. |
+| D36-8 | Real sending is off in every committed profile. Compose sends to Mailpit, which delivers nothing; its page is published on loopback only. | NFR §9 | Demo data must never reach a real person. |
+
 ## Deferrals
 
 The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic study project, and these items stay outside Phases 23–33. The recommendation column records how each one would be approached if it is ever reopened, which needs a new owner decision.

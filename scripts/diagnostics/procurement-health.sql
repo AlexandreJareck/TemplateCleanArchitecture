@@ -18,3 +18,6 @@ SELECT "FailureCode", count(*) FROM "ReportingReportJobs" WHERE "FailureCode" IS
 SELECT "Status", count(*) FROM "ApprovalInstances" GROUP BY 1;
 \echo '-- notification deliveries by status'
 SELECT "Status", "Template", count(*) FROM "MessagingNotificationDeliveries" GROUP BY 1,2 ORDER BY 1,2;
+\echo '-- e-mail deliveries waiting or failed'
+SELECT "Status", "LastFailureCode", count(*), max("AttemptCount") AS "MaxAttempts", min("NextAttemptAtUtc") AS "NextAttemptAtUtc"
+FROM "MessagingNotificationDeliveries" WHERE "Channel" = 'Email' AND "Status" IN ('Pending', 'Failed') GROUP BY 1,2 ORDER BY 1,2;

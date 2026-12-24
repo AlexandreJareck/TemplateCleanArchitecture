@@ -112,15 +112,24 @@ public sealed class SupplierNotificationException(string failureCode, string mes
     public string FailureCode { get; } = failureCode;
 }
 
+public enum SupplierNotificationOutcome
+{
+    /// <summary>The delivery is complete.</summary>
+    Delivered,
+
+    /// <summary>The delivery waits for the e-mail queue, which records the outcome on the order.</summary>
+    Queued
+}
+
 /// <summary>One purchase-order notification for a supplier: IDs, number and document only; contact data stays in the adapter.</summary>
 public sealed record SupplierOrderNotification(
     Guid EventId, Guid PurchaseOrderId, string Number, Guid SupplierId, Guid DocumentFileId, int Attempt, string Template, DateTime RequestedAtUtc);
 
 /// <summary>
-/// Supplier notification channel of an issued order (PUR-007). The Phase 32 adapter is local: it records the delivery
-/// once per (event, supplier, template) and never contacts a real supplier; e-mail delivery is Phase 33.
+/// Supplier notification channel of an issued order (PUR-007): one delivery per (event, supplier, template) in the
+/// active transaction, recorded locally or queued for e-mail when the channel is enabled.
 /// </summary>
 public interface ISupplierOrderNotifier
 {
-    Task NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken);
+    Task<SupplierNotificationOutcome> NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken);
 }

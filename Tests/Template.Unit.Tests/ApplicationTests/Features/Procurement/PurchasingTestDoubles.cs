@@ -156,13 +156,14 @@ internal sealed partial class ProcurementTestDoubles
     {
         public List<SupplierOrderNotification> Sent { get; } = [];
         public string? FailureCode { get; set; }
+        public bool Queues { get; set; }
 
-        public Task NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken)
+        public Task<SupplierNotificationOutcome> NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken)
         {
             if (FailureCode is { } code)
                 throw new SupplierNotificationException(code, "synthetic channel refusal");
             Sent.Add(notification);
-            return Task.CompletedTask;
+            return Task.FromResult(Queues ? SupplierNotificationOutcome.Queued : SupplierNotificationOutcome.Delivered);
         }
     }
 }
