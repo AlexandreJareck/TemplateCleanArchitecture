@@ -141,6 +141,8 @@
   text-decoration: none;
 }
 .user {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -161,6 +163,9 @@
 .user-name {
   font-size: 0.9rem;
   font-weight: 600;
+}
+.user:hover .user-name {
+  text-decoration: underline;
 }
 .topbar [hlmBtn] {
   gap: 0.375rem;
@@ -194,13 +199,20 @@ main:focus {
 }
 .scrim,
 .tabbar,
+.menu-security,
 .menu-logout-all {
   display: none;
 }
 
 @media (max-width: 64rem) {
+  /* Hidden from view only: it names the link. */
   .user-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 @media (max-width: 48rem) {
@@ -243,9 +255,12 @@ main:focus {
     padding: 0 var(--space-4);
     font-size: 0.9375rem;
   }
+  .menu-security,
   .menu-logout-all {
     display: inline-flex;
     flex: none;
+  }
+  .menu-security {
     margin-top: auto;
   }
   .user,
