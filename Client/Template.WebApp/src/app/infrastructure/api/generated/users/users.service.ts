@@ -476,6 +476,48 @@ export class UsersService {
 /**
  * Requires permission: `access.users.manage`.
  *
+ * Problem codes: `reason-required`, `invalid-transition`, `user.self-administration`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `idempotency.key-required`, `idempotency.key-reused`, `idempotency.in-progress`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2UsersIdRemoveTwoStep<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2UsersIdRemoveTwoStep<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2UsersIdRemoveTwoStep<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2UsersIdRemoveTwoStep<TData = UserView>(
+    id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/remove-two-step`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/remove-two-step`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users/${id}/remove-two-step`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
  * Problem codes: `validation`, `user.self-administration`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `auth.session-expired`, `auth.forbidden`.
  */
  postApiV2UsersIdResetPassword<TData = UserView>(id: string,

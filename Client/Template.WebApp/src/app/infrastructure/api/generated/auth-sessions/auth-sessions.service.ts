@@ -81,7 +81,7 @@ type HttpClientObserveOptions = HttpClientOptions & {
 export class AuthSessionsService {
   private readonly http = inject(HttpClient);
 /**
- * Problem codes: `validation`, `auth.invalid-credentials`, `auth.csrf-invalid`, `auth.rate-limited`.
+ * Problem codes: `validation`, `auth.invalid-credentials`, `auth.two-step-required`, `auth.two-step-code-invalid`, `auth.two-step-locked`, `auth.two-step-unavailable`, `auth.csrf-invalid`, `auth.rate-limited`.
  */
  postApiV2AuthSessions<TData = SessionTokenResponse>(createSessionRequest?: CreateSessionRequest, options?: HttpClientBodyOptions): Observable<TData>;
  postApiV2AuthSessions<TData = SessionTokenResponse>(createSessionRequest?: CreateSessionRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
