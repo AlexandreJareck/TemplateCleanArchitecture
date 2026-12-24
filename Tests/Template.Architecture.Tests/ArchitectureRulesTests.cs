@@ -422,7 +422,7 @@ public sealed class ArchitectureRulesTests
             .Where(path => File.ReadAllText(path).Contains("[StableProblemCodes]", StringComparison.Ordinal))
             .ToArray();
 
-        controllers.Length.ShouldBe(21); // Phase 24: 3; Phase 25: +9 master-data, enrichment and user-lookup; Phase 27: +3 budget and requisition controllers; Phase 29: +1 requests for quotation; Phase 30: +1 report jobs; Phase 31: +2 approval instances and policies; Phase 32: +2 purchase orders and receipts
+        controllers.Length.ShouldBe(22); // Phase 24: 3; Phase 25: +9 master-data, enrichment and user-lookup; Phase 27: +3 budget and requisition controllers; Phase 29: +1 requests for quotation; Phase 30: +1 report jobs; Phase 31: +2 approval instances and policies; Phase 32: +2 purchase orders and receipts; attachment files: +1
         foreach (var path in controllers)
             ActionsWithoutExplicitAuthorization(File.ReadAllText(path)).ShouldBe(0, Relative(path));
     }

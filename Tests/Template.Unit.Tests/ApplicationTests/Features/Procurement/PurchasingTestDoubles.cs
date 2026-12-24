@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Template.Application.Common.Paging;
+using Template.Application.Features.Files;
 using Template.Application.Features.Purchasing;
+using Template.Application.Features.Requisitions;
+using Template.Application.Features.Sourcing;
+using Template.Application.Interfaces.Files;
 using Template.Application.Interfaces.Purchasing;
 using Template.Application.Messaging.Procurement;
 using Template.Domain.Purchasing;
@@ -37,7 +41,15 @@ internal sealed partial class ProcurementTestDoubles
     public ReceiptHandlers ReceiptHandlers()
     {
         var writer = NewWriter();
-        return new(Receipts, ReceiptNumbers, Orders, Requisitions, new PurchasingAccess(writer), writer);
+        return new(Receipts, ReceiptNumbers, Orders, Requisitions, new PurchasingAccess(writer), new AttachmentFiles(Files, writer), writer);
+    }
+
+    public FileHandlers FileHandlers(IMalwareScanner scanner)
+    {
+        var writer = NewWriter();
+        return new(Files, Storage, scanner,
+            new FileOwnerAccess(Requisitions, Rfqs, Orders, new RequisitionAccess(writer, Scope), new SourcingAccess(writer), new PurchasingAccess(writer), writer),
+            writer, NullLogger<FileHandlers>.Instance);
     }
 
     public PurchasingEventHandler PurchasingEvents() =>

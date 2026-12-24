@@ -19,4 +19,6 @@ export interface RequisitionAttachmentView {
   addedAt?: string;
   /** @nullable */
   lockedAtRevision?: number | null;
+  /** @nullable */
+  fileId?: string | null;
 }

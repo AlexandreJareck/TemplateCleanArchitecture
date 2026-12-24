@@ -66,6 +66,7 @@ public sealed class RequisitionBudgetPostgreSqlTests(PostgreSqlFixture fixture, 
         services.AddScoped<RequisitionAccess>();
         services.AddScoped<FiscalPeriodCommandHandlers>();
         services.AddScoped<BudgetAllocationCommandHandlers>();
+        services.AddScoped<Template.Application.Features.Files.AttachmentFiles>();
         services.AddScoped<RequisitionDraftCommandHandlers>();
         services.AddScoped<RequisitionTransitionHandlers>();
         services.AddScoped<RequisitionQueryHandlers>();

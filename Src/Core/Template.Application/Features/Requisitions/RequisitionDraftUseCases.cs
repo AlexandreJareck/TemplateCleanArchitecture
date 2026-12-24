@@ -6,10 +6,12 @@ using Template.Application.Common.Concurrency;
 using Template.Application.Common.Results;
 using Template.Application.Features.Budgeting;
 using Template.Application.Features.Catalog;
+using Template.Application.Features.Files;
 using Template.Application.Interfaces.Organization;
 using Template.Application.Interfaces.Requisitions;
 using Template.Application.Services.Procurement;
 using Template.Domain.Common;
+using Template.Domain.Files;
 using Template.Domain.Requisitions;
 
 namespace Template.Application.Features.Requisitions;
@@ -44,8 +46,8 @@ public sealed record UpdateRequisitionLineCommand(Guid Id, long? ExpectedVersion
 
 public sealed record RemoveRequisitionLineCommand(Guid Id, long? ExpectedVersion, int LineNumber) : IRequest<Result<RequisitionView>>;
 
-/// <summary>Attachment metadata in <c>Pending</c> (FIL-002; bytes arrive in Phase 30).</summary>
-public sealed record AddRequisitionAttachmentCommand(Guid Id, long? ExpectedVersion, string? FileName, string? MediaType, long Length)
+/// <summary>Attaches an uploaded file by its ID, or records metadata only when there is no <see cref="FileId"/> (FIL-002).</summary>
+public sealed record AddRequisitionAttachmentCommand(Guid Id, long? ExpectedVersion, string? FileName, string? MediaType, long Length, Guid? FileId = null)
     : IRequest<Result<RequisitionView>>;
 
 public sealed record RemoveRequisitionAttachmentCommand(Guid Id, long? ExpectedVersion, Guid AttachmentId) : IRequest<Result<RequisitionView>>;
@@ -101,9 +103,12 @@ public sealed class AddRequisitionAttachmentCommandValidator : AbstractValidator
 {
     public AddRequisitionAttachmentCommandValidator()
     {
-        RuleFor(command => command.FileName).NotEmpty().MaximumLength(1000);
-        RuleFor(command => command.MediaType).NotEmpty().MaximumLength(FilePolicy.MediaTypeMaxLength);
-        RuleFor(command => command.Length).GreaterThan(0);
+        When(command => command.FileId is null, () =>
+        {
+            RuleFor(command => command.FileName).NotEmpty().MaximumLength(1000);
+            RuleFor(command => command.MediaType).NotEmpty().MaximumLength(FilePolicy.MediaTypeMaxLength);
+            RuleFor(command => command.Length).GreaterThan(0);
+        });
     }
 }
 
@@ -113,6 +118,7 @@ public sealed class RequisitionDraftCommandHandlers(
     IRequisitionReferenceReader references,
     ICostCenterRepository costCenters,
     RequisitionAccess access,
+    AttachmentFiles attachmentFiles,
     ProcurementWriter writer) :
     IRequestHandler<CreateRequisitionDraftCommand, Result<RequisitionView>>,
     IRequestHandler<UpdateRequisitionDraftCommand, Result<RequisitionView>>,
@@ -181,6 +187,7 @@ public sealed class RequisitionDraftCommandHandlers(
         if (requisition!.EnsureDiscardable() is { } error)
             return error.ToApplicationError();
 
+        await attachmentFiles.DetachAsync(requisition.Attachments.Select(attachment => attachment.FileId), cancellationToken);
         requisitions.Remove(requisition);
         writer.Audit(RequisitionAudit.DraftDiscarded, RequisitionAudit.Resource, requisition.Id, "Draft", ruleIds: ["REQ-010"],
             details: new Dictionary<string, string> { ["number"] = requisition.Number });
@@ -237,9 +244,20 @@ public sealed class RequisitionDraftCommandHandlers(
         var (requisition, failure) = await LoadEditableAsync(request.Id, request.ExpectedVersion, cancellationToken, draftOnly: false);
         if (failure is not null)
             return failure;
-        var (attachment, error) = requisition!.AddAttachment(Guid.NewGuid(), request.FileName, request.MediaType, request.Length, writer.ActorId, writer.UtcNow);
+        StoredFile? file = null;
+        if (request.FileId is { } fileId)
+        {
+            (file, var fileError) = await attachmentFiles.FindUploadAsync(fileId, FileOwnerTypes.Requisition, requisition!.Id, cancellationToken);
+            if (fileError is not null)
+                return fileError;
+        }
+
+        var (attachment, error) = requisition!.AddAttachment(Guid.NewGuid(), file?.OriginalName ?? request.FileName, file?.MediaType ?? request.MediaType,
+            file?.Length ?? request.Length, writer.ActorId, writer.UtcNow, file?.Id);
         if (error is not null)
             return error.ToApplicationError();
+        if (file is not null)
+            attachmentFiles.AttachAll([file], FileOwnerTypes.Requisition, requisition.Id);
 
         writer.Audit(RequisitionAudit.AttachmentAdded, RequisitionAudit.Resource, requisition.Id, ruleIds: ["FIL-002", "FIL-004"],
             details: new Dictionary<string, string> { ["attachmentId"] = attachment!.Id.ToString(), ["revision"] = Text(requisition.Revision) });
@@ -251,8 +269,10 @@ public sealed class RequisitionDraftCommandHandlers(
         var (requisition, failure) = await LoadEditableAsync(request.Id, request.ExpectedVersion, cancellationToken, draftOnly: false);
         if (failure is not null)
             return failure;
-        if (requisition!.RemoveAttachment(request.AttachmentId, writer.UtcNow) is { } error)
+        var fileId = requisition!.Attachments.FirstOrDefault(attachment => attachment.Id == request.AttachmentId)?.FileId;
+        if (requisition.RemoveAttachment(request.AttachmentId, writer.UtcNow) is { } error)
             return error.ToApplicationError();
+        await attachmentFiles.DetachAsync([fileId], cancellationToken);
 
         writer.Audit(RequisitionAudit.AttachmentRemoved, RequisitionAudit.Resource, requisition.Id, ruleIds: ["FIL-004"],
             details: new Dictionary<string, string> { ["attachmentId"] = request.AttachmentId.ToString() });

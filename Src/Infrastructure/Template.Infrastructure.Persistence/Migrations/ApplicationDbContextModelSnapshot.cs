@@ -17,7 +17,7 @@ namespace Template.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1030,6 +1030,9 @@ namespace Template.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("AttachedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("AvailableAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1090,6 +1093,8 @@ namespace Template.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
 
                     b.HasIndex("OwnerType", "OwnerId");
 
@@ -1791,6 +1796,9 @@ namespace Template.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AddedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1808,6 +1816,8 @@ namespace Template.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("ReceiptId");
 
@@ -2180,6 +2190,9 @@ namespace Template.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AddedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -2205,6 +2218,8 @@ namespace Template.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("RequisitionId");
 
@@ -2574,6 +2589,9 @@ namespace Template.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AddedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -2591,6 +2609,8 @@ namespace Template.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("RevisionId");
 
@@ -4024,6 +4044,11 @@ namespace Template.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Template.Domain.Receiving.ReceiptAttachment", b =>
                 {
+                    b.HasOne("Template.Domain.Files.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Template.Domain.Receiving.Receipt", null)
                         .WithMany("Attachments")
                         .HasForeignKey("ReceiptId")
@@ -4073,6 +4098,11 @@ namespace Template.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Template.Domain.Requisitions.RequisitionAttachment", b =>
                 {
+                    b.HasOne("Template.Domain.Files.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Template.Domain.Requisitions.PurchaseRequisition", null)
                         .WithMany("Attachments")
                         .HasForeignKey("RequisitionId")
@@ -4144,6 +4174,11 @@ namespace Template.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Template.Domain.Sourcing.QuoteAttachment", b =>
                 {
+                    b.HasOne("Template.Domain.Files.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Template.Domain.Sourcing.QuoteRevision", null)
                         .WithMany("Attachments")
                         .HasForeignKey("RevisionId")

@@ -84,6 +84,11 @@ public sealed class StoredFileRepository(ApplicationDbContext context) : IStored
     public Task<StoredFile?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Set<StoredFile>().SingleOrDefaultAsync(file => file.Id == id, cancellationToken);
 
+    public Task<int> CountUnattachedAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken) =>
+        context.Set<StoredFile>().CountAsync(
+            file => file.CreatedBy == userId && file.AttachedAtUtc == null && file.Status != StoredFileStatus.Deleted && file.ExpiresAtUtc > nowUtc,
+            cancellationToken);
+
     public async Task<IReadOnlyList<StoredFile>> ListCleanupCandidatesAsync(
         FileRetentionPolicy policy, DateTime nowUtc, int max, CancellationToken cancellationToken)
     {

@@ -5,6 +5,7 @@ using MediatR;
 using Template.Application.Common.Concurrency;
 using Template.Application.Common.Paging;
 using Template.Application.Common.Results;
+using Template.Application.Features.Files;
 using Template.Application.Interfaces.Purchasing;
 using Template.Application.Interfaces.Requisitions;
 using Template.Application.Security;
@@ -19,7 +20,7 @@ namespace Template.Application.Features.Purchasing;
 /// <summary>Quantities travel as invariant decimal strings (like quotes); the discrepancy type is required when rejected &gt; 0.</summary>
 public sealed record ReceiptLineRequest(int PoLineNumber, string? Received, string? Accepted, string? Rejected, string? DiscrepancyType, string? DiscrepancyNotes);
 
-public sealed record ReceiptAttachmentRequest(string? FileName, string? MediaType, long Length);
+public sealed record ReceiptAttachmentRequest(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>RCV-001..005/008: posts a receipt of an issued order; the receiver is the authenticated actor.</summary>
 public sealed record PostReceiptCommand(
@@ -72,6 +73,7 @@ public sealed class ReceiptHandlers(
     IPurchaseOrderRepository orders,
     IPurchaseRequisitionRepository requisitions,
     PurchasingAccess access,
+    AttachmentFiles attachmentFiles,
     ProcurementWriter writer) :
     IRequestHandler<PostReceiptCommand, Result<ReceiptPostingView>>,
     IRequestHandler<CorrectReceiptCommand, Result<ReceiptPostingView>>,
@@ -99,10 +101,16 @@ public sealed class ReceiptHandlers(
         var order = await orders.FindForUpdateAsync(existing.Id, cancellationToken) ?? throw new InvalidOperationException("The order disappeared.");
         if (!order.IsReceivable || order.IssueDate is not { } issueDate || order.Number is null)
             return await writer.FailAsync(PurchasingErrors.OrderNotReceivable.ToApplicationError());
+        var (files, fileError) = await attachmentFiles.FindAllAsync(
+            (request.Attachments ?? []).Select(attachment => attachment.FileId), FileOwnerTypes.PurchaseOrder, order.Id, new HashSet<Guid>(), cancellationToken);
+        if (fileError is not null)
+            return await writer.FailAsync(fileError);
         var posting = new ReceiptPosting(
             order.Id, order.Number, order.Lines.Select(line => new ReceiptOrderLine(line.LineNumber, line.Description, line.UnitCode, line.UnitAllowedDecimals)).ToArray(),
             issueDate, today, receiver, request.ReceivedOn ?? default, request.Location, request.DeliveryReference, request.Notes, lines!,
-            (request.Attachments ?? []).Select(attachment => new ReceiptAttachmentInput(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
+            (request.Attachments ?? []).Select(attachment => attachment.FileId is { } id && files[id] is var file
+                ? new ReceiptAttachmentInput(file.OriginalName, file.MediaType, file.Length ?? 0, id)
+                : new ReceiptAttachmentInput(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
         var (receipt, receiptError) = Receipt.Post(Guid.NewGuid(), number, posting, policy, now, writer.CorrelationId);
         if (receiptError is not null)
             return await writer.FailAsync(receiptError.ToApplicationError());
@@ -114,6 +122,7 @@ public sealed class ReceiptHandlers(
         if (orderError is not null)
             return await writer.FailAsync(orderError.ToApplicationError());
         receipts.Add(receipt);
+        attachmentFiles.AttachAll(files.Values, FileOwnerTypes.Receipt, receipt.Id);
 
         writer.Audit(PurchasingAudit.ReceiptPosted, PurchasingAudit.ReceiptResource, receipt.Id, toState: "Posted",
             ruleIds: ["RCV-001", "RCV-002", "RCV-003", "RCV-005"],
@@ -237,11 +246,7 @@ public sealed class ReceiptHandlers(
         return new ReceiptPostingView(await access.ReceiptViewAsync(receipt, cancellationToken), orderView!);
     }
 
-    private async Task<bool> MayReadReceiptsAsync(CancellationToken cancellationToken)
-    {
-        var permissions = await writer.PermissionsAsync(cancellationToken);
-        return permissions.Contains(Permissions.ReceivingReceiptsRead) || permissions.Contains(Permissions.ReceivingReceiptsCreate);
-    }
+    private Task<bool> MayReadReceiptsAsync(CancellationToken cancellationToken) => access.MayReadReceiptsAsync(cancellationToken);
 
     private static (IReadOnlyList<ReceiptLineInput>? Lines, ApplicationError? Error) ParseLines(IReadOnlyList<ReceiptLineRequest> requests)
     {

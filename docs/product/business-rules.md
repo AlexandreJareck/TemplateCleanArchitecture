@@ -262,15 +262,15 @@ Phase 32.
 
 ## Files (FIL) and reports (RPT)
 
-Phase 30 (FIL-002 metadata placeholder from Phase 27).
+Phase 30; upload, attachment and download of business files since 2026-12-23 (D34-1..6).
 
 | ID | Rule | Class | Policy v1 | Permission | Exception | Audit | Failure | Tests |
 |---|---|---|---|---|---|---|---|---|
 | FIL-001 | File bytes live only in blob storage behind `IFileStorage`; PostgreSQL stores metadata; Domain never sees bytes or storage keys. | INV | — | — | none | — | — | `-a` (A) |
-| FIL-002 | Uploads respect `FilePolicy`; names are sanitized; SHA-256 is computed server-side; content sniffing must match the declared media type. Until Phase 30, Phase 27 accepts attachment metadata only in `Pending` status (no bytes). | VAL/POL | `FilePolicy` | owner write permission | none | `file.uploaded` | `file.too-large` 413; `file.type-not-allowed` 415; `file.limit-reached` 422 | `-a` (H); `-b` (F) |
-| FIL-003 | Downloads are authorized against the owner resource's read permission and streamed by the API; no permanent or public storage URL is returned. | AUTH/INV | — | owner read permission | none | `file.downloaded` (for `Confidential`) | 404 | `-a` (F) unauthorized → 404 |
+| FIL-002 | Uploads respect `FilePolicy`; names are sanitized; SHA-256 is computed server-side; content sniffing must match the declared media type. The extension belongs to the media type, Office files are readable packages without macros and text holds no binary content. A file is uploaded for its record and attached by `fileId`; one user keeps at most 20 unattached uploads. Metadata without a file is still accepted (`Pending`). | VAL/POL | `FilePolicy`, `UploadPolicy` | `files.upload` and owner write permission | none | `file.uploaded`; `file.rejected` | `file.too-large` 413; `file.type-not-allowed` 415; `file.limit-reached` 422 | `-a` (H); `-b` (F) |
+| FIL-003 | Downloads are authorized against the owner resource's read permission and streamed by the API; no permanent or public storage URL is returned. | AUTH/INV | — | owner read permission | none | `file.downloaded` (for `Confidential`: quote files and reports) | 404 (also for a file no record references); `file.unavailable` 503 | `-a` (F) unauthorized → 404 |
 | FIL-004 | Attachments of submitted or posted records are append-only (add allowed while the owner is non-terminal, removal not allowed). | INV | — | owner write permission | none | `file.attached` | `file.immutable` 409 | `-a` (U) |
-| FIL-005 | `Pending` uploads older than 24 h and expired report outputs are selected for deletion by a scheduled job; attachments of business records follow the owner's retention. | POL | 24 h / 7 days | system | none | `file.expired` | — | `-a` (H) selection |
+| FIL-005 | Uploads that are `Pending` or unattached for 24 h, files of removed draft attachments and expired report outputs are selected for deletion by a scheduled job; attachments of business records follow the owner's retention. | POL | 24 h / 7 days | system | none | `file.expired` | — | `-a` (H) selection |
 | FIL-006 | A malware-scan hook exists as a port with a no-op adapter; the product does not claim malware protection. | WF | — | — | none | — | — | `-a` (A) port present |
 | RPT-001 | `POST` report request returns `202 Accepted` with job ID and status location; the same `Idempotency-Key` returns the same job; an identical active request (same user, type, parameters) returns the existing job. | WF | — | `reports.request` | none | `report.requested` | — | `-a` (F) |
 | RPT-002 | Requesting a report also requires read permission on the underlying data (for example `budget.read` for budget reports). | AUTH | — | as stated | none | — | 403 | `-a` (F) |

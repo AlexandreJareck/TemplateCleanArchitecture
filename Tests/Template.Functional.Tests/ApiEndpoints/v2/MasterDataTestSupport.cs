@@ -74,6 +74,32 @@ internal sealed class ApiUser
     public Task<HttpResponseMessage> PostAsync(string url, object? body, string? ifMatch = null) =>
         SendAsync(HttpMethod.Post, url, body ?? new { }, ifMatch, Guid.NewGuid().ToString());
 
+    /// <summary>Multipart upload of a synthetic attachment (FIL-002).</summary>
+    public async Task<HttpResponseMessage> UploadAsync(
+        string ownerType, Guid ownerId, byte[]? content = null, string fileName = "evidence.pdf", string mediaType = "application/pdf")
+    {
+        using var file = new ByteArrayContent(content ?? "%PDF-1.7 synthetic attachment"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+        using var form = new MultipartFormDataContent { { new StringContent(ownerType), "ownerType" }, { new StringContent(ownerId.ToString()), "ownerId" } };
+        form.Add(file, "file", fileName);
+        return await SendFormAsync("/api/v2/files", form);
+    }
+
+    public async Task<HttpResponseMessage> SendFormAsync(string url, HttpContent form)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+        return await session.Client.SendAsync(request);
+    }
+
+    /// <summary>Uploads and returns the ID of the stored file.</summary>
+    public async Task<Guid> UploadedAsync(string ownerType, Guid ownerId, string fileName = "evidence.pdf")
+    {
+        using var response = await UploadAsync(ownerType, ownerId, fileName: fileName);
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await ReadAsync(response)).GetProperty("id").GetGuid();
+    }
+
     public Task<HttpResponseMessage> PutAsync(string url, object body, string? ifMatch) => SendAsync(HttpMethod.Put, url, body, ifMatch);
 
     /// <summary>Creates a resource and returns its representation and strong ETag.</summary>

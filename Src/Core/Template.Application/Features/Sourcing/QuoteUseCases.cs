@@ -5,18 +5,20 @@ using MediatR;
 using Template.Application.Common.Concurrency;
 using Template.Application.Common.Paging;
 using Template.Application.Common.Results;
+using Template.Application.Features.Files;
 using Template.Application.Interfaces.Access;
 using Template.Application.Interfaces.Sourcing;
 using Template.Application.Services.MasterData;
 using Template.Application.Services.Procurement;
 using Template.Domain.Common;
+using Template.Domain.Files;
 using Template.Domain.Sourcing;
 
 namespace Template.Application.Features.Sourcing;
 
 public sealed record QuoteLineRequest(int RfqLineNumber, string? QuantityOffered, string? UnitPrice);
 
-public sealed record QuoteAttachmentRequest(string? FileName, string? MediaType, long Length);
+public sealed record QuoteAttachmentRequest(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>
 /// Buyer-entered quote body (D23-3). Amounts and quantities are invariant decimal strings; freight, discount and the
@@ -87,6 +89,7 @@ public sealed class ReviseQuoteCommandValidator : AbstractValidator<ReviseQuoteC
 public sealed class QuoteCommandHandlers(
     IRequestForQuotationRepository rfqs,
     SourcingAccess access,
+    AttachmentFiles attachmentFiles,
     ProcurementWriter writer) :
     IRequestHandler<EnterQuoteCommand, Result<RfqView>>,
     IRequestHandler<ReviseQuoteCommand, Result<RfqView>>,
@@ -97,13 +100,14 @@ public sealed class QuoteCommandHandlers(
         var (rfq, failure) = await LoadAsync(request.Id, request.ExpectedVersion, cancellationToken);
         if (failure is not null)
             return failure;
-        var (input, deadlineDate, parseError) = await ParseAsync(rfq!, request.Quote, cancellationToken);
+        var (input, deadlineDate, files, parseError) = await ParseAsync(rfq!, request.Quote, new HashSet<Guid>(), cancellationToken);
         if (parseError is not null)
             return parseError;
         var (revision, error) = rfq!.EnterQuote(request.SupplierId, input!, deadlineDate, writer.ActorId, writer.UtcNow, writer.CorrelationId);
         if (error is not null)
             return error.ToApplicationError();
 
+        attachmentFiles.AttachAll(files, FileOwnerTypes.Rfq, rfq.Id);
         Audit(SourcingAudit.QuoteRecorded, rfq, revision!, request.SupplierId, ["SRC-008", "SRC-010"]);
         return await CommitAsync(rfq, cancellationToken);
     }
@@ -113,13 +117,16 @@ public sealed class QuoteCommandHandlers(
         var (rfq, failure) = await LoadAsync(request.Id, request.ExpectedVersion, cancellationToken);
         if (failure is not null)
             return failure;
-        var (input, deadlineDate, parseError) = await ParseAsync(rfq!, request.Quote, cancellationToken);
+        var ownFiles = rfq!.Quotes.FirstOrDefault(quote => quote.Id == request.QuoteId)?.Revisions
+            .SelectMany(revision => revision.Attachments).Select(attachment => attachment.FileId).OfType<Guid>().ToHashSet() ?? [];
+        var (input, deadlineDate, files, parseError) = await ParseAsync(rfq, request.Quote, ownFiles, cancellationToken);
         if (parseError is not null)
             return parseError;
-        var (revision, error) = rfq!.ReviseQuote(request.QuoteId, input!, deadlineDate, writer.ActorId, writer.UtcNow, writer.CorrelationId);
+        var (revision, error) = rfq.ReviseQuote(request.QuoteId, input!, deadlineDate, writer.ActorId, writer.UtcNow, writer.CorrelationId);
         if (error is not null)
             return error.ToApplicationError();
 
+        attachmentFiles.AttachAll(files, FileOwnerTypes.Rfq, rfq.Id);
         Audit(SourcingAudit.QuoteRevised, rfq, revision!, rfq.Quotes.Single(quote => quote.Id == request.QuoteId).SupplierId, ["SRC-009", "SRC-010"]);
         return await CommitAsync(rfq, cancellationToken);
     }
@@ -157,8 +164,8 @@ public sealed class QuoteCommandHandlers(
                 ["currency"] = revision.Currency
             });
 
-    private async Task<(QuoteInput? Input, DateOnly DeadlineDate, ApplicationError? Error)> ParseAsync(
-        RequestForQuotation rfq, QuoteRequest quote, CancellationToken cancellationToken)
+    private async Task<(QuoteInput? Input, DateOnly DeadlineDate, IReadOnlyCollection<StoredFile> Files, ApplicationError? Error)> ParseAsync(
+        RequestForQuotation rfq, QuoteRequest quote, IReadOnlySet<Guid> ownFiles, CancellationToken cancellationToken)
     {
         var settings = await writer.SettingsAsync(cancellationToken);
         var lines = new List<QuoteLineInput>();
@@ -178,18 +185,25 @@ public sealed class QuoteCommandHandlers(
         if (!TryParseOptional(quote.TaxesIncluded, out var taxes))
             return Fail("taxesIncluded");
         if (quote.ReceivedAt is not { Kind: DateTimeKind.Utc } receivedAt)
-            return (null, default, ApplicationError.Validation("receivedAt", "receivedAt must be a UTC instant (ISO 8601 with Z)."));
+            return (null, default, [], ApplicationError.Validation("receivedAt", "receivedAt must be a UTC instant (ISO 8601 with Z)."));
+
+        var (files, fileError) = await attachmentFiles.FindAllAsync(
+            (quote.Attachments ?? []).Select(attachment => attachment.FileId), FileOwnerTypes.Rfq, rfq.Id, ownFiles, cancellationToken);
+        if (fileError is not null)
+            return (null, default, [], fileError);
 
         var currency = CurrencyCodes.Normalize(quote.Currency);
         var deadlineDate = rfq.DeadlineUtc is { } deadline ? ProcurementWriter.LocalDate(deadline, settings.TimeZone) : DateOnly.MinValue;
         var input = new QuoteInput(
             quote.Currency, currency is not null && settings.SupportedCurrencies.Contains(currency), lines, freight, discount, taxes,
             quote.ValidUntil!.Value, quote.DeliveryDays!.Value, quote.PaymentTerms, quote.Notes, quote.Source!.Value, receivedAt,
-            (quote.Attachments ?? []).Select(attachment => new QuoteAttachmentInput(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
-        return (input, deadlineDate, null);
+            (quote.Attachments ?? []).Select(attachment => attachment.FileId is { } id && files[id] is var file
+                ? new QuoteAttachmentInput(file.OriginalName, file.MediaType, file.Length ?? 0, id)
+                : new QuoteAttachmentInput(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
+        return (input, deadlineDate, files.Values.ToArray(), null);
 
-        static (QuoteInput?, DateOnly, ApplicationError?) Fail(string field) =>
-            (null, default, ApplicationError.Validation(field, $"{field} must be an invariant decimal string."));
+        static (QuoteInput?, DateOnly, IReadOnlyCollection<StoredFile>, ApplicationError?) Fail(string field) =>
+            (null, default, [], ApplicationError.Validation(field, $"{field} must be an invariant decimal string."));
     }
 
     private static bool TryParse(string? value, out decimal amount) =>

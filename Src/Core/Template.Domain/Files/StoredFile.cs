@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Template.Domain.Common;
 
@@ -29,6 +30,32 @@ public enum FileClassification
 public sealed record FileRetentionPolicy(int Version, TimeSpan PendingUploadLifetime, TimeSpan ReportOutputRetention, long MaxReportOutputBytes)
 {
     public static FileRetentionPolicy V1 { get; } = new(1, TimeSpan.FromHours(24), TimeSpan.FromDays(7), 50L * 1024 * 1024);
+}
+
+/// <summary>
+/// Limits of the files a person uploads as attachments (FIL-002, <c>FilePolicy</c> v1). The extension must belong to the
+/// declared media type, so a page or a script cannot travel under a harmless type. <see cref="MaxUnattachedPerUser"/>
+/// bounds the uploads a person can leave without a record; they expire after the pending lifetime (FIL-005).
+/// </summary>
+public static class UploadPolicy
+{
+    public const long MaxBytes = 10L * 1024 * 1024;
+    public const int MaxUnattachedPerUser = 20;
+
+    private static readonly Dictionary<string, string[]> ExtensionsByMediaType = new(StringComparer.Ordinal)
+    {
+        ["application/pdf"] = [".pdf"],
+        ["image/png"] = [".png"],
+        ["image/jpeg"] = [".jpg", ".jpeg"],
+        ["text/plain"] = [".txt"],
+        ["text/csv"] = [".csv"],
+        ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"] = [".xlsx"],
+        ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"] = [".docx"]
+    };
+
+    public static bool Allows(string? mediaType, string fileName) =>
+        mediaType is not null && ExtensionsByMediaType.TryGetValue(mediaType, out var extensions)
+        && extensions.Any(extension => fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -67,6 +94,9 @@ public sealed class StoredFile : VersionedAggregateRoot
     public DateTime? ExpiresAtUtc { get; private set; }
     public DateTime? DeletedAtUtc { get; private set; }
     public string? DeletionReason { get; private set; }
+
+    /// <summary>When an uploaded file became an attachment of its owner; <c>null</c> for generated files and loose uploads.</summary>
+    public DateTime? AttachedAtUtc { get; private set; }
 
     public static (StoredFile? File, DomainError? Error) CreatePending(
         Guid id, string? ownerType, Guid ownerId, string? originalName, string? mediaType, FileClassification classification,
@@ -124,6 +154,37 @@ public sealed class StoredFile : VersionedAggregateRoot
         AvailableAtUtc = nowUtc;
         IncrementVersion();
         return null;
+    }
+
+    /// <summary>
+    /// Turns an available upload into an attachment of <paramref name="ownerId"/>: it stops expiring and follows the
+    /// owner's retention (FIL-005). A file belongs to one record only.
+    /// </summary>
+    public DomainError? Attach(string ownerType, Guid ownerId, DateTime nowUtc)
+    {
+        EnsureUtc(nowUtc);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerType);
+        if (ownerId == Guid.Empty)
+            throw new ArgumentException("The owner identifier is required.", nameof(ownerId));
+        if (AttachedAtUtc is not null || !IsDownloadable(nowUtc))
+            return FileErrors.NotAttachable;
+        OwnerType = ownerType;
+        OwnerId = ownerId;
+        AttachedAtUtc = nowUtc;
+        ExpiresAtUtc = null;
+        IncrementVersion();
+        return null;
+    }
+
+    /// <summary>The owner dropped the attachment (FIL-004 allows it only before a submission): the bytes expire now.</summary>
+    public void Detach(DateTime nowUtc)
+    {
+        EnsureUtc(nowUtc);
+        if (AttachedAtUtc is null || Status != StoredFileStatus.Available)
+            return;
+        AttachedAtUtc = null;
+        ExpiresAtUtc = nowUtc;
+        IncrementVersion();
     }
 
     /// <summary>Marks the bytes as removed; repeating it is a no-op (FIL-005).</summary>
@@ -184,6 +245,19 @@ public static class FileErrors
 {
     public const string TooLargeCode = "file.too-large";
     public const string DigestMismatchCode = "file.digest-mismatch";
+
+    public const string TypeNotAllowedCode = "file.type-not-allowed";
+    public const string LimitReachedCode = "file.limit-reached";
+
+    /// <summary>One answer for a missing, foreign, expired or already used file, so an ID reveals nothing.</summary>
+    public static readonly DomainError NotAttachable = new(
+        "validation", DomainErrorKind.Validation, "The file is not an available upload of this user for this record.", "FIL-002", "fileId");
+
+    public static readonly DomainError TypeNotAllowed = new(
+        TypeNotAllowedCode, DomainErrorKind.UnsupportedMediaType, "The file type, its extension and its content must match one allowed type.", "FIL-002", "file");
+
+    public static readonly DomainError TooManyUnattached = new(
+        LimitReachedCode, DomainErrorKind.BusinessRule, $"At most {UploadPolicy.MaxUnattachedPerUser} uploaded files may wait to be attached.", "FIL-002");
 
     public static readonly DomainError DigestMismatch = new(
         DigestMismatchCode, DomainErrorKind.Conflict, "The file is already available with a different digest.", "FIL-002");

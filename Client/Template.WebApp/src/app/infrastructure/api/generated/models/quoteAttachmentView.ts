@@ -15,4 +15,6 @@ export interface QuoteAttachmentView {
   /** @nullable */
   addedBy?: string | null;
   addedAt?: string;
+  /** @nullable */
+  fileId?: string | null;
 }

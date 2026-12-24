@@ -248,7 +248,7 @@ public sealed class PurchaseRequisition : VersionedAggregateRoot
 
     /// <summary>FIL-002 metadata in <c>Pending</c>; allowed while the requisition is non-terminal (FIL-004 append-only).</summary>
     public (RequisitionAttachment? Attachment, DomainError? Error) AddAttachment(
-        Guid attachmentId, string? fileName, string? mediaType, long length, Guid? actorId, DateTime nowUtc)
+        Guid attachmentId, string? fileName, string? mediaType, long length, Guid? actorId, DateTime nowUtc, Guid? fileId = null)
     {
         MasterDataRules.EnsureId(attachmentId, nameof(attachmentId));
         MasterDataRules.EnsureUtc(nowUtc, nameof(nowUtc));
@@ -267,7 +267,7 @@ public sealed class PurchaseRequisition : VersionedAggregateRoot
         if (attachments.Count >= FilePolicy.MaxAttachmentsPerOwner)
             return (null, RequisitionErrors.FileLimitReached);
 
-        var attachment = new RequisitionAttachment(attachmentId, Id, name, type, length, actorId, nowUtc);
+        var attachment = new RequisitionAttachment(attachmentId, Id, name, type, length, actorId, nowUtc, fileId);
         if (Status != RequisitionStatus.Draft)
             attachment.LockAt(Revision);
         attachments.Add(attachment);

@@ -33,5 +33,8 @@ public sealed record RequisitionLineBody(
     public RequisitionLineRequest ToRequest() => new(CatalogItemId, Description, Kind, CategoryId, UnitOfMeasureId, Quantity, EstimatedUnitPrice);
 }
 
-/// <summary>Attachment metadata (FIL-002): file name, declared media type and length in bytes; no content.</summary>
-public sealed record RequisitionAttachmentRequest(string? FileName, string? MediaType, long Length);
+/// <summary>
+/// Attachment (FIL-002): <c>fileId</c> of a file uploaded with <c>POST /files</c>, whose stored name, type and length are
+/// used; without it, only the given metadata is recorded.
+/// </summary>
+public sealed record RequisitionAttachmentRequest(string? FileName, string? MediaType, long Length, Guid? FileId = null);

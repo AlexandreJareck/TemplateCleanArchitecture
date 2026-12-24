@@ -134,7 +134,7 @@ public sealed record ReceiptLineView(
 
 public sealed record ReceiptCorrectionView(Guid Id, int Sequence, int PoLineNumber, string AcceptedDelta, string Reason, Guid ActorId, DateTime At);
 
-public sealed record ReceiptAttachmentView(Guid Id, string FileName, string MediaType, long Length, Guid AddedBy, DateTime AddedAt);
+public sealed record ReceiptAttachmentView(Guid Id, string FileName, string MediaType, long Length, Guid AddedBy, DateTime AddedAt, Guid? FileId);
 
 /// <summary>Posted receipt (RCV-001..008); there is no edit or delete (RCV-006), only appended corrections.</summary>
 public sealed record ReceiptView(
@@ -228,6 +228,12 @@ public sealed class PurchasingAccess(ProcurementWriter writer)
             writer.ActorId,
             permissions.Contains(Permissions.PurchasingOrdersRead),
             permissions.Contains(Permissions.ReceivingReceiptsCreate) || permissions.Contains(Permissions.ReceivingReceiptsRead));
+    }
+
+    public async Task<bool> MayReadReceiptsAsync(CancellationToken cancellationToken)
+    {
+        var permissions = await writer.PermissionsAsync(cancellationToken);
+        return permissions.Contains(Permissions.ReceivingReceiptsRead) || permissions.Contains(Permissions.ReceivingReceiptsCreate);
     }
 
     /// <summary>PUR-011: <c>null</c> (answer 404) when the actor may not read the order.</summary>
@@ -339,7 +345,7 @@ internal static class PurchaseOrderMapping
             correction.Id, correction.Sequence, correction.PoLineNumber, PurchasingAudit.Quantity(correction.AcceptedDelta), correction.Reason,
             correction.ActorId, correction.AtUtc)).ToArray(),
         receipt.Attachments.OrderBy(attachment => attachment.AddedAtUtc).Select(attachment => new ReceiptAttachmentView(
-            attachment.Id, attachment.FileName, attachment.MediaType, attachment.Length, attachment.AddedBy, attachment.AddedAtUtc)).ToArray(),
+            attachment.Id, attachment.FileName, attachment.MediaType, attachment.Length, attachment.AddedBy, attachment.AddedAtUtc, attachment.FileId)).ToArray(),
         allowedActions);
 
     public static PurchaseOrderHistoryView ToHistory(PurchaseOrder order) => new(

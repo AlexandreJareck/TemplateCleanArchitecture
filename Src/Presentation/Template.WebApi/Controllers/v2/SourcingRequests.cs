@@ -29,7 +29,7 @@ public sealed record SubmitAwardRequest(Guid QuoteRevisionId, string? Justificat
 
 public sealed record QuoteLineBody(int RfqLineNumber, string? QuantityOffered, string? UnitPrice);
 
-public sealed record QuoteAttachmentBody(string? FileName, string? MediaType, long Length);
+public sealed record QuoteAttachmentBody(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>
 /// Buyer-entered quote (D23-3): currency, offered lines (decimal strings), optional freight/discount/taxes-included
@@ -64,5 +64,5 @@ public sealed record QuoteBody(
         Notes,
         Source,
         ReceivedAt,
-        Attachments?.Select(attachment => new QuoteAttachmentRequest(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
+        Attachments?.Select(attachment => new QuoteAttachmentRequest(attachment.FileName, attachment.MediaType, attachment.Length, attachment.FileId)).ToArray());
 }

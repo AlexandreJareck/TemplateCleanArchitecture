@@ -50,7 +50,7 @@ public sealed record ExchangeRateInput(
 /// <summary>One offered line; totals are server-computed (CALC-002).</summary>
 public sealed record QuoteLineInput(int RfqLineNumber, decimal QuantityOffered, decimal UnitPrice);
 
-public sealed record QuoteAttachmentInput(string? FileName, string? MediaType, long Length);
+public sealed record QuoteAttachmentInput(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>Buyer-entered quote content (D23-3); taxes are an explicit quoted amount only (no tax engine).</summary>
 public sealed record QuoteInput(
@@ -261,13 +261,13 @@ public sealed class QuoteRevision
 
     public Money TotalMoney => new(Total, Currency);
 
-    internal void Apply(QuoteInput input, string paymentTerms, string? notes, IReadOnlyList<(string FileName, string MediaType, long Length)> files)
+    internal void Apply(QuoteInput input, string paymentTerms, string? notes, IReadOnlyList<(string FileName, string MediaType, long Length, Guid? FileId)> files)
     {
         foreach (var line in input.Lines.OrderBy(line => line.RfqLineNumber))
             lines.Add(new QuoteLineOffer(Guid.NewGuid(), Id, line.RfqLineNumber, line.QuantityOffered, line.UnitPrice,
                 CalculationRules.LineTotal(line.QuantityOffered, new Money(line.UnitPrice, Currency)).Amount));
         foreach (var file in files)
-            attachments.Add(new QuoteAttachment(Guid.NewGuid(), Id, file.FileName, file.MediaType, file.Length, EnteredBy, EnteredAtUtc));
+            attachments.Add(new QuoteAttachment(Guid.NewGuid(), Id, file.FileName, file.MediaType, file.Length, EnteredBy, EnteredAtUtc, file.FileId));
         Subtotal = lines.Aggregate(Money.Zero(Currency), (sum, line) => sum.Add(new Money(line.LineTotal, Currency))).Amount;
         Freight = input.Freight;
         Discount = input.Discount;
@@ -326,11 +326,12 @@ public sealed class QuoteAttachment
         MediaType = string.Empty;
     }
 
-    internal QuoteAttachment(Guid id, Guid revisionId, string fileName, string mediaType, long length, Guid? addedBy, DateTime addedAtUtc)
+    internal QuoteAttachment(Guid id, Guid revisionId, string fileName, string mediaType, long length, Guid? addedBy, DateTime addedAtUtc, Guid? fileId)
         : this()
     {
         Id = id;
         RevisionId = revisionId;
+        FileId = fileId;
         FileName = fileName;
         MediaType = mediaType;
         Length = length;
@@ -340,6 +341,10 @@ public sealed class QuoteAttachment
 
     public Guid Id { get; private set; }
     public Guid RevisionId { get; private set; }
+
+    /// <summary>The stored file; <c>null</c> when only metadata was recorded.</summary>
+    public Guid? FileId { get; private set; }
+
     public string FileName { get; private set; }
     public string MediaType { get; private set; }
     public long Length { get; private set; }

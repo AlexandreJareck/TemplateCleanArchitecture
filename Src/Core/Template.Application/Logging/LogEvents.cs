@@ -98,6 +98,7 @@ public static class LogEvents
     public static readonly EventId ReportJobReleased = new(11204, nameof(ReportJobReleased));
     public static readonly EventId ReportMaintenanceCompleted = new(11205, nameof(ReportMaintenanceCompleted));
     public static readonly EventId FileStorageFailed = new(11206, nameof(FileStorageFailed));
+    public static readonly EventId FileUploadFailed = new(11207, nameof(FileUploadFailed));
 
     // Phase 31: approval workflow (IDs, levels and outcomes only; never names, amounts or reasons).
     public static readonly EventId ApprovalStarted = new(11300, nameof(ApprovalStarted));

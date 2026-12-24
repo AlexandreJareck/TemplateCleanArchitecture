@@ -11,4 +11,6 @@ export interface QuoteAttachmentBody {
   /** @nullable */
   mediaType?: string | null;
   length?: number;
+  /** @nullable */
+  fileId?: string | null;
 }

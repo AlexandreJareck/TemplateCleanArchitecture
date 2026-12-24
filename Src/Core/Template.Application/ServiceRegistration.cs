@@ -54,6 +54,8 @@ public static class ServiceRegistration
         services.AddScoped<Features.Approvals.ApprovalCascade>();
         // Phase 32: purchase orders and receiving; the Worker runs the purchasing consumer and the order document builder.
         services.AddScoped<Features.Purchasing.PurchasingAccess>();
+        services.AddScoped<Features.Files.FileOwnerAccess>();
+        services.AddScoped<Features.Files.AttachmentFiles>();
         services.AddScoped<Features.Purchasing.PurchasingEventHandler>();
         services.AddScoped<Services.Reporting.IReportBuilder, Services.Reporting.PurchaseOrderPdfBuilder>();
         services.AddScoped<ISessionRevocationService, SessionRevocationService>();

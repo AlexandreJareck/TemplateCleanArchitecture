@@ -142,6 +142,9 @@ internal sealed class ReportingTestDoubles
     {
         public List<StoredFile> Items { get; } = [];
 
+        public Task<int> CountUnattachedAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.Count(file => file.CreatedBy == userId && file.AttachedAtUtc is null && file.Status != StoredFileStatus.Deleted && file.ExpiresAtUtc > nowUtc));
+
         public void Add(StoredFile file) => Items.Add(file);
 
         public Task<StoredFile?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Items.SingleOrDefault(file => file.Id == id));

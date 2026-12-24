@@ -145,7 +145,7 @@ public sealed class PurchaseRequisitionsController(ISender sender, ApiResultMapp
         SendAsync(new RemoveRequisitionLineCommand(id, IfMatch, lineNumber), view => Versioned(view, view.Version), cancellationToken);
 
     /// <summary>
-    /// Add attachment metadata in <c>Pending</c> status (FIL-002 placeholder; no bytes until Phase 30). Allowed while the
+    /// Attach an uploaded file by its <c>fileId</c>, or record metadata only without one (FIL-002). Allowed while the
     /// requisition is non-terminal; after submission attachments are append-only (FIL-004). Requires <c>If-Match</c> and <c>Idempotency-Key</c>.
     /// </summary>
     [HttpPost("{id:guid}/attachments")]
@@ -159,10 +159,10 @@ public sealed class PurchaseRequisitionsController(ISender sender, ApiResultMapp
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<IActionResult> AddAttachment(Guid id, [FromBody] RequisitionAttachmentRequest request, CancellationToken cancellationToken) =>
-        SendAsync(new AddRequisitionAttachmentCommand(id, IfMatch, request.FileName, request.MediaType, request.Length),
+        SendAsync(new AddRequisitionAttachmentCommand(id, IfMatch, request.FileName, request.MediaType, request.Length, request.FileId),
             view => Versioned(view, view.Version), cancellationToken);
 
-    /// <summary>Remove attachment metadata that was never part of a submission (FIL-004). Requires <c>If-Match</c>.</summary>
+    /// <summary>Remove an attachment that was never part of a submission, with its file (FIL-004). Requires <c>If-Match</c>.</summary>
     [HttpDelete("{id:guid}/attachments/{attachmentId:guid}")]
     [HasPermission(Permissions.RequisitionsCreate)]
     [ProblemCodes(ProblemCodes.NotFound, ProblemCodes.FileImmutable, ProblemCodes.VersionMismatch, ProblemCodes.PreconditionRequired,

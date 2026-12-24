@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Template.Application.Interfaces.Purchasing;
+using Template.Domain.Files;
 using Template.Domain.Common;
 using Template.Domain.Purchasing;
 using Template.Domain.Receiving;
@@ -234,6 +235,7 @@ public sealed class ReceiptAttachmentConfiguration : IEntityTypeConfiguration<Re
         builder.Property(attachment => attachment.FileName).HasMaxLength(ReceiptAttachment.FileNameMaxLength).IsRequired();
         builder.Property(attachment => attachment.MediaType).HasMaxLength(100).IsRequired();
         builder.HasIndex(attachment => attachment.ReceiptId);
+        builder.HasOne<StoredFile>().WithMany().HasForeignKey(attachment => attachment.FileId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

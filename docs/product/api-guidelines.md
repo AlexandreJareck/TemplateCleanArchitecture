@@ -91,7 +91,7 @@ Implements D23-11 in Phase 24 (rules SEC-001..010).
 
 ## 9. File download and upload
 
-- Upload: `POST /api/v2/files` (`multipart/form-data`, field `file`, plus `ownerType`/`ownerId`) streams to storage and returns the `StoredFile` metadata (`201`). Limits per `FilePolicy` (FIL-002).
+- Upload: `POST /api/v2/files` (`multipart/form-data`, field `file`, plus `ownerType`/`ownerId`) streams to storage and returns the `StoredFile` metadata (`201`). `ownerType` is `purchase-requisition`, `request-for-quotation` (a quote) or `purchase-order` (a receipt). The attachment, quote or receipt command then references the returned `id` as `fileId`; an unreferenced file is deleted after 24 hours, so the upload needs no `Idempotency-Key`. Limits per `FilePolicy` (FIL-002).
 - Download: `GET /api/v2/files/{id}/content` and `GET /api/v2/report-jobs/{id}/content` stream bytes after authorization (FIL-003), with `Content-Disposition: attachment; filename*=UTF-8''<sanitized>`, exact `Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`.
 - Object-storage URLs (including delegated SAS URLs) are never returned in the API unless a later decision approves bounded delegated URLs; they are not a public contract.
 

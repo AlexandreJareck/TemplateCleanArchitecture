@@ -11,4 +11,6 @@ export interface ReceiptAttachmentBody {
   /** @nullable */
   mediaType?: string | null;
   length?: number;
+  /** @nullable */
+  fileId?: string | null;
 }
