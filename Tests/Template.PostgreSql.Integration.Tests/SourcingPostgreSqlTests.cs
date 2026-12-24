@@ -80,6 +80,7 @@ public sealed class SourcingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyncL
         services.AddScoped<RequisitionAccess>();
         services.AddScoped<FiscalPeriodCommandHandlers>();
         services.AddScoped<BudgetAllocationCommandHandlers>();
+        services.AddScoped<Template.Application.Features.Files.AttachmentFiles>();
         services.AddScoped<RequisitionDraftCommandHandlers>();
         services.AddScoped<RequisitionTransitionHandlers>();
         services.AddScoped<RfqCommandHandlers>();

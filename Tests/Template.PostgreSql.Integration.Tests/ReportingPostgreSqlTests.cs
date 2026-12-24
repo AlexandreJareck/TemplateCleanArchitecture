@@ -117,6 +117,78 @@ public sealed class ReportingPostgreSqlTests(PostgreSqlFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task AttachmentFilesMigration_KeepsExistingRows_AndRollsBack()
+    {
+        await using var context = fixture.CreateContext();
+        const string columns = "SELECT count(*) FROM information_schema.columns WHERE column_name = 'FileId' AND is_nullable = 'YES' "
+            + "AND table_name IN ('PurchaseRequisitionAttachments', 'SourcingQuoteAttachments', 'ReceivingReceiptAttachments')";
+        const string keys = "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND confdeltype = 'r' AND conname LIKE 'FK_%Attachments_FilesStoredFiles_FileId'";
+        (await PostgreSqlFixture.ExecuteScalarAsync<long>(context, columns)).ShouldBe(3);
+        (await PostgreSqlFixture.ExecuteScalarAsync<long>(context, keys)).ShouldBe(3);
+        var file = Upload(Guid.NewGuid());
+        context.Add(file);
+        await context.SaveChangesAsync();
+
+        var migrator = context.Database.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261024131250_Phase32PurchaseOrdersReceiving");
+        (await PostgreSqlFixture.ExecuteScalarAsync<long>(context, columns)).ShouldBe(0);
+        await migrator.MigrateAsync();
+
+        context.ChangeTracker.Clear();
+        (await context.Set<StoredFile>().SingleAsync(row => row.Id == file.Id)).Sha256.ShouldBe(file.Sha256);
+    }
+
+    [Fact]
+    public async Task ConcurrentAttachmentsOfOneUpload_KeepOneOwner()
+    {
+        var file = Upload(Guid.NewGuid());
+        await using (var context = fixture.CreateContext())
+        {
+            context.Add(file);
+            await context.SaveChangesAsync();
+        }
+
+        await using var first = fixture.CreateContext();
+        await using var second = fixture.CreateContext();
+        var winner = await first.Set<StoredFile>().SingleAsync(row => row.Id == file.Id);
+        var loser = await second.Set<StoredFile>().SingleAsync(row => row.Id == file.Id);
+        var owner = Guid.NewGuid();
+        winner.Attach("receipt", owner, Now).ShouldBeNull();
+        loser.Attach("receipt", Guid.NewGuid(), Now).ShouldBeNull();
+        await first.SaveChangesAsync();
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+
+        await using var read = fixture.CreateContext();
+        (await read.Set<StoredFile>().SingleAsync(row => row.Id == file.Id)).OwnerId.ShouldBe(owner);
+    }
+
+    [Fact]
+    public async Task UnattachedUploads_AreCountedPerUser_WithoutAttachedOrExpiredFiles()
+    {
+        var user = Guid.NewGuid();
+        var attached = Upload(user);
+        attached.Attach("receipt", Guid.NewGuid(), Now);
+        await using (var context = fixture.CreateContext())
+        {
+            context.AddRange(Upload(user), attached, Upload(Guid.NewGuid()));
+            await context.SaveChangesAsync();
+        }
+
+        await using var scope = provider.CreateAsyncScope();
+        var files = scope.ServiceProvider.GetRequiredService<IStoredFileRepository>();
+        (await files.CountUnattachedAsync(user, Now, CancellationToken.None)).ShouldBe(1);
+        (await files.CountUnattachedAsync(user, Now.AddHours(24), CancellationToken.None)).ShouldBe(0);
+    }
+
+    private StoredFile Upload(Guid user)
+    {
+        var file = StoredFile.CreatePending(
+            Guid.NewGuid(), "purchase-order", Guid.NewGuid(), "a.pdf", "application/pdf", FileClassification.Internal, user, Now, Now.AddHours(24)).File!;
+        file.MarkAvailable(10, new string('a', 64), UploadPolicy.MaxBytes, Now).ShouldBeNull();
+        return file;
+    }
+
+    [Fact]
     public async Task T_RPT_001_e_ConcurrentIdenticalRequests_CreateOneActiveJob()
     {
         using var barrier = new Barrier(6);
