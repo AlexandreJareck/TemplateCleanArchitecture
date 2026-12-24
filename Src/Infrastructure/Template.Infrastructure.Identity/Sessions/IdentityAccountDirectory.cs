@@ -35,6 +35,9 @@ public sealed class IdentityAccountDirectory(
         cancellationToken.ThrowIfCancellationRequested();
         if (!await userManager.CheckPasswordAsync(user, password))
             return null;
+        // USR-006: checked after the password, so the time taken does not reveal a blocked account.
+        if (user.LockoutEnd > DateTimeOffset.UtcNow)
+            return null;
 
         return new VerifiedAccount(user.Id, Fingerprint(await userManager.GetSecurityStampAsync(user)));
     }
@@ -54,7 +57,7 @@ public sealed class IdentityAccountDirectory(
         var user = await identityContext.Users
             .AsNoTracking()
             .Where(candidate => candidate.Id == userId)
-            .Select(candidate => new { candidate.Id, candidate.UserName, candidate.Name })
+            .Select(candidate => new { candidate.Id, candidate.UserName, candidate.Name, candidate.MustChangePassword })
             .SingleOrDefaultAsync(cancellationToken);
         if (user is null)
             return null;
@@ -66,7 +69,7 @@ public sealed class IdentityAccountDirectory(
                 select role.Name)
             .ToListAsync(cancellationToken);
 
-        return new AccountProfile(user.Id, user.UserName ?? string.Empty, user.Name, roles.Where(role => role is not null).Select(role => role!).ToArray());
+        return new AccountProfile(user.Id, user.UserName ?? string.Empty, user.Name, roles.Where(role => role is not null).Select(role => role!).ToArray(), user.MustChangePassword);
     }
 
     public async Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(Guid userId, CancellationToken cancellationToken)
@@ -74,7 +77,9 @@ public sealed class IdentityAccountDirectory(
         var values = await (
                 from userRole in identityContext.UserRoles
                 join claim in identityContext.RoleClaims on userRole.RoleId equals claim.RoleId
-                where userRole.UserId == userId && claim.ClaimType == Permissions.ClaimType
+                join user in identityContext.Users on userRole.UserId equals user.Id
+                // USR-002: a temporary password grants nothing until it is changed.
+                where userRole.UserId == userId && !user.MustChangePassword && claim.ClaimType == Permissions.ClaimType
                 select claim.ClaimValue)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -91,17 +96,23 @@ public sealed class IdentityAccountDirectory(
             .AnyAsync(user => user.Id == userId && (user.LockoutEnd == null || user.LockoutEnd <= now), cancellationToken);
     }
 
-    public async Task<PagedResult<UserSummary>> SearchUsersAsync(string? search, PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<UserListItem>> SearchUsersAsync(UserSearch search, PageRequest page, CancellationToken cancellationToken)
     {
+        var now = DateTimeOffset.UtcNow;
         var query = identityContext.Users.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(search.Text))
         {
-            var term = search.Trim().ToUpperInvariant();
+            var term = search.Text.Trim().ToUpperInvariant();
             query = query.Where(user => (user.NormalizedUserName != null && user.NormalizedUserName.Contains(term))
                 || (user.Name != null && user.Name.ToUpper().Contains(term)));
         }
 
-        var now = DateTimeOffset.UtcNow;
+        if (search.IsActive is { } active)
+            query = query.Where(user => (user.LockoutEnd == null || user.LockoutEnd <= now) == active);
+        if (search.Role is { } roleName)
+            query = query.Where(user => identityContext.UserRoles.Any(link => link.UserId == user.Id
+                && identityContext.Roles.Any(role => role.Id == link.RoleId && role.Name == roleName)));
+
         var total = await query.LongCountAsync(cancellationToken);
         var users = await query
             .OrderBy(user => user.UserName)
@@ -111,8 +122,18 @@ public sealed class IdentityAccountDirectory(
             .Select(user => new { user.Id, user.UserName, user.Name, user.LockoutEnd })
             .ToListAsync(cancellationToken);
 
-        return new PagedResult<UserSummary>(
-            users.Select(user => new UserSummary(user.Id, user.UserName ?? string.Empty, user.Name, user.LockoutEnd is null || user.LockoutEnd <= now)).ToArray(),
+        var ids = users.Select(user => user.Id).ToArray();
+        var roles = (await (
+                from link in identityContext.UserRoles
+                join role in identityContext.Roles on link.RoleId equals role.Id
+                where ids.Contains(link.UserId)
+                orderby role.Name
+                select new { link.UserId, role.Name })
+            .ToListAsync(cancellationToken)).ToLookup(link => link.UserId, link => link.Name ?? string.Empty);
+
+        return new PagedResult<UserListItem>(
+            users.Select(user => new UserListItem(user.Id, user.UserName ?? string.Empty, user.Name, user.LockoutEnd is null || user.LockoutEnd <= now,
+                roles[user.Id].Order(StringComparer.Ordinal).ToArray())).ToArray(),
             page.Page,
             page.PageSize,
             total);

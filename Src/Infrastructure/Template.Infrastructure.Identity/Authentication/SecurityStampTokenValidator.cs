@@ -41,9 +41,16 @@ public static class SecurityStampTokenValidator
         context.HttpContext.RequestAborted.ThrowIfCancellationRequested();
 
         var signInManager = services.GetRequiredService<SignInManager<ApplicationUser>>();
-        if (await signInManager.ValidateSecurityStampAsync(principal) is null)
+        if (await signInManager.ValidateSecurityStampAsync(principal) is not { } user)
         {
             context.Fail("The token security stamp is not valid.");
+            return;
+        }
+
+        // USR-006: closes the race of a sign-in that was already verified when the user was blocked.
+        if (user.LockoutEnd > DateTimeOffset.UtcNow)
+        {
+            context.Fail("The user is blocked.");
             return;
         }
 
