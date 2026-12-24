@@ -16,9 +16,12 @@ using Template.Application.Interfaces.Auditing;
 using Template.Application.Interfaces.Idempotency;
 using Template.Application.Security;
 using Template.Application.Services.Access;
+using Template.Application.Services.MasterData;
 using Template.Application.Settings;
 using Template.Domain.Access;
 using Template.Domain.Auditing;
+using Template.Infrastructure.Identity.Sessions;
+using Template.Infrastructure.Identity.Settings;
 using Template.Infrastructure.Persistence;
 using Template.Infrastructure.Persistence.Contexts;
 
@@ -54,6 +57,10 @@ public sealed class AccessAuditPostgreSqlTests(PostgreSqlFixture fixture) : IAsy
         services.AddSingleton<IOptions<SessionSettings>>(Options.Create(new SessionSettings()));
         services.AddScoped<SecurityAuditRecorder>();
         services.AddScoped<ISessionRevocationService, SessionRevocationService>();
+        services.AddSingleton(Options.Create(new TwoStepSettings()));
+        services.AddSingleton<ITwoStepCodes, TwoStepCodes>();
+        services.AddScoped<MasterDataWriter>();
+        services.AddScoped<TwoStepVerifier>();
         services.AddScoped<CreateSessionCommandHandler>();
         services.AddScoped<RefreshSessionCommandHandler>();
         provider = services.BuildServiceProvider();
