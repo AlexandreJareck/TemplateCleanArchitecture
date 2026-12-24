@@ -1,0 +1,26 @@
+<main class="auth-page">
+  <section class="auth-brand" aria-hidden="true">
+    <strong class="brand-mark">Procurement Hub</strong>
+    <div class="brand-copy">
+      <h2>{{ 'auth.tagline' | transloco }}</h2>
+      <ul>
+        <li>
+          <ng-icon name="lucideFileText" aria-hidden="true" />{{
+            'auth.pointRequisitions' | transloco
+          }}
+        </li>
+        <li>
+          <ng-icon name="lucideScale" aria-hidden="true" />{{ 'auth.pointSourcing' | transloco }}
+        </li>
+        <li>
+          <ng-icon name="lucideShieldCheck" aria-hidden="true" />{{
+            'auth.pointApprovals' | transloco
+          }}
+        </li>
+      </ul>
+    </div>
+    <p class="brand-footer">{{ 'auth.academic' | transloco }}</p>
+  </section>
+
+  <section class="auth-panel"><ng-content /></section>
+</main>
