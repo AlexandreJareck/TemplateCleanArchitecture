@@ -105,6 +105,9 @@ services:
       - DemoData__Password=${DEMO_USER_PASSWORD}
       - InitialAdministrator__UserName=${INITIAL_ADMIN_USER_NAME:-}
       - InitialAdministrator__Password=${INITIAL_ADMIN_PASSWORD:-}
+      # Access links are sent by the Worker; the API only needs to know whether they can be delivered.
+      - EmailSettings__Enabled=${EMAIL_ENABLED:-true}
+      - EmailSettings__ApplicationUrl=${EMAIL_APPLICATION_URL:-http://localhost:${WEBAPP_PORT:-4200}}
     networks:
       - nw
 
