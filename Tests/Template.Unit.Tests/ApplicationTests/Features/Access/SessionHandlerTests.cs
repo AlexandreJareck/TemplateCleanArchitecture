@@ -7,6 +7,7 @@ using Template.Application.Features.Access.Queries;
 using Template.Application.Interfaces;
 using Template.Application.Security;
 using Template.Application.Services.Access;
+using Template.Application.Services.MasterData;
 using Template.Domain.Access;
 
 namespace Template.Unit.Tests.ApplicationTests.Features.Access;
@@ -48,6 +49,49 @@ public sealed class SessionHandlerTests
         audit.ActorId.ShouldBe(doubles.Accounts.UserId);
         audit.CorrelationId.ShouldBe("unit-test-trace");
         AssertNoSecrets(result.Value.RefreshToken, result.Value.AccessToken, result.Value.CsrfToken);
+    }
+
+    [Fact]
+    public async Task T_SEC_013_a_WithASecondStep_ThePasswordAloneOpensNothing()
+    {
+        var item = doubles.TwoStep.AddEnabled(doubles.Accounts.UserId);
+        Task<Template.Application.Common.Results.Result<Template.Application.Features.Access.SessionIssued>> SignIn(string? code, string password = "synthetic-password") =>
+            CreateHandler().Handle(new CreateSessionCommand("synthetic-user", password, code), default);
+
+        (await SignIn("000002", "wrong")).Error!.Code.ShouldBe(ProblemCodes.InvalidCredentials);
+        (await SignIn(null)).Error!.Code.ShouldBe(ProblemCodes.TwoStepRequired);
+        (await SignIn(" ")).Error!.Code.ShouldBe(ProblemCodes.TwoStepRequired);
+        item.FailedAttempts.ShouldBe(0);
+        doubles.Sessions.Families.ShouldBeEmpty();
+
+        (await SignIn("000 002")).IsSuccess.ShouldBeTrue();
+        // SEC-014: the same code, or an older one, never works again.
+        (await SignIn("000002")).Error!.Code.ShouldBe(ProblemCodes.TwoStepCodeInvalid);
+        doubles.Sessions.Families.Count.ShouldBe(1);
+        doubles.Audit.Records[^1].Action.ShouldBe(TwoStepVerifier.CodeRejected);
+        doubles.Audit.Records[^1].ActorId.ShouldBe(doubles.Accounts.UserId);
+
+        doubles.TwoStepCodes.IsAvailable = false;
+        (await SignIn("000003")).Error!.Code.ShouldBe(ProblemCodes.TwoStepUnavailable);
+    }
+
+    [Fact]
+    public async Task T_SEC_013_b_AnUnfinishedSetup_DoesNotAskForACode()
+    {
+        doubles.TwoStep.Add(TwoStepSignIn.Start(doubles.Accounts.UserId, "protected", AccessTestDoubles.Start));
+
+        (await CreateHandler().Handle(new CreateSessionCommand("synthetic-user", "synthetic-password"), default)).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task T_SEC_014_a_OfTwoSignInsWithOneCode_TheLoserIsRefused()
+    {
+        doubles.TwoStep.AddEnabled(doubles.Accounts.UserId);
+        doubles.UnitOfWork.ConflictsToThrow = 1;
+
+        (await CreateHandler().Handle(new CreateSessionCommand("synthetic-user", "synthetic-password", "000002"), default)).Error!.Code.ShouldBe(ProblemCodes.TwoStepCodeInvalid);
+        doubles.UnitOfWork.Discards.ShouldBe(1);
+        doubles.AccessTokens.IssuedFor.ShouldBeEmpty();
     }
 
     [Fact]
@@ -299,8 +343,9 @@ public sealed class SessionHandlerTests
     private string Csrf(SessionFamily family) => doubles.Tokens.CreateCsrfToken(family.Id);
 
     private CreateSessionCommandHandler CreateHandler() => new(
-        doubles.Accounts, doubles.Tokens, doubles.Sessions, doubles.AccessTokens, doubles.UnitOfWork, doubles.Recorder,
-        doubles.Clock, doubles.Options, NullLogger<CreateSessionCommandHandler>.Instance);
+        doubles.Accounts, doubles.Tokens, doubles.Sessions, doubles.AccessTokens, doubles.TwoStep,
+        new TwoStepVerifier(doubles.TwoStepCodes, new MasterDataWriter(doubles.UnitOfWork, doubles.Audit, doubles.Clock, new AccessTestDoubles.FixedRequestContext(), new CurrentUser(null))),
+        doubles.UnitOfWork, doubles.Recorder, doubles.Clock, doubles.Options, NullLogger<CreateSessionCommandHandler>.Instance);
 
     private RefreshSessionCommandHandler RefreshHandler() => new(
         doubles.Accounts, doubles.Tokens, doubles.Sessions, doubles.AccessTokens, doubles.UnitOfWork, doubles.Recorder,
