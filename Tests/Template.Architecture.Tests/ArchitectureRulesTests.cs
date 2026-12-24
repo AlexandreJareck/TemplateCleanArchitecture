@@ -180,6 +180,8 @@ public sealed class ArchitectureRulesTests
         var worker = LoadProject($"{WorkerProject}Template.Worker.csproj");
         References(worker, "ProjectReference").ShouldBe([
             @"..\..\Core\Template.Application\Template.Application.csproj",
+            // The SMTP adapter runs only in the Worker, which owns the e-mail queue.
+            @"..\..\Infrastructure\Template.Infrastructure.Email\Template.Infrastructure.Email.csproj",
             // Phase 30: blob storage and the PDF/XLSX renderers run only in the Worker.
             @"..\..\Infrastructure\Template.Infrastructure.Files\Template.Infrastructure.Files.csproj",
             // Phase 33: the scheduled RFQ close computes comparisons through the PTAX resolver (disabled providers).
@@ -193,6 +195,22 @@ public sealed class ArchitectureRulesTests
         References(worker, "PackageReference").ShouldNotContain(package => package.Contains("RabbitMQ", StringComparison.Ordinal));
         SourceViolations(WorkerProject.TrimEnd('/'), ["using RabbitMQ", "IChannel", "BasicPublish", "BasicConsume"]).ShouldBeEmpty();
         ReadSource($"{WorkerProject}Program.cs").ShouldContain("AddProcurementMessagingInfrastructure(");
+    }
+
+    [Fact]
+    public void Smtp_Vendor_Code_Lives_In_Infrastructure_Email()
+    {
+        const string email = "Src/Infrastructure/Template.Infrastructure.Email/";
+        SourceViolations("Src", ["MailKit", "MimeKit", "System.Net.Mail"]).ShouldAllBe(path => path.StartsWith(email, StringComparison.Ordinal));
+        References(LoadProject($"{email}Template.Infrastructure.Email.csproj"), "ProjectReference")
+            .ShouldBe([@"..\..\Core\Template.Application\Template.Application.csproj"]);
+        Directory.GetFiles(Path.Combine(Root, "Src"), "*.csproj", SearchOption.AllDirectories)
+            .Where(path => References(XDocument.Load(path), "PackageReference").Contains("MailKit"))
+            .Select(Relative).ShouldBe([$"{email}Template.Infrastructure.Email.csproj"]);
+        // The certificate of the mail server is always validated, and an address never reaches the logs.
+        ReadSource($"{email}SmtpEmailSender.cs").ShouldNotContain("ServerCertificateValidationCallback");
+        ReadSource($"{email}SmtpEmailSender.cs").ShouldNotContain("ILogger");
+        ReadSource("Src/Core/Template.Application/Features/Email/EmailDeliveryProcessor.cs").ShouldNotContain("{Address}");
     }
 
     [Fact]
