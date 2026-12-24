@@ -675,6 +675,27 @@
     "missingMany": "Faltam {{count}} propostas",
     "noInvitations": "Nenhum fornecedor convidado ainda.",
     "viewQuote": "Ver proposta",
+    "emails": {
+      "Invitation": {
+        "Pending": "Convite na fila de envio",
+        "Sent": "Convite enviado por e-mail",
+        "Failed": "O convite não foi enviado:",
+        "Skipped": "Convite não enviado por e-mail"
+      },
+      "DeadlineExtended": {
+        "Pending": "Aviso de novo prazo na fila de envio",
+        "Sent": "Novo prazo enviado por e-mail",
+        "Failed": "O aviso de novo prazo não foi enviado:",
+        "Skipped": "Aviso de novo prazo não enviado por e-mail"
+      },
+      "Reminder": {
+        "Pending": "Lembrete na fila de envio",
+        "Sent": "Lembrete enviado por e-mail",
+        "Failed": "O lembrete não foi enviado:",
+        "Skipped": "Lembrete não enviado por e-mail"
+      },
+      "tryReminder": "Corrija e envie um lembrete."
+    },
     "supplierStates": {
       "removed": "Convite removido",
       "waiting": "Aguardando proposta",

@@ -112,6 +112,19 @@
   font-size: 0.875rem;
   color: var(--muted-foreground);
 }
+.supplier-name .supplier-email[data-status='Failed'] {
+  width: fit-content;
+  margin-top: var(--space-1);
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--status-danger);
+  color: var(--ink);
+  font-weight: 700;
+}
+.supplier-name .supplier-email[data-status='Failed'] span {
+  color: inherit;
+  font-weight: 400;
+}
 .supplier-state {
   padding: 0.25rem 0.75rem;
   border-radius: 999px;

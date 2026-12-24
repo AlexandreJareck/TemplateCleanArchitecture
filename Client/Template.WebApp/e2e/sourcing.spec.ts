@@ -319,6 +319,18 @@ async function installFixture(page: Page, overrides: Partial<SourcingState> = {}
       return json(rfq(state), 201);
     }
     if (path === '/api/v2/requests-for-quotation/rfq1' && method === 'GET') return json(rfq(state));
+    if (path === '/api/v2/requests-for-quotation/rfq1/deliveries')
+      return json({
+        rfqId: 'rfq1',
+        suppliers: state.invitations.map(({ supplierId }) => ({
+          supplierId,
+          kind: 'Invitation',
+          status: supplierId === 's1' ? 'Failed' : 'Sent',
+          failureCode: supplierId === 's1' ? 'email.missing-address' : null,
+          createdAt: '2027-03-01T13:00:00Z',
+          completedAt: '2027-03-01T13:00:05Z',
+        })),
+      });
     if (path === '/api/v2/requests-for-quotation/rfq1/history')
       return json({
         rfqId: 'rfq1',
@@ -457,6 +469,15 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
   await page.getByLabel('Prazo', { exact: true }).fill('2027-03-04T10:00');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await expect(page.getByText('Cotação publicada; convites enfileirados.')).toBeVisible();
+  await expect(page.getByText('Convite enviado por e-mail')).not.toHaveCount(0);
+  await expect(
+    page.getByText('O convite não foi enviado: o fornecedor não tem um e-mail válido.'),
+  ).toBeVisible();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await axeViolations(page)).toEqual([]);
+  }
   // Instants render in the organization time zone in pt-BR (F-06).
   await expect(page.getByTestId('deadline')).toContainText('04/03/2027');
   const step = page.getByRole('list', { name: 'Etapas da cotação' }).locator('[aria-current]');

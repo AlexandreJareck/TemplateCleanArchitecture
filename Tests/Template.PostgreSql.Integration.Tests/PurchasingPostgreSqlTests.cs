@@ -93,6 +93,8 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
         services.AddSingleton<IExchangeRateProvider>(new NoRates());
         services.AddSingleton<Template.Application.Interfaces.Email.IEmailSender>(email);
         services.AddSingleton<IInboundCorrelation>(email);
+        services.AddSingleton<Template.Application.Interfaces.Email.IInternalRecipients>(new NoRecipients());
+        services.AddSingleton(new Template.Application.Interfaces.Email.ApplicationLinks(null));
         services.AddScoped<Template.Application.Features.Email.EmailDeliveryProcessor>();
         foreach (var handler in new[]
                  {
@@ -581,6 +583,15 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
 
         public string? UserId => current.Value?.ToString();
         public string? UserName => current.Value is null ? null : "pg-purchasing";
+    }
+
+    private sealed class NoRecipients : Template.Application.Interfaces.Email.IInternalRecipients
+    {
+        public Task<Template.Application.Interfaces.Email.InternalRecipient?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<Template.Application.Interfaces.Email.InternalRecipient?>(null);
+
+        public Task<IReadOnlyList<Guid>> ListActiveMembersAsync(string role, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private sealed class RecordingEmail : Template.Application.Interfaces.Email.IEmailSender, IInboundCorrelation

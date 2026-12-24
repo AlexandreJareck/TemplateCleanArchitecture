@@ -42,6 +42,46 @@ public sealed class EmailDeliveryQueueTests : BaseEfRepoTestFixture
     }
 
     [Fact]
+    public async Task ARoleGroup_BecomesOneDeliveryPerMember_ForItsOwnerOnly()
+    {
+        var group = new NotificationDelivery(Guid.NewGuid(), "synthetic.v1", Guid.NewGuid(), "synthetic.event", "Role", Guid.Empty, "synthetic.template",
+            "ApprovalInstance", Guid.NewGuid(), Now, byEmail: true, "trace-group", "ProcurementManager");
+        dbContext.Add(group);
+        await dbContext.SaveChangesAsync();
+        var claimed = (await queue.ClaimNextAsync("a", Now, Lease, default)).ShouldNotBeNull();
+        (claimed.RecipientType, claimed.RecipientRole).ShouldBe(("Role", "ProcurementManager"));
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+
+        (await queue.DistributeAsync(claimed.Id, "b", [first], Now, default)).ShouldBeFalse();
+        (await queue.DistributeAsync(claimed.Id, "a", [first, second, first], Now, default)).ShouldBeTrue();
+        await dbContext.SaveChangesAsync();
+
+        var rows = await dbContext.Set<NotificationDelivery>().ToListAsync();
+        rows.Single(row => row.Id == group.Id).Status.ShouldBe("Distributed");
+        var members = rows.Where(row => row.Id != group.Id).ToArray();
+        members.Select(row => row.RecipientId).ShouldBe([first, second], ignoreOrder: true);
+        members.ShouldAllBe(row => row.RecipientType == "User" && row.RecipientRole == "ProcurementManager" && row.Status == "Pending"
+            && row.EventId == group.EventId && row.Template == group.Template && row.CorrelationId == "trace-group");
+        (await queue.ClaimNextAsync("a", Now, Lease, default)).ShouldNotBeNull().RecipientType.ShouldBe("User");
+    }
+
+    [Fact]
+    public async Task T_SRC_022_e_TheNewestDeliveryOfEachSupplier_IsRead()
+    {
+        Guid rfq = Guid.NewGuid(), supplier = Guid.NewGuid(), other = Guid.NewGuid();
+        dbContext.AddRange(Row(supplier, "first", 0), Row(supplier, "second", 5), Row(other, "first", 0), Row(supplier, "elsewhere", 9, Guid.NewGuid()));
+        await dbContext.SaveChangesAsync();
+
+        var latest = await new RfqDeliveryReader(dbContext).ListLatestAsync(rfq, default);
+
+        latest.Select(item => (item.SupplierId, item.Template, item.Channel, item.Status)).ShouldBe(
+            [(supplier, "second", "Email", "Pending"), (other, "first", "Email", "Pending")]);
+
+        NotificationDelivery Row(Guid recipient, string template, int minutes, Guid? aggregate = null) => new(Guid.NewGuid(), "synthetic.v1", Guid.NewGuid(),
+            "synthetic.event", "Supplier", recipient, template, "RequestForQuotation", aggregate ?? rfq, Now.AddMinutes(minutes), byEmail: true);
+    }
+
+    [Fact]
     public async Task WithoutTheChannel_TheNotificationIsOnlyRecorded()
     {
         (await NotifyAsync(enabled: false)).ShouldBe(SupplierNotificationOutcome.Delivered);

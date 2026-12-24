@@ -98,6 +98,14 @@ public static class ServiceRegistration
         return services;
     }
 
+    /// <summary>User names and addresses for the host that sends e-mails; no sign-in, token or migration service.</summary>
+    public static IServiceCollection AddIdentityRecipientsInfrastructure(this IServiceCollection services, IConfiguration configuration, bool useInMemoryDatabase)
+    {
+        AddIdentityContext(services, configuration, useInMemoryDatabase);
+        services.AddScoped<Template.Application.Interfaces.Email.IInternalRecipients, IdentityInternalRecipients>();
+        return services;
+    }
+
     private static void AddIdentityContext(IServiceCollection services, IConfiguration configuration, bool useInMemoryDatabase)
     {
         if (useInMemoryDatabase)

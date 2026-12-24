@@ -71,6 +71,7 @@ public sealed class NotificationDeliveryConfiguration : IEntityTypeConfiguration
         builder.HasIndex(delivery => new { delivery.EventId, delivery.RecipientId, delivery.Template }).IsUnique();
         builder.HasIndex(delivery => new { delivery.AggregateId, delivery.CreatedAtUtc });
         builder.Property(delivery => delivery.CorrelationId).HasMaxLength(128);
+        builder.Property(delivery => delivery.RecipientRole).HasMaxLength(64);
         builder.Property(delivery => delivery.ClaimOwner).HasMaxLength(200);
         builder.Property(delivery => delivery.LastFailureCode).HasMaxLength(60);
         // The e-mail queue reads only the open deliveries, oldest due first.

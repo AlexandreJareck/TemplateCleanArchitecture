@@ -104,6 +104,28 @@ public sealed class SourcingHandlerEdgeCaseTests
     }
 
     [Fact]
+    public async Task T_SRC_022_d_Deliveries_ShowHowTheNewestMessageOfEachSupplierEnded()
+    {
+        var (rfq, _) = await PublishedAsync();
+        var now = ProcurementTestDoubles.Now;
+        foreach (var (template, status, failure) in new[]
+                 {
+                     (RfqNotificationPlanner.InvitationTemplate, "Sent", (string?)null),
+                     (RfqNotificationPlanner.DeadlineExtendedTemplate, "Pending", null),
+                     (RfqNotificationPlanner.ReminderTemplate, "Failed", "email.missing-address")
+                 })
+            doubles.RfqDeliveries.Items.Add(new Template.Application.Interfaces.Sourcing.SupplierDelivery(Guid.NewGuid(), template, "Email", status, failure, now, null));
+
+        var view = (await doubles.RfqQueries().Handle(new GetRfqDeliveriesQuery(rfq.Id), default)).Value;
+
+        view.Suppliers.Select(item => (item.Kind, item.Status, item.FailureCode)).ShouldBe(
+            [("Invitation", "Sent", null), ("DeadlineExtended", "Pending", null), ("Reminder", "Failed", "email.missing-address")]);
+        (await doubles.RfqQueries().Handle(new GetRfqDeliveriesQuery(Guid.NewGuid()), default)).Error!.Category.ShouldBe(ErrorCategory.NotFound);
+        doubles.ActAs(doubles.Requester);
+        (await doubles.RfqQueries().Handle(new GetRfqDeliveriesQuery(rfq.Id), default)).Error!.Code.ShouldBe(ProblemCodes.Forbidden);
+    }
+
+    [Fact]
     public async Task Queries_ValidatePaging_TextAndStatus_AndFilterTheList()
     {
         var (rfq, _) = await PublishedAsync();

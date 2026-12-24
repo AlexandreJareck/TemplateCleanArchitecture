@@ -57,7 +57,7 @@ Idempotency key for every consumer = (consumer name, `eventId`) in the Inbox. Th
 | `procurement.quote.recorded` | Sourcing / Enter or revise quote | rfqId, quoteId, revision, supplierId | Projections | quoteId + revision | 29 |
 | `procurement.award.submitted` | Sourcing / Award | awardId, rfqId, requisitionId, supplierId, normalizedTotal, policyRef | WorkflowFunctions starter (APR-001), Notifications | awardId | 29 (consumed in 31) |
 | `procurement.approval.started` | Approvals / Start activity | approvalInstanceId, awardId, requiredLevels, policyVersion | Notifications | approvalInstanceId | 31 |
-| `procurement.approval.step-assigned` | Approvals | approvalInstanceId, level, assigneeUserId or assigneeRole, dueAt | Notifications (approver email) | approvalInstanceId + level + assignment sequence | 31 |
+| `procurement.approval.step-assigned` | Approvals | approvalInstanceId, level, assigneeUserId or assigneeRole, dueAt | Notifications (e-mail to the approver or to each member of the role, APR-018) | approvalInstanceId + level + assignment sequence | 31 |
 | `procurement.approval.reminder-due` | Approvals (timer activity) | approvalInstanceId, level | Notifications | approvalInstanceId + level + reminder n | 31 |
 | `procurement.approval.step-escalated` | Approvals (timer activity) | approvalInstanceId, level, escalationCount | Notifications | approvalInstanceId + level + escalation n | 31 |
 | `procurement.approval.completed` | Approvals / Final approval | approvalInstanceId, awardId, requisitionId | Purchasing (create PO draft, PUR-001, consumer `procurement-purchasing-v1` since Phase 32), Notifications | approvalInstanceId | 31 |

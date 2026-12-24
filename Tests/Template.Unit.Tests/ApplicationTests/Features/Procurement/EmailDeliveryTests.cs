@@ -80,7 +80,6 @@ public sealed class EmailDeliveryTests
     public async Task AnUnknownTemplate_IsNotAQuotationMessage()
     {
         var rfq = await PublishedAsync();
-        EmailTemplates.Supports("approvals.approved.v1").ShouldBeFalse();
         Should.Throw<ArgumentOutOfRangeException>(() =>
             EmailTemplates.Quotation("approvals.approved.v1", rfq, new EmailContext("Org", "America/Sao_Paulo", "A", "B", "BR")));
     }

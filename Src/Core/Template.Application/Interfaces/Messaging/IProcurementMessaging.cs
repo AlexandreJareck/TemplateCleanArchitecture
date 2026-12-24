@@ -64,7 +64,7 @@ public enum NotificationChannel
 /// <summary>One notification to queue for a recipient (event catalog §3 <c>NotificationRequested</c>); IDs and template only.</summary>
 public sealed record NotificationRequest(
     string RecipientType, Guid RecipientId, string Template, string AggregateType, Guid AggregateId,
-    NotificationChannel Channel = NotificationChannel.Local);
+    NotificationChannel Channel = NotificationChannel.Local, string? RecipientRole = null);
 
 /// <summary>
 /// Notification deliveries (Phase 29): atomically acquires the Inbox entry and records or queues

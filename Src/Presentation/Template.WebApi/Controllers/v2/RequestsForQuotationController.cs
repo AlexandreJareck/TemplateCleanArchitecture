@@ -65,6 +65,16 @@ public sealed class RequestsForQuotationController(ISender sender, ApiResultMapp
     public Task<IActionResult> History(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new GetRfqHistoryQuery(id), Ok, cancellationToken);
 
+    /// <summary>How the newest notification of each supplier ended (SRC-022): queued, sent, failed with its code, or only recorded.</summary>
+    [HttpGet("{id:guid}/deliveries")]
+    [Authorize]
+    [ProblemCodes(ProblemCodes.NotFound, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
+    [ProducesResponseType(typeof(RfqDeliveriesView), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    public Task<IActionResult> Deliveries(Guid id, CancellationToken cancellationToken) =>
+        SendAsync(new GetRfqDeliveriesQuery(id), Ok, cancellationToken);
+
     /// <summary>Create a Draft round from the requisition's latest submission snapshot (SRC-001/002/005). Requires <c>Idempotency-Key</c>.</summary>
     [HttpPost]
     [HasPermission(Permissions.SourcingRfqsManage)]

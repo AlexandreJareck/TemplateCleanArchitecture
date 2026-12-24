@@ -214,7 +214,7 @@ Phase 29.
 | SRC-019 | Award submission atomically: records the award, adjusts the reservation (BUD-009), moves the requisition to `PendingApproval` and writes the Outbox event that starts approval (APR-001). | WF | — | `sourcing.awards.submit` | none | `award.submitted` | `budget.insufficient` 422 | `-a` (P) atomicity |
 | SRC-020 | RFQ cancellation with reason before an award is approved; the requisition returns to `Submitted`; a pending approval is cancelled. | WF | — | `sourcing.rfqs.manage` | none | `rfq.cancelled` | `invalid-transition` 409 | `-a` (U); `-b` (P) |
 | SRC-021 | Quote commercial details are visible only to `sourcing.quotes.read` holders, to assignees of the related approval instance and to auditors. Requesters see status and the awarded supplier only. | AUTH | — | `sourcing.quotes.read` | none | — | 403/404 | `-a` (F) |
-| SRC-022 | Invitation, extension and reminder notifications are queued through the Outbox; notification failure never changes RFQ state. | WF | — | — | none | — | — | `-a` (W) |
+| SRC-022 | Invitation, extension and reminder notifications are queued through the Outbox; notification failure never changes RFQ state. Readers of the RFQ see how the newest message of each supplier ended. | WF | — | — | none | — | — | `-a` (W) |
 
 ## Approval (APR)
 
@@ -239,6 +239,7 @@ Phase 31 (APR-001 trigger from Phase 29 is stubbed by an Outbox event until Phas
 | APR-015 | Administrative intervention (`approvals.administer`): reassign a pending step or cancel an instance (requisition returns to `InSourcing`), reason required; an administrator can never approve on someone's behalf. | AUTH/WF | — | `approvals.administer` | none | `approval.administered` | `reason-required` 400 | `-a` (F) |
 | APR-016 | Durable orchestration contains no business rule; activities call Application use cases; the database is the business source of truth; a reconciliation query reports instances whose durable status and database status diverge. | WF | — | — | none | — | — | `-a` (A) orchestrator references no Domain policy; `-b` (D) reconciliation |
 | APR-017 | Approval policy versions are immutable once used (POL-001). | INV | — | `approvals.policies.manage` | none | `policy.version.created` | `policy.version-in-use` 409 | `-a` (U) |
+| APR-018 | Whoever must decide a step is told by e-mail when it is assigned, before the deadline and after an escalation; a role group becomes one message for each active member who may decide. The requester and the buyer are told how the approval ended. A message is skipped when the step was decided or moved, or when the user is blocked or has no address; it never carries the reason of a refusal, and its failure never changes the approval. | WF | — | system | none | — | — | `-a`..`-f` (U, P) |
 
 ## Purchasing (PUR)
 
@@ -294,6 +295,7 @@ Phase 30; upload, attachment and download of business files since 2026-12-23 (D3
 | RPT-007 | XLSX cells with user-controlled text starting with `=`, `+`, `-`, `@`, tab or carriage return are written as text with a leading apostrophe-equivalent escape; no formulas from user data. | INV | — | — | none | — | — | `-a` (U) injection payloads |
 | RPT-008 | Templates are versioned server assets; API users cannot supply templates, HTML or scripts. | INV | — | — | none | — | — | `-a` (A) |
 | RPT-009 | Report catalog: `RequisitionPdf` (Phase 30), `QuoteComparisonPdf` (30), `BudgetConsumptionXlsx` (30), `SupplierQuotesXlsx` (30), `PurchaseOrderPdf` (32). | WF | — | per type | none | — | `report.type-unknown` 400 | `-a` (F) |
+| RPT-010 | The requester of a report is told by e-mail that it is ready or failed, while that is still its state. An order document is not announced to its requester. | WF | — | system | none | — | — | `-a` (U) |
 
 ## Scenario traceability
 

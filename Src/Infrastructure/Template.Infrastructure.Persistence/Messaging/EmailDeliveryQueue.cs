@@ -39,6 +39,16 @@ public sealed class EmailDeliveryQueue(ApplicationDbContext dbContext) : IEmailD
         return true;
     }
 
+    public async Task<bool> DistributeAsync(
+        Guid id, string owner, IReadOnlyCollection<Guid> memberIds, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        if (await OwnedAsync(id, owner, cancellationToken) is not { } row)
+            return false;
+        dbContext.AddRange(memberIds.Distinct().Select(memberId => row.ForMember(memberId, nowUtc)));
+        row.Complete(nameof(EmailDeliveryStatus.Distributed), null, nowUtc);
+        return true;
+    }
+
     public async Task RescheduleAsync(Guid id, string owner, string failureCode, DateTime nextAttemptAtUtc, CancellationToken cancellationToken)
     {
         dbContext.ChangeTracker.Clear();
@@ -70,6 +80,7 @@ public sealed class EmailDeliveryQueue(ApplicationDbContext dbContext) : IEmailD
             return null;
         row.Claim(owner, expiresAtUtc);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return new EmailDelivery(row.Id, row.Template, row.RecipientId, row.AggregateType, row.AggregateId, row.AttemptCount, row.CorrelationId);
+        return new EmailDelivery(row.Id, row.Template, row.RecipientId, row.AggregateType, row.AggregateId, row.AttemptCount, row.CorrelationId,
+            row.RecipientType, row.RecipientRole);
     }
 }

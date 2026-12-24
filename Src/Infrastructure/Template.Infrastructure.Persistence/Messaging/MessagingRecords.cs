@@ -141,7 +141,8 @@ public sealed class NotificationDelivery
 
     public NotificationDelivery(
         Guid id, string consumerName, Guid eventId, string eventType, string recipientType, Guid recipientId, string template,
-        string aggregateType, Guid aggregateId, DateTime createdAtUtc, bool byEmail = false, string? correlationId = null)
+        string aggregateType, Guid aggregateId, DateTime createdAtUtc, bool byEmail = false, string? correlationId = null,
+        string? recipientRole = null)
     {
         Id = id;
         ConsumerName = consumerName;
@@ -157,6 +158,7 @@ public sealed class NotificationDelivery
         CreatedAtUtc = createdAtUtc;
         NextAttemptAtUtc = byEmail ? createdAtUtc : null;
         CorrelationId = correlationId;
+        RecipientRole = recipientRole;
     }
 
     public Guid Id { get; private set; }
@@ -165,6 +167,9 @@ public sealed class NotificationDelivery
     public string EventType { get; private set; } = string.Empty;
     public string RecipientType { get; private set; } = string.Empty;
     public Guid RecipientId { get; private set; }
+
+    /// <summary>Role of a group delivery and of the member deliveries that replace it.</summary>
+    public string? RecipientRole { get; private set; }
     public string Template { get; private set; } = string.Empty;
     public string AggregateType { get; private set; } = string.Empty;
     public Guid AggregateId { get; private set; }
@@ -180,6 +185,10 @@ public sealed class NotificationDelivery
     public DateTime? ClaimExpiresAtUtc { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
     public string? LastFailureCode { get; private set; }
+
+    /// <summary>Delivery of the same notification for one member of this role group.</summary>
+    public NotificationDelivery ForMember(Guid userId, DateTime atUtc) => new(
+        Guid.NewGuid(), ConsumerName, EventId, EventType, "User", userId, Template, AggregateType, AggregateId, atUtc, byEmail: true, CorrelationId, RecipientRole);
 
     public void Claim(string owner, DateTime expiresAtUtc)
     {

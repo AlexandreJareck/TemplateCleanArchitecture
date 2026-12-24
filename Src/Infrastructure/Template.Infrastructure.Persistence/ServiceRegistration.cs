@@ -83,6 +83,7 @@ public static class ServiceRegistration
         services.AddScoped<IStoredFileRepository, StoredFileRepository>();
         services.AddScoped<IReportSourceReader, ReportSourceReader>();
         services.AddScoped<IRfqNumberAllocator, RfqNumberAllocator>();
+        services.AddScoped<IRfqDeliveryReader, RfqDeliveryReader>();
         services.AddScoped<ISupplierSnapshotReader, SupplierSnapshotReader>();
         services.AddScoped<Template.Application.Interfaces.Approvals.IApprovalInstanceRepository, ApprovalInstanceRepository>();
         services.AddScoped<Template.Application.Interfaces.Approvals.IApprovalPolicyRepository, ApprovalPolicyRepository>();

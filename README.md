@@ -99,14 +99,14 @@ Todos os serviços são publicados somente em `127.0.0.1`, portanto ficam acess�
 | `templatecleanarch-elasticsearch` | busca e logs | `http://localhost:9200` |
 | `templatecleanarch-kibana` | interface do Elasticsearch | `http://localhost:5601` |
 | `templatecleanarch-files` | Azurite Blob para arquivos/relatórios | `http://localhost:10000` |
-| `templatecleanarch-mailpit` | captura os e-mails enviados aos fornecedores | `http://localhost:8025` |
+| `templatecleanarch-mailpit` | captura os e-mails enviados aos fornecedores e às pessoas da empresa | `http://localhost:8025` |
 | `templatecleanarch-workflow-storage` | Azurite do Durable Task | Blob `11000`, Queue `11001`, Table `11002` |
 
 RabbitMQ usa `RABBITMQ_DEFAULT_USER`/`RABBITMQ_DEFAULT_PASS`; PostgreSQL, Redis e os armazenamentos usam as respectivas credenciais do `.env`. Redis Insight solicita a aceitação da licença na primeira abertura. O Durable Functions Monitor é uma ferramenta administrativa local: ele acessa somente o hub `TemplateApprovals`, permite inspecionar e também controlar instâncias, e não deve ser publicado fora de `127.0.0.1`.
 
 ### E-mails
 
-O convite de cotação, o novo prazo, o lembrete e o pedido de compra (com o PDF anexado) são enviados por e-mail ao primeiro contato do fornecedor que tenha endereço. No ambiente local nada sai da máquina: o Mailpit captura tudo e mostra em [http://localhost:8025](http://localhost:8025). Para enviar de verdade, basta configurar um provedor SMTP no `.env` (veja [configuração e segredos](docs/configuration-secrets.md#e-mail-to-suppliers)).
+O convite de cotação, o novo prazo, o lembrete e o pedido de compra (com o PDF anexado) são enviados por e-mail ao primeiro contato do fornecedor que tenha endereço. Dentro da empresa, quem precisa aprovar recebe o pedido de decisão e o lembrete, solicitante e comprador recebem o resultado, e quem pediu um relatório é avisado quando ele fica pronto ou falha. No ambiente local nada sai da máquina: o Mailpit captura tudo e mostra em [http://localhost:8025](http://localhost:8025). Para enviar de verdade, basta configurar um provedor SMTP no `.env` (veja [configuração e segredos](docs/configuration-secrets.md#e-mail-to-suppliers-and-internal-users)).
 
 ## Massa de dados acadêmica
 

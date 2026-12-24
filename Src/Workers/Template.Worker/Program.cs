@@ -5,6 +5,7 @@ using Template.Application.Interfaces;
 using Template.Application.Features.Email;
 using Template.Infrastructure.Email;
 using Template.Infrastructure.Files;
+using Template.Infrastructure.Identity;
 using Template.Infrastructure.Integrations;
 using Template.Infrastructure.Messaging;
 using Template.Infrastructure.Persistence;
@@ -73,6 +74,10 @@ builder.Services.AddSingleton<DataRetentionService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<DataRetentionService>());
 // E-mail deliveries (SRC-022, PUR-007): SMTP adapter and the queue dispatcher; disabled unless EmailSettings:Enabled.
 builder.Services.AddEmailInfrastructure(builder.Configuration);
+if (!useInMemoryDatabase && builder.Configuration.GetValue<bool>("EmailSettings:Enabled")
+    && string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("IdentityConnection")))
+    throw new InvalidOperationException("ConnectionStrings:IdentityConnection is required when EmailSettings:Enabled is true.");
+builder.Services.AddIdentityRecipientsInfrastructure(builder.Configuration, useInMemoryDatabase);
 builder.Services.AddScoped<EmailDeliveryProcessor>();
 builder.Services.AddSingleton<IValidateOptions<EmailDispatchSettings>, EmailDispatchSettingsValidator>();
 builder.Services.AddOptions<EmailDispatchSettings>()

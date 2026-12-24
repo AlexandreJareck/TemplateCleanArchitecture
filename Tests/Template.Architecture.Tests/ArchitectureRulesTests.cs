@@ -184,6 +184,8 @@ public sealed class ArchitectureRulesTests
             @"..\..\Infrastructure\Template.Infrastructure.Email\Template.Infrastructure.Email.csproj",
             // Phase 30: blob storage and the PDF/XLSX renderers run only in the Worker.
             @"..\..\Infrastructure\Template.Infrastructure.Files\Template.Infrastructure.Files.csproj",
+            // Names and addresses of the internal users who receive e-mails.
+            @"..\..\Infrastructure\Template.Infrastructure.Identity\Template.Infrastructure.Identity.csproj",
             // Phase 33: the scheduled RFQ close computes comparisons through the PTAX resolver (disabled providers).
             @"..\..\Infrastructure\Template.Infrastructure.Integrations\Template.Infrastructure.Integrations.csproj",
             @"..\..\Infrastructure\Template.Infrastructure.Messaging\Template.Infrastructure.Messaging.csproj",

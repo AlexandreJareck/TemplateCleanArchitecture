@@ -68,13 +68,17 @@ public static class EmailFailureCodes
 
 /// <summary>A leased e-mail delivery: IDs and template only; the address is read when the message is composed.</summary>
 public sealed record EmailDelivery(
-    Guid Id, string Template, Guid RecipientId, string AggregateType, Guid AggregateId, int Attempt, string? CorrelationId);
+    Guid Id, string Template, Guid RecipientId, string AggregateType, Guid AggregateId, int Attempt, string? CorrelationId,
+    string RecipientType = "Supplier", string? RecipientRole = null);
 
 public enum EmailDeliveryStatus
 {
     Sent,
     Failed,
-    Skipped
+    Skipped,
+
+    /// <summary>A role-group delivery replaced by one delivery for each member.</summary>
+    Distributed
 }
 
 /// <summary>Durable e-mail queue over the notification deliveries. Leases are safe across Worker instances.</summary>
@@ -89,6 +93,30 @@ public interface IEmailDeliveryQueue
     Task<bool> CompleteAsync(
         Guid id, string owner, EmailDeliveryStatus status, string? failureCode, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Queues one delivery for each member of a leased role-group delivery inside the active unit-of-work transaction and
+    /// ends the group delivery; <c>false</c> when the lease now belongs to another owner.
+    /// </summary>
+    Task<bool> DistributeAsync(Guid id, string owner, IReadOnlyCollection<Guid> memberIds, DateTime nowUtc, CancellationToken cancellationToken);
+
     /// <summary>Releases the lease and schedules the next attempt.</summary>
     Task RescheduleAsync(Guid id, string owner, string failureCode, DateTime nextAttemptAtUtc, CancellationToken cancellationToken);
+}
+
+/// <summary>An internal user as a message recipient. The address leaves the user store only to compose one message.</summary>
+public sealed record InternalRecipient(Guid UserId, string DisplayName, string? Email, bool IsActive);
+
+/// <summary>Internal recipients from the user store (Identity adapter); composed only by the host that sends e-mails.</summary>
+public interface IInternalRecipients
+{
+    Task<InternalRecipient?> FindAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Active users holding the role, in a stable order.</summary>
+    Task<IReadOnlyList<Guid>> ListActiveMembersAsync(string role, CancellationToken cancellationToken);
+}
+
+/// <summary>Public address of the web application used by the links of internal messages; without it a message has no link.</summary>
+public sealed record ApplicationLinks(Uri? BaseUrl)
+{
+    public string? To(string path) => BaseUrl is null ? null : new Uri(BaseUrl, path).AbsoluteUri;
 }

@@ -2,14 +2,19 @@
 using Microsoft.Extensions.Logging;
 using Template.Application.Features.Purchasing;
 using Template.Application.Interfaces;
+using Template.Application.Interfaces.Approvals;
 using Template.Application.Interfaces.Email;
 using Template.Application.Interfaces.Files;
 using Template.Application.Interfaces.Purchasing;
+using Template.Application.Interfaces.Reporting;
 using Template.Application.Interfaces.Sourcing;
 using Template.Application.Interfaces.Suppliers;
 using Template.Application.Logging;
+using Template.Application.Messaging.Procurement;
 using Template.Application.Services.Procurement;
+using Template.Domain.Approvals;
 using Template.Domain.Purchasing;
+using Template.Domain.Reporting;
 using Template.Domain.Sourcing;
 using Template.Domain.Suppliers;
 
@@ -29,7 +34,10 @@ public enum EmailDeliveryOutcome
     Sent,
     Retrying,
     Failed,
-    Skipped
+    Skipped,
+
+    /// <summary>A role-group delivery became one delivery for each member.</summary>
+    Distributed
 }
 
 /// <summary>
@@ -44,6 +52,10 @@ public sealed class EmailDeliveryProcessor(
     IRequestForQuotationRepository rfqs,
     IPurchaseOrderRepository orders,
     ISupplierRepository suppliers,
+    IApprovalInstanceRepository approvals,
+    IReportJobRepository reports,
+    IInternalRecipients users,
+    ApplicationLinks links,
     IFileStorage files,
     ProcurementWriter writer,
     IInboundCorrelation correlation,
@@ -67,6 +79,8 @@ public sealed class EmailDeliveryProcessor(
             // An attempt beyond the limit only happens when earlier ones ended the process before recording a result.
             if (delivery.Attempt > policy.MaxAttempts)
                 return await EndAsync(delivery, owner, EmailDeliveryStatus.Failed, EmailFailureCodes.Unexpected, cancellationToken);
+            if (delivery.RecipientType == RfqNotificationPlanner.RoleRecipient)
+                return await DistributeAsync(delivery, owner, cancellationToken);
             if (await ComposeAsync(delivery, cancellationToken) is not { } message)
                 return await EndAsync(delivery, owner, EmailDeliveryStatus.Skipped, EmailFailureCodes.Obsolete, cancellationToken);
             await sender.SendAsync(message, cancellationToken);
@@ -74,6 +88,9 @@ public sealed class EmailDeliveryProcessor(
         }
         catch (EmailDeliveryException exception)
         {
+            // The address of an internal user is optional, so its absence is no failure to investigate.
+            if (exception.FailureCode == EmailFailureCodes.MissingAddress && delivery.RecipientType == RfqNotificationPlanner.UserRecipient)
+                return await EndAsync(delivery, owner, EmailDeliveryStatus.Skipped, exception.FailureCode, cancellationToken);
             (failureCode, transient) = (exception.FailureCode, exception.IsTransient);
         }
         catch (FileStorageUnavailableException)
@@ -92,6 +109,26 @@ public sealed class EmailDeliveryProcessor(
     /// <summary>The message, or <c>null</c> when the notified fact no longer holds.</summary>
     private async Task<EmailMessage?> ComposeAsync(EmailDelivery delivery, CancellationToken cancellationToken)
     {
+        if (delivery.AggregateType == nameof(ApprovalInstance))
+        {
+            var approval = await approvals.FindAsync(delivery.AggregateId, cancellationToken);
+            if (approval is null || !Concerns(approval, delivery))
+                return null;
+            var (user, reader) = await InternalRecipientAsync(delivery, cancellationToken);
+            return Message(delivery, user, reader, EmailTemplates.Approval(delivery.Template, approval, reader, links.To($"approvals/{approval.Id}")), []);
+        }
+
+        if (delivery.AggregateType == nameof(ReportJob))
+        {
+            var job = await reports.FindAsync(delivery.AggregateId, cancellationToken);
+            var announced = delivery.Template == RfqNotificationPlanner.ReportReadyTemplate ? ReportJobStatus.Ready : ReportJobStatus.Failed;
+            // RPT-010: the state of an order document is on the order itself, and the supplier receives the document.
+            if (job is null || job.Status != announced || job.ReportType == ReportType.PurchaseOrderPdf)
+                return null;
+            var (user, reader) = await InternalRecipientAsync(delivery, cancellationToken);
+            return Message(delivery, user, reader, EmailTemplates.Report(job, reader, links.To("reports")), []);
+        }
+
         if (delivery.AggregateType == nameof(PurchaseOrder))
         {
             var order = await orders.FindAsync(delivery.AggregateId, cancellationToken);
@@ -108,6 +145,54 @@ public sealed class EmailDeliveryProcessor(
             return null;
         var (recipient, details) = await RecipientAsync(delivery, cancellationToken);
         return Message(delivery, recipient, details, EmailTemplates.Quotation(delivery.Template, rfq, details), []);
+    }
+
+    /// <summary>
+    /// APR-018: an outcome is announced while it stands; an open step only to who may still decide it, because it may have been
+    /// decided, delegated or escalated since.
+    /// </summary>
+    private static bool Concerns(ApprovalInstance approval, EmailDelivery delivery)
+    {
+        if (EmailTemplates.OutcomeOf(delivery.Template) is { } outcome)
+            return approval.Status == outcome;
+        return approval.Status == ApprovalStatus.Pending && approval.CurrentStep is { Status: ApprovalStepStatus.Pending } step
+            && (delivery.RecipientRole is { } role ? step.AssigneeRole == role : step.AssigneeUserId == delivery.RecipientId)
+            && (delivery.RecipientType == RfqNotificationPlanner.RoleRecipient || approval.IsEligible(delivery.RecipientId, step.Level));
+    }
+
+    /// <summary>Replaces a role-group delivery with one delivery for each active member who may decide the step.</summary>
+    private async Task<EmailDeliveryOutcome> DistributeAsync(EmailDelivery delivery, string owner, CancellationToken cancellationToken)
+    {
+        var approval = await approvals.FindAsync(delivery.AggregateId, cancellationToken);
+        if (approval is null || delivery.RecipientRole is not { } role || !Concerns(approval, delivery))
+            return await EndAsync(delivery, owner, EmailDeliveryStatus.Skipped, EmailFailureCodes.Obsolete, cancellationToken);
+        var level = approval.CurrentLevel;
+        var members = (await users.ListActiveMembersAsync(role, cancellationToken)).Where(member => approval.IsEligible(member, level)).ToArray();
+        // Nobody would be warned about a decision that is waiting: this one is a failure to investigate.
+        if (members.Length == 0)
+            return await EndAsync(delivery, owner, EmailDeliveryStatus.Failed, EmailFailureCodes.MissingAddress, cancellationToken);
+
+        await writer.RollbackAsync();
+        await writer.BeginAsync(cancellationToken);
+        if (!await queue.DistributeAsync(delivery.Id, owner, members, writer.UtcNow, cancellationToken))
+        {
+            await writer.RollbackAsync();
+            return EmailDeliveryOutcome.None;
+        }
+
+        await CommitAsync(cancellationToken);
+        logger.LogInformation(LogEvents.EmailDeliveryEnded, "E-mail delivery {DeliveryId} of {Template} ended as {Status}",
+            delivery.Id, delivery.Template, EmailDeliveryStatus.Distributed);
+        return EmailDeliveryOutcome.Distributed;
+    }
+
+    private async Task<(string Address, EmailContext Context)> InternalRecipientAsync(EmailDelivery delivery, CancellationToken cancellationToken)
+    {
+        var user = await users.FindAsync(delivery.RecipientId, cancellationToken);
+        if (user is not { IsActive: true, Email: { Length: > 0 } address })
+            throw new EmailDeliveryException(EmailFailureCodes.MissingAddress, isTransient: false);
+        var settings = await writer.SettingsAsync(cancellationToken);
+        return (address, EmailTemplates.Internal(settings.DisplayName, settings.TimeZone, user.DisplayName));
     }
 
     /// <summary>The first contact with an address, read now so that a corrected address is used by the next attempt.</summary>
@@ -160,9 +245,7 @@ public sealed class EmailDeliveryProcessor(
 
         if (order is not null && status != EmailDeliveryStatus.Skipped)
             RecordOnOrder(order, status, failureCode);
-        var error = await writer.CommitAsync(_ => Task.FromResult<long?>(null), null, cancellationToken);
-        if (error is not null)
-            throw new InvalidOperationException("The outcome of an e-mail delivery could not be recorded.");
+        await CommitAsync(cancellationToken);
 
         if (status == EmailDeliveryStatus.Failed)
             logger.LogWarning(LogEvents.EmailDeliveryFailed, "E-mail delivery {DeliveryId} of {Template} failed after attempt {Attempt} with {FailureCode}",
@@ -175,6 +258,12 @@ public sealed class EmailDeliveryProcessor(
             EmailDeliveryStatus.Failed => EmailDeliveryOutcome.Failed,
             _ => EmailDeliveryOutcome.Skipped
         };
+    }
+
+    private async Task CommitAsync(CancellationToken cancellationToken)
+    {
+        if (await writer.CommitAsync(_ => Task.FromResult<long?>(null), null, cancellationToken) is not null)
+            throw new InvalidOperationException("The outcome of an e-mail delivery could not be recorded.");
     }
 
     /// <summary>Only one delivery of an order is open at a time: a new attempt needs the previous one to have failed.</summary>

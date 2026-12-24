@@ -6,6 +6,8 @@ using Template.Application.Features.Budgeting;
 using Template.Application.Features.Catalog;
 using Template.Application.Interfaces.Access;
 using Template.Application.Wrappers;
+using Template.Application.Interfaces.Sourcing;
+using Template.Application.Messaging.Procurement;
 using Template.Domain.Sourcing;
 
 namespace Template.Application.Features.Sourcing;
@@ -20,6 +22,26 @@ public sealed record RfqLineView(
 public sealed record RfqInvitationView(
     Guid Id, Guid SupplierId, string SupplierLegalName, string SupplierCountry, string SupplierTaxId, string SupplierStatusAtInvitation,
     Guid? InvitedBy, DateTime InvitedAt, Guid? RemovedBy, DateTime? RemovedAt, bool IsActive);
+
+/// <summary>
+/// Newest notification of a supplier (SRC-022): <c>Kind</c> is <c>Invitation</c>, <c>DeadlineExtended</c> or <c>Reminder</c>;
+/// <c>Status</c> is <c>Pending</c>, <c>Sent</c>, <c>Failed</c> or <c>Skipped</c> for an e-mail and <c>Recorded</c> when
+/// e-mails are off. The address is never returned.
+/// </summary>
+public sealed record RfqDeliveryView(Guid SupplierId, string Kind, string Status, string? FailureCode, DateTime CreatedAt, DateTime? CompletedAt)
+{
+    public static RfqDeliveryView From(SupplierDelivery delivery) => new(
+        delivery.SupplierId,
+        delivery.Template switch
+        {
+            RfqNotificationPlanner.DeadlineExtendedTemplate => "DeadlineExtended",
+            RfqNotificationPlanner.ReminderTemplate => "Reminder",
+            _ => "Invitation"
+        },
+        delivery.Status, delivery.FailureCode, delivery.CreatedAtUtc, delivery.CompletedAtUtc);
+}
+
+public sealed record RfqDeliveriesView(Guid RfqId, IReadOnlyList<RfqDeliveryView> Suppliers);
 
 public sealed record QuoteLineView(int RfqLineNumber, string QuantityOffered, MoneyView UnitPrice, MoneyView LineTotal);
 

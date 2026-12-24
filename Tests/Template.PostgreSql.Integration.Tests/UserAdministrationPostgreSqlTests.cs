@@ -47,6 +47,7 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         services.AddSingleton<IConfiguration>(configuration);
         services.AddPersistenceInfrastructure(configuration, useInMemoryDatabase: false);
         services.AddIdentityInfrastructure(configuration, useInMemoryDatabase: false);
+        services.AddScoped<Template.Application.Interfaces.Email.IInternalRecipients, Template.Infrastructure.Identity.Sessions.IdentityInternalRecipients>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<Actor>();
         services.AddScoped<IAuthenticatedUserService>(scope => scope.GetRequiredService<Actor>());
@@ -121,6 +122,27 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         results.Count(result => result.IsSuccess).ShouldBe(1);
         results.Where(result => !result.IsSuccess).ShouldAllBe(result => result.Error!.Code == ProblemCodes.UserNameDuplicate);
         await RemoveRolesAsync(actor);
+    }
+
+    [Fact]
+    public async Task T_APR_018_f_ABlockedUser_ReceivesNoRoleMessage()
+    {
+        var actor = await AddAsync(SeededRoles.Administrator);
+        var active = await AddAsync(SeededRoles.ProcurementManager);
+        var blocked = await AddAsync(SeededRoles.ProcurementManager);
+        (await RunAsync(actor, blocked, (handlers, version) => handlers.Handle(new DeactivateUserCommand(blocked, version, Reason), default))).IsSuccess.ShouldBeTrue();
+
+        await using var scope = provider.CreateAsyncScope();
+        var recipients = scope.ServiceProvider.GetRequiredService<Template.Application.Interfaces.Email.IInternalRecipients>();
+        var members = await recipients.ListActiveMembersAsync(SeededRoles.ProcurementManager, default);
+        members.ShouldContain(active);
+        members.ShouldNotContain(blocked);
+        members.ShouldNotContain(actor);
+        var found = (await recipients.FindAsync(active, default)).ShouldNotBeNull();
+        (found.DisplayName, found.Email, found.IsActive).ShouldBe(("Synthetic", null, true));
+        (await recipients.FindAsync(blocked, default)).ShouldNotBeNull().IsActive.ShouldBeFalse();
+        (await recipients.FindAsync(Guid.NewGuid(), default)).ShouldBeNull();
+        await RemoveRolesAsync(actor, active);
     }
 
     [Fact]

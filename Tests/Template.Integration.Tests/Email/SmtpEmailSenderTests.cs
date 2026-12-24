@@ -143,8 +143,19 @@ public sealed class SmtpEmailSenderTests : IAsyncLifetime
     [InlineData("UserName", "only-the-user")]
     [InlineData("IdempotencyHeaderName", "Bad Header:")]
     [InlineData("Timeout", "00:03:00")]
+    [InlineData("ApplicationUrl", "app.example.test")]
+    [InlineData("ApplicationUrl", "ftp://app.example.test")]
+    [InlineData("ApplicationUrl", "https://user:pass@app.example.test")]
+    [InlineData("ApplicationUrl", "https://app.example.test/?a=b")]
     public void AnInvalidSetting_IsNamedAtStartup(string key, string value) =>
         Should.Throw<OptionsValidationException>(() => Sender(settings => settings[key] = value).IsEnabled).Message.ShouldContain($"EmailSettings:{key}");
+
+    [Theory]
+    [InlineData("https://app.example.test", "https://app.example.test/approvals/1")]
+    [InlineData("https://app.example.test/hub/", "https://app.example.test/hub/approvals/1")]
+    [InlineData("", null)]
+    public void Links_StartAtTheApplicationAddress(string address, string? expected) =>
+        Provider(settings => settings["ApplicationUrl"] = address).GetRequiredService<ApplicationLinks>().To("approvals/1").ShouldBe(expected);
 
     [Fact]
     public void Credentials_AreNeverAcceptedWithoutTls()
@@ -164,7 +175,9 @@ public sealed class SmtpEmailSenderTests : IAsyncLifetime
     private static EmailMessage Message() => new(
         Guid.NewGuid(), "José Sintético", "contact@example.invalid", "Convite para cotação", "Olá, José.", "<html><body><p>Olá</p></body></html>", []);
 
-    private IEmailSender Sender(Action<Dictionary<string, string?>>? change = null)
+    private IEmailSender Sender(Action<Dictionary<string, string?>>? change = null) => Provider(change).GetRequiredService<IEmailSender>();
+
+    private ServiceProvider Provider(Action<Dictionary<string, string?>>? change)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -179,6 +192,6 @@ public sealed class SmtpEmailSenderTests : IAsyncLifetime
         services.TryAddSingleton<IEmailSender, DisabledEmailSender>();
         services.AddEmailInfrastructure(new ConfigurationBuilder()
             .AddInMemoryCollection(settings.ToDictionary(pair => $"EmailSettings:{pair.Key}", pair => pair.Value)).Build());
-        return services.BuildServiceProvider().GetRequiredService<IEmailSender>();
+        return services.BuildServiceProvider();
     }
 }

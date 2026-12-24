@@ -62,9 +62,9 @@ Wildcard origins, origins with a path, query or user information and non-HTTP(S)
 
 Environment variables follow the usual form, for example `BrasilApiSettings__Enabled` and `BcbPtaxSettings__Timeout`. Invalid values fail startup with a message naming the section only.
 
-## E-mail to suppliers
+## E-mail to suppliers and internal users
 
-The Worker sends the quotation and purchase-order messages through any SMTP server (`EmailSettings`). The channel is **disabled in every committed profile**; when it is off, notifications are recorded locally as before. Compose turns it on and points it to Mailpit, which captures every message and delivers none: open <http://localhost:8025> (`MAILPIT_PORT`, loopback only).
+The Worker sends the quotation and purchase-order messages to suppliers, and the approval and report messages to internal users, through any SMTP server (`EmailSettings`). The channel is **disabled in every committed profile**; when it is off, notifications are recorded locally as before. Compose turns it on and points it to Mailpit, which captures every message and delivers none: open <http://localhost:8025> (`MAILPIT_PORT`, loopback only).
 
 | Configuration key | Compose variable | Default | Meaning |
 |---|---|---|---|
@@ -75,8 +75,11 @@ The Worker sends the quotation and purchase-order messages through any SMTP serv
 | `FromAddress` | `EMAIL_FROM_ADDRESS` | empty (Compose: a fictitious `.test` address) | sender; a real provider accepts only a verified domain |
 | `ReplyToAddress` | `EMAIL_REPLY_TO_ADDRESS` | empty | where suppliers answer |
 | `IdempotencyHeaderName` | `EMAIL_IDEMPOTENCY_HEADER` | empty | header that lets the provider discard a repeated send |
+| `ApplicationUrl` | `EMAIL_APPLICATION_URL` | empty (Compose: the local web application) | address used by the links of internal messages; empty sends them without a link |
 
-To send for real through Resend: verify the domain in the provider, create an API key and set only in `.env` `EMAIL_HOST=smtp.resend.com`, `EMAIL_PORT=465`, `EMAIL_SECURITY=Tls`, `EMAIL_USER_NAME=resend`, `EMAIL_PASSWORD` (the API key), `EMAIL_FROM_ADDRESS` (the verified domain) and `EMAIL_IDEMPOTENCY_HEADER=Resend-Idempotency-Key`; then recreate the Worker. **Check the supplier contacts first**: from that moment real addresses receive messages. Another provider needs only its own values.
+When the channel is on, the Worker also needs `ConnectionStrings:IdentityConnection`, from which it reads the names and addresses of internal users.
+
+To send for real through Resend: verify the domain in the provider, create an API key and set only in `.env` `EMAIL_HOST=smtp.resend.com`, `EMAIL_PORT=465`, `EMAIL_SECURITY=Tls`, `EMAIL_USER_NAME=resend`, `EMAIL_PASSWORD` (the API key), `EMAIL_FROM_ADDRESS` (the verified domain) and `EMAIL_IDEMPOTENCY_HEADER=Resend-Idempotency-Key`; then recreate the Worker. Set `EMAIL_APPLICATION_URL` to the public address of the application. **Check the supplier contacts and the user addresses first**: from that moment real addresses receive messages. Another provider needs only its own values.
 
 `EmailDispatchSettings` (Worker, no secret) controls the queue: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `FirstRetryDelay` and `MaxRetryDelay`.
 

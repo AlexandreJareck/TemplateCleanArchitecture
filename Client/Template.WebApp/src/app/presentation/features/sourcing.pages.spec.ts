@@ -11,6 +11,7 @@ import type {
   Rfq,
   RfqAction,
   SourcingPort,
+  SupplierDelivery,
 } from '@application/sourcing/sourcing';
 import { MASTER_DATA_PORT, REQUISITION_PORT, SOURCING_PORT } from '../state/ports';
 import {
@@ -125,6 +126,7 @@ function sourcingPort(current: Rfq) {
     list: vi.fn(async () => success(page([current]))),
     get: answer(),
     history: vi.fn(async () => success([])),
+    deliveries: vi.fn(async () => success<readonly SupplierDelivery[]>([])),
     create: answer(),
     invite: answer(),
     removeInvitation: answer(),
@@ -473,6 +475,46 @@ describe('RfqDetailPage (SRC-003..022)', () => {
       quoteDate: '2026-12-04',
       reason: 'PTAX indisponível',
     });
+  });
+
+  it('shows how the newest e-mail of each supplier ended, with what to do about a failure', async () => {
+    const current = rfq(['remind']);
+    const { fixture, root, port } = await render(RfqDetailPage, current);
+    const [sent, failed] = current.invitations.map((item) => item.supplierId);
+    port.deliveries.mockResolvedValue(
+      success([
+        { supplierId: sent, kind: 'Invitation', status: 'Sent', at: '2027-01-02T12:00:00Z' },
+        {
+          supplierId: failed,
+          kind: 'Reminder',
+          status: 'Failed',
+          failureCode: 'email.missing-address',
+          at: '2027-01-02T12:00:00Z',
+        },
+        {
+          supplierId: current.invitations[2].supplierId,
+          kind: 'Invitation',
+          status: 'Recorded',
+          at: '2027-01-02T12:00:00Z',
+        },
+      ]),
+    );
+    await fixture.componentInstance.load();
+    await settle(fixture);
+    const texts = () =>
+      [...root.querySelectorAll('.supplier-email')].map((item) =>
+        item.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+
+    expect(texts()).toEqual([
+      'sourcing.emails.Invitation.Sent',
+      'sourcing.emails.Reminder.Failed purchasing.notificationFailures.missing-address. sourcing.emails.tryReminder',
+    ]);
+
+    port.deliveries.mockResolvedValue(success([]));
+    await fixture.componentInstance.remind();
+    await settle(fixture);
+    expect(texts()).toEqual([]);
   });
 
   it('extends, reminds, closes and cancels with the reasons each action needs', async () => {
