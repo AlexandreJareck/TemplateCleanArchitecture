@@ -294,6 +294,18 @@ The owner chose standard SMTP, with Mailpit locally and a real provider (Resend)
 | D36-7 | Suppliers of Brazil read Portuguese and the others English. The message never names other suppliers, the requisition or the estimate. | SRC-021 | The supplier has no language field, and the estimate would weaken the negotiation. |
 | D36-8 | Real sending is off in every committed profile. Compose sends to Mailpit, which delivers nothing; its page is published on loopback only. | NFR §9 | Demo data must never reach a real person. |
 
+## Internal e-mails (2026-12-24)
+
+| ID | Decision | Rules | Rationale |
+|---|---|---|---|
+| D37-1 | A role-group delivery is expanded when the queue sends it, not when the event is consumed: the group row ends as `Distributed` and each member gets one row in the same transaction. | APR-018 | An outage of the user store is retried by the queue instead of sending the event to the dead-letter queue, and membership is current. |
+| D37-2 | The Worker reads names and addresses from the Identity database through `IInternalRecipients`. It gets no sign-in, token or migration service. | APR-018, NFR §9 | The address keeps one home and is not copied to the delivery, an event or a log. |
+| D37-3 | An internal user without an address, or blocked, is `Skipped`; a role without any member is `Failed`. | APR-018 | The address of a user is optional (USR-001), but a decision nobody can take needs attention. |
+| D37-4 | The buyer who submitted the award also reads how its approval ended. | APR-018 | The buyer acts next, and the event names only the requester. |
+| D37-5 | Internal messages are in Portuguese, the default language of the web application, and link to it (`EmailSettings:ApplicationUrl`). The reason of a refusal stays in the system. | APR-018, RPT-010 | Users have no language field, and a mailbox is not under the read permissions of the record. |
+| D37-6 | `GET /api/v2/requests-for-quotation/{id}/deliveries` shows the newest message of each supplier; it is not part of the RFQ representation. | SRC-022 | A delivery changes without a new version, so it would make the `ETag` untrue. Closes the gap named in D36-4. |
+| D37-7 | The seeded administrator uses a reserved address. | NFR §9 | The former one belonged to a real domain. Existing databases keep it until an administrator edits the user. |
+
 ## Deferrals
 
 The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic study project, and these items stay outside Phases 23–33. The recommendation column records how each one would be approached if it is ever reopened, which needs a new owner decision.

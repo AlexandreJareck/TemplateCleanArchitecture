@@ -62,7 +62,7 @@ Interpretation:
 | Symptom | Likely cause | Next step |
 |---|---|---|
 | Outbox `pending` grows, `oldest_pending_seconds` rises | broker down or Worker stopped | check `rabbitmq` and `worker` containers; events stay safe in PostgreSQL and drain after recovery |
-| E-mail deliveries `Failed` | `LastFailureCode`: `email.missing-address` (supplier contact), `email.not-authorized` (`EmailSettings` credentials or TLS), `email.rejected` (provider refusal), `email.unavailable` (server down for every attempt) | fix the cause; retry an order from its page, or send a reminder from the quotation |
+| E-mail deliveries `Failed` | `LastFailureCode`: `email.missing-address` (supplier contact, or an approval role without an active member), `email.not-authorized` (`EmailSettings` credentials or TLS), `email.rejected` (provider refusal), `email.unavailable` (server down for every attempt) | fix the cause; retry an order from its page, or send a reminder from the quotation |
 | Outbox `poisoned` > 0 | an event failed `MaxAttempts` publishes | inspect `LastFailureCode`; fix the cause, then re-queue deliberately (no automatic purge) |
 | A `.dead-letter` queue has messages | a consumer exhausted its retries or the contract was incompatible | inspect in RabbitMQ Management (`http://localhost:15672`); the Inbox guarantees a re-delivered message applies once |
 | Report jobs `Failed` | renderer or storage failure | failure code in the job; Worker readiness shows storage degradation |
@@ -76,7 +76,7 @@ Interpretation:
 | Requisition expiry and reservation release | Worker `ScheduledSweepService` | same | REQ-009, BUD-007 |
 | Approval reminders, escalation, expiry | WorkflowFunctions durable timers | policy v1: reminder at 72 h, escalation at 120 h, expiry after a second 120 h | APR-011 |
 | Approval reconciliation | Worker `ApprovalReconciliationService` | 5 min | APR-016 |
-| E-mails to suppliers | Worker `EmailDispatcherService` | `EmailDispatchSettings:PollInterval` (5 s), only when `EmailSettings:Enabled` | SRC-022, PUR-007: leased claims, bounded retries |
+| E-mails to suppliers and internal users | Worker `EmailDispatcherService` | `EmailDispatchSettings:PollInterval` (5 s), only when `EmailSettings:Enabled` | SRC-022, PUR-007, APR-018, RPT-010: leased claims, bounded retries |
 | Report and file retention | Worker `ReportWorkerService` | 15 min | RPT/FIL retention |
 | Dispatched Outbox cleanup | Worker `OutboxDispatcherService` | 1 h | 7-day retention (NFR §5) |
 | Idempotency, Inbox and session-family cleanup | Worker `DataRetentionService` | `DataRetentionSettings:Interval` (1 h) | NFR §5: idempotency 24 h, completed Inbox 7 days, session families absolute expiry + 30 days |
