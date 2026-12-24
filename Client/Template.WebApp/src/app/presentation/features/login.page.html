@@ -29,7 +29,7 @@
     @if (session.error(); as error) {
       <div class="feedback" role="alert">
         <strong>{{ 'auth.failed' | transloco }}</strong>
-        <span>{{ error.code }}</span>
+        <span>{{ message(error.code) }}</span>
         @if (error.traceId) {
           <small>Trace: {{ error.traceId }}</small>
         }

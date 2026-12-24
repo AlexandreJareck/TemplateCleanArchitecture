@@ -14,14 +14,16 @@ import {
 } from '../testing/presentation-test-kit';
 import { LoginPage } from './login.page';
 
-async function render(options: { accepted?: boolean; query?: Record<string, string> } = {}) {
+async function render(
+  options: { accepted?: boolean; query?: Record<string, string>; language?: 'pt-BR' } = {},
+) {
   const error = signal<ApplicationError | undefined>(undefined);
   const busy = signal(false);
   const login = vi.fn(async () => options.accepted ?? true);
   TestBed.configureTestingModule({
     imports: [LoginPage],
     providers: [
-      ...provideTestTransloco(),
+      ...provideTestTransloco(options.language),
       ...provideTestRoute({}, {}, options.query),
       { provide: SessionFacade, useValue: { error, busy, login } },
     ],
@@ -65,6 +67,15 @@ describe('LoginPage', () => {
     expect(alert).toContain('session.invalid-credentials');
     expect(alert).toContain('T-1');
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('says in words that the user or password is wrong', async () => {
+    const { fixture, root, error } = await render({ accepted: false, language: 'pt-BR' });
+    error.set({ kind: 'not-authenticated', code: 'auth.invalid-credentials' });
+    await settle(fixture);
+    const alert = text(root.querySelector('[role=alert]'));
+    expect(alert).toContain('Usuário ou senha inválidos.');
+    expect(alert).not.toContain('auth.invalid-credentials');
   });
 
   it('explains an expired session and blocks a second submit while busy', async () => {

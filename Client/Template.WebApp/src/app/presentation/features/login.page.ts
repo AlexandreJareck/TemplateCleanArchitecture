@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { AuthLayout } from '../shared/auth-layout';
@@ -18,6 +18,7 @@ import { SessionFacade } from '../state/session.facade';
 export class LoginPage {
   protected readonly session = inject(SessionFacade);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
   private readonly route = inject(ActivatedRoute);
   protected readonly expired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
   readonly model = signal({ userName: '', password: '' });
@@ -25,6 +26,14 @@ export class LoginPage {
     required(path.userName);
     required(path.password);
   });
+
+  /** The sentence of a known refusal; an unknown one keeps its stable code for support. */
+  protected message(code: string) {
+    const key = `problems.codes.${code}`;
+    const text = this.transloco.translate(key);
+    return text === key ? code : text;
+  }
+
   async submit(event: Event) {
     event.preventDefault();
     if (this.loginForm().invalid()) return;
