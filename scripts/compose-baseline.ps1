@@ -866,6 +866,35 @@ Write-Check 'purchasing.supplier-notified-once-locally' ($deliveries -eq '1') "d
 $orderMail = Wait-CapturedMail $poNumber
 Write-Check 'email.order-captured-once-with-document' ($orderMail.Count -eq 1 -and $orderMail[0].Attachments -eq 1) "messages=$($orderMail.Count)"
 Invoke-Compose exec -T mailpit wget -q -O - "http://127.0.0.1:8025/view/$([string]$orderMail[0].ID).html" 2>$null | Set-Content (Join-Path $outputDirectory 'email-order.html') -Encoding utf8
+# SEC-011/SEC-012, USR-007: a person is invited by link, chooses a password once and signs in; a forgotten password is
+# answered the same way for an unknown account. The link is read from the captured message and never written to evidence.
+function Get-AccessToken([string]$UserName, [int]$Position, [int]$TimeoutSeconds = 90) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $json = Invoke-Compose exec -T mailpit wget -q -O - http://127.0.0.1:8025/api/v1/messages?limit=200 2>$null | Out-String
+        $messages = @(($json | ConvertFrom-Json).messages | Where-Object { @($_.To | ForEach-Object { $_.Address }) -contains "$UserName@example.invalid" })
+        if ($messages.Count -ge $Position) {
+            $message = (Invoke-Compose exec -T mailpit wget -q -O - "http://127.0.0.1:8025/api/v1/message/$([string]$messages[0].ID)" 2>$null | Out-String) | ConvertFrom-Json
+            if ($message.Text -match '/access#([A-Za-z0-9_-]{43})') { return $Matches[1] }
+        }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    return ''
+}
+$invitedName = 'link.person'
+$invitedUser = Invoke-Api 'POST' '/api/v2/users' @{ userName = $invitedName; displayName = 'Link Person'; email = "$invitedName@example.invalid"; roles = @('Requester') }
+$firstToken = Get-AccessToken $invitedName 1
+Write-Check 'access.invitation-link-captured' ($invitedUser.Status -eq 201 -and $firstToken) "status=$($invitedUser.Status)"
+$storedTokens = (Invoke-Sql 'POSTGRES_DB_NAME' "SELECT (SELECT count(*) FROM ""AccessLinks"" l WHERE l::text LIKE '%$firstToken%') + (SELECT count(*) FROM ""MessagingNotificationDeliveries"" d WHERE d::text LIKE '%$firstToken%');").Trim()
+Write-Check 'access.token-not-stored' ($storedTokens -eq '0') "rows=$storedTokens"
+$firstPassword = "First!9$(New-Secret)"
+$redeemBody = @{ token = $firstToken; password = $firstPassword } | ConvertTo-Json -Compress
+$redeemed = Get-Status 'POST' '/api/v2/auth/access-links/redeem' $redeemBody
+$redeemedAgain = Get-Status 'POST' '/api/v2/auth/access-links/redeem' $redeemBody
+Write-Check 'access.link-works-once' ($redeemed.Status -eq 204 -and $redeemedAgain.Status -eq 410) "first=$($redeemed.Status) second=$($redeemedAgain.Status)"
+$unknown = Get-Status 'POST' '/api/v2/auth/access-links' (@{ identifier = 'nobody.here' } | ConvertTo-Json -Compress)
+$forgotten = Get-Status 'POST' '/api/v2/auth/access-links' (@{ identifier = $invitedName } | ConvertTo-Json -Compress)
+Write-Check 'access.same-answer-for-unknown-account' ($unknown.Status -eq 202 -and $forgotten.Status -eq 202 -and $unknown.Content -eq $forgotten.Content) "unknown=$($unknown.Status) known=$($forgotten.Status)"
 $documentPath = Join-Path $outputDirectory 'purchase-order.pdf'
 function Save-OrderDocument([string]$Target) {
     try {
