@@ -113,6 +113,17 @@ function Get-CapturedMail([string]$Number) {
     return @(($json | ConvertFrom-Json).messages | Where-Object { $Number -and $_.Subject -like "*$Number*" })
 }
 
+# Messages about a document for one internal reader.
+function Wait-CapturedMailTo([string]$Number, [string]$Subject, [string]$Address, [int]$TimeoutSeconds = 90) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $messages = @(Get-CapturedMail $Number | Where-Object { $_.Subject -like $Subject -and @($_.To | ForEach-Object { $_.Address }) -contains $Address })
+        if ($messages.Count -gt 0) { break }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    return ,$messages
+}
+
 function Wait-CapturedMail([string]$Number, [int]$TimeoutSeconds = 90) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
@@ -365,7 +376,7 @@ foreach ($version in 'v1', 'v2') {
     $response = Get-Status 'GET' "/swagger/$version/swagger.json"
     $captured = Join-Path $outputDirectory "openapi-$version.json"
     [System.IO.File]::WriteAllText($captured, $response.Content)
-    $baseline = [System.IO.File]::ReadAllText((Join-Path $repositoryRoot "docs\refactoring\baseline-user-administration\openapi-$version.json"))
+    $baseline = [System.IO.File]::ReadAllText((Join-Path $repositoryRoot "docs\refactoring\baseline-internal-emails\openapi-$version.json"))
     $bytesEqual = ($baseline -replace "`r`n", "`n") -ceq ($response.Content -replace "`r`n", "`n")
     $structuralEqual = (($baseline | ConvertFrom-Json) | ConvertTo-Json -Depth 100 -Compress) -ceq (($response.Content | ConvertFrom-Json) | ConvertTo-Json -Depth 100 -Compress)
     Write-Check "openapi.$version.byte-equal-normalized" $bytesEqual ''
@@ -806,6 +817,11 @@ $poAwardId = if ($reawarded.Status -eq 200) { @($reawarded.View.awards | Where-O
 Write-Check 'purchasing.rfq-awarded-again' ($null -ne $poAwardId) "status=$($reawarded.Status) code=$($reawarded.View.code)"
 $poAssigned = Wait-SqlValue 'POSTGRES_DB_NAME' "SELECT i.""Status"" || ':' || s.""Status"" FROM ""ApprovalInstances"" i JOIN ""ApprovalSteps"" s ON s.""InstanceId"" = i.""Id"" AND s.""Level"" = i.""CurrentLevel"" WHERE i.""AwardId"" = '$poAwardId';" 'Pending:Pending' 120
 Write-Check 'purchasing.approval-assigned' $poAssigned ''
+# The decision request reaches the assignee before the decision; afterwards it would be skipped.
+$requisitionNumber = [string]$requisition.View.number
+$approverMail = Wait-CapturedMailTo $requisitionNumber 'Aprova*' 'p32manager@example.invalid'
+Write-Check 'email.approver-asked-to-decide-once' ($requisitionNumber -and $approverMail.Count -eq 1) "number=$requisitionNumber messages=$($approverMail.Count)"
+if ($approverMail.Count -gt 0) { Invoke-Compose exec -T mailpit wget -q -O - "http://127.0.0.1:8025/view/$([string]$approverMail[0].ID).html" 2>$null | Set-Content (Join-Path $outputDirectory 'email-approval.html') -Encoding utf8 }
 $poInstanceId = (Invoke-Sql 'POSTGRES_DB_NAME' "SELECT ""Id"" FROM ""ApprovalInstances"" WHERE ""AwardId"" = '$poAwardId';").Trim()
 $poInstance = Invoke-ApiAs $managerHeaders 'GET' "/api/v2/approval-instances/$poInstanceId" $null
 $approved = Invoke-ApiAs $managerHeaders 'POST' "/api/v2/approval-instances/$poInstanceId/steps/1/decision" @{ decision = 'Approved' } $poInstance.View.version
@@ -814,6 +830,12 @@ $draftCreated = Wait-SqlValue 'POSTGRES_DB_NAME' "SELECT count(*) || ':' || min(
 Write-Check 'purchasing.functions-finalize-outbox-worker-create-one-draft' $draftCreated ''
 $completedInbox = Wait-SqlValue 'POSTGRES_DB_NAME' "SELECT count(*) FROM ""MessagingInbox"" i JOIN ""MessagingOutbox"" o ON o.""EventId"" = i.""EventId"" WHERE i.""ConsumerName"" = 'procurement-purchasing-v1' AND o.""AggregateId"" = '$poInstanceId' AND o.""EventType"" = 'procurement.approval.completed' AND i.""CompletedAtUtc"" IS NOT NULL;" '1' 60
 Write-Check 'purchasing.approval-completed-consumed-once' $completedInbox ''
+$outcomeMail = Wait-CapturedMailTo $requisitionNumber 'Compra aprovada*' 'admin@example.invalid'
+Write-Check 'email.approval-outcome-once-for-requester-and-buyer' ($outcomeMail.Count -eq 1) "messages=$($outcomeMail.Count)"
+$reportMail = @(Wait-CapturedMailTo 'Relat' '*pronto*' 'admin@example.invalid')
+Write-Check 'email.report-ready' ($reportMail.Count -ge 1) "messages=$($reportMail.Count)"
+$rfqDeliveries = Invoke-Api 'GET' "/api/v2/requests-for-quotation/$($rfq.View.id)/deliveries" $null
+Write-Check 'email.quotation-shows-the-delivery' ($rfqDeliveries.Status -eq 200 -and @($rfqDeliveries.View.suppliers | Where-Object { $_.status -eq 'Sent' }).Count -ge 1) "status=$($rfqDeliveries.Status)"
 
 $orders = Invoke-Api 'GET' "/api/v2/purchase-orders?requisitionId=$requisitionId" $null
 $orderId = if ($orders.Status -eq 200 -and $orders.View.items.Count -eq 1) { $orders.View.items[0].id } else { $null }
