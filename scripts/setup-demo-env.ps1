@@ -51,6 +51,7 @@ $lines = @(
     'AZURITE_ACCOUNT_NAME=templatefiles'
     "AZURITE_ACCOUNT_KEY=$(New-RandomBase64 32)"
     "JwtSettings__Key=$(New-RandomBase64 48)"
+    "TWO_STEP_SIGN_IN_KEY=$(New-RandomBase64 48)"
     "APPROVAL_WORKFLOW_KEY=$(New-RandomBase64 48)"
     'DEMO_DATA_ENABLED=true'
     "DEMO_USER_PASSWORD=$demoPassword"
