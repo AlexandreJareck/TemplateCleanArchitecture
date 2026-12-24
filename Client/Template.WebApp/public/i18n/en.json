@@ -675,6 +675,27 @@
     "missingMany": "{{count}} quotes are missing",
     "noInvitations": "No supplier invited yet.",
     "viewQuote": "View quote",
+    "emails": {
+      "Invitation": {
+        "Pending": "Invitation waiting to be sent",
+        "Sent": "Invitation sent by e-mail",
+        "Failed": "The invitation was not sent:",
+        "Skipped": "Invitation not sent by e-mail"
+      },
+      "DeadlineExtended": {
+        "Pending": "New deadline waiting to be sent",
+        "Sent": "New deadline sent by e-mail",
+        "Failed": "The new deadline was not sent:",
+        "Skipped": "New deadline not sent by e-mail"
+      },
+      "Reminder": {
+        "Pending": "Reminder waiting to be sent",
+        "Sent": "Reminder sent by e-mail",
+        "Failed": "The reminder was not sent:",
+        "Skipped": "Reminder not sent by e-mail"
+      },
+      "tryReminder": "Fix it and send a reminder."
+    },
     "supplierStates": {
       "removed": "Invitation removed",
       "waiting": "Waiting for quote",

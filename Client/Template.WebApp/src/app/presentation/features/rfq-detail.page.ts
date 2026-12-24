@@ -4,6 +4,7 @@ import type { ApplicationError } from '@application/common/application-error';
 import type { FileOwner, StoredFile } from '@application/files/files';
 import type { SupplierSummary } from '@application/master-data/master-data';
 import { RequisitionUseCases } from '@application/procurement/procurement';
+import { PurchasingUseCases } from '@application/purchasing/purchasing';
 import {
   SourcingUseCases,
   type ComparisonEntry,
@@ -14,6 +15,7 @@ import {
   type RfqAction,
   type RfqAward,
   type RfqHistoryEntry,
+  type SupplierDelivery,
   type RfqStep,
   type RfqSupplier,
 } from '@application/sourcing/sourcing';
@@ -146,6 +148,16 @@ export class RfqDetailPage {
     () =>
       new Set(SourcingUseCases.supplierWithoutAnyQuote(this.rfq()).map((item) => item.supplierId)),
   );
+  readonly deliveries = signal<readonly SupplierDelivery[]>([]);
+  /** Newest e-mail of each supplier; nothing for a delivery that was only recorded because e-mails are off. */
+  private readonly emails = computed(
+    () =>
+      new Map(
+        this.deliveries()
+          .filter((delivery) => delivery.status !== 'Recorded')
+          .map((delivery) => [delivery.supplierId, delivery]),
+      ),
+  );
   /** Supplier whose quote revisions are expanded. */
   readonly openSupplier = signal('');
   /** Calendar days to the deadline in the organization time zone; `undefined` once it has passed. */
@@ -221,13 +233,25 @@ export class RfqDetailPage {
     );
   }
 
+  emailOf(supplierId: string) {
+    return this.emails().get(supplierId);
+  }
+
+  emailFailureKey(delivery: SupplierDelivery) {
+    return PurchasingUseCases.notificationFailureKey(delivery.failureCode);
+  }
+
   can(action: RfqAction) {
     return SourcingUseCases.can(this.rfq(), action);
   }
 
   async load() {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
-    const [rfq, history] = await Promise.all([this.port.get(id), this.port.history(id)]);
+    const [rfq, history, deliveries] = await Promise.all([
+      this.port.get(id),
+      this.port.history(id),
+      this.port.deliveries(id),
+    ]);
     if (!rfq.ok) {
       this.error.set(rfq.error);
       return;
@@ -236,6 +260,7 @@ export class RfqDetailPage {
     this.loadedAt.set(Date.now());
     this.apply(rfq.value);
     this.history.set(history.ok ? history.value : []);
+    this.deliveries.set(deliveries.ok ? deliveries.value : []);
     if (rfq.value.allowedActions.includes('invite') && this.suppliers().length === 0) {
       const suppliers = await this.masterData.listSuppliers({
         page: 1,
@@ -546,8 +571,12 @@ export class RfqDetailPage {
     this.quoteForm.set(undefined);
     this.reason.set('');
     this.apply(result.value);
-    const history = await this.port.history(result.value.id);
+    const [history, deliveries] = await Promise.all([
+      this.port.history(result.value.id),
+      this.port.deliveries(result.value.id),
+    ]);
     if (history.ok) this.history.set(history.value);
+    if (deliveries.ok) this.deliveries.set(deliveries.value);
     return true;
   }
 }

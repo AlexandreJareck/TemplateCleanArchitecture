@@ -285,6 +285,19 @@
                     }}
                   }
                 </span>
+                @if (emailOf(row.invitation.supplierId); as email) {
+                  <span class="supplier-email" [attr.data-status]="email.status">
+                    {{ 'sourcing.emails.' + email.kind + '.' + email.status | transloco }}
+                    @if (email.status === 'Failed') {
+                      <span>
+                        {{ emailFailureKey(email) | transloco }}.
+                        @if (can('remind')) {
+                          {{ 'sourcing.emails.tryReminder' | transloco }}
+                        }
+                      </span>
+                    }
+                  </span>
+                }
               </div>
               @if (row.state !== 'invited') {
                 <span class="supplier-state">

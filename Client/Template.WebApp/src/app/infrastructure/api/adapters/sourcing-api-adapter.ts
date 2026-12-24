@@ -10,6 +10,7 @@ import type {
   Rfq,
   RfqAction,
   RfqHistoryEntry,
+  SupplierDelivery,
   RfqQuery,
   RfqStatus,
   RfqSummary,
@@ -21,6 +22,7 @@ import type { ComparisonView } from '../generated/models/comparisonView';
 import type { MoneyView } from '../generated/models/moneyView';
 import type { QuoteBody } from '../generated/models/quoteBody';
 import type { QuoteRevisionView } from '../generated/models/quoteRevisionView';
+import type { RfqDeliveriesView } from '../generated/models/rfqDeliveriesView';
 import type { RfqHistoryView } from '../generated/models/rfqHistoryView';
 import type { RfqSummaryView } from '../generated/models/rfqSummaryView';
 import type { RfqView } from '../generated/models/rfqView';
@@ -84,6 +86,14 @@ export class SourcingApiAdapter implements SourcingPort {
 
   history(id: string, signal?: AbortSignal) {
     return this.execute(this.rfqs.getApiV2RequestsForQuotationIdHistory(id), signal, mapHistory);
+  }
+
+  deliveries(id: string, signal?: AbortSignal) {
+    return this.execute(
+      this.rfqs.getApiV2RequestsForQuotationIdDeliveries(id),
+      signal,
+      mapDeliveries,
+    );
   }
 
   create(requisitionId: string, method: SourcingMethod, signal?: AbortSignal) {
@@ -436,6 +446,16 @@ export function mapRfq(value: RfqView): Rfq {
       ACTIONS.includes(action as RfqAction),
     ),
   };
+}
+
+function mapDeliveries(value: RfqDeliveriesView): readonly SupplierDelivery[] {
+  return (value.suppliers ?? []).map((delivery) => ({
+    supplierId: delivery.supplierId ?? '',
+    kind: (delivery.kind ?? 'Invitation') as SupplierDelivery['kind'],
+    status: (delivery.status ?? 'Pending') as SupplierDelivery['status'],
+    failureCode: delivery.failureCode ?? undefined,
+    at: delivery.completedAt ?? delivery.createdAt ?? '',
+  }));
 }
 
 function mapHistory(value: RfqHistoryView): readonly RfqHistoryEntry[] {

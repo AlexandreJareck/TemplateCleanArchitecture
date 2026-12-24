@@ -188,6 +188,18 @@ export interface Rfq extends RfqSummary {
   readonly allowedActions: readonly RfqAction[];
 }
 
+export type SupplierDeliveryKind = 'Invitation' | 'DeadlineExtended' | 'Reminder';
+export type SupplierDeliveryStatus = 'Pending' | 'Sent' | 'Failed' | 'Skipped' | 'Recorded';
+
+/** How the newest notification of an invited supplier ended. */
+export interface SupplierDelivery {
+  readonly supplierId: string;
+  readonly kind: SupplierDeliveryKind;
+  readonly status: SupplierDeliveryStatus;
+  readonly failureCode?: string;
+  readonly at: string;
+}
+
 export interface RfqHistoryEntry {
   readonly sequence: number;
   readonly action: string;
@@ -246,6 +258,7 @@ export interface SourcingPort {
   list(query: RfqQuery, signal?: AbortSignal): Promise<Result<Page<RfqSummary>>>;
   get(id: string, signal?: AbortSignal): Promise<Result<Rfq>>;
   history(id: string, signal?: AbortSignal): Promise<Result<readonly RfqHistoryEntry[]>>;
+  deliveries(id: string, signal?: AbortSignal): Promise<Result<readonly SupplierDelivery[]>>;
   create(requisitionId: string, method: SourcingMethod, signal?: AbortSignal): Promise<Result<Rfq>>;
   invite(rfq: Rfq, supplierId: string, signal?: AbortSignal): Promise<Result<Rfq>>;
   removeInvitation(rfq: Rfq, supplierId: string, signal?: AbortSignal): Promise<Result<Rfq>>;
