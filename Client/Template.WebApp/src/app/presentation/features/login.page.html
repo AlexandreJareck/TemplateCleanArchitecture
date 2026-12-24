@@ -1,30 +1,53 @@
 <app-auth-layout>
   <form class="auth-card" novalidate (submit)="submit($event)">
-    <header class="auth-header">
-      <app-brand-logo class="compact" [size]="44" [showWordmark]="false" />
-      <h1>{{ 'auth.signIn' | transloco }}</h1>
-      <p>{{ 'auth.subtitle' | transloco }}</p>
-    </header>
+    @if (session.codeRequired()) {
+      <header class="auth-header">
+        <app-brand-logo class="compact" [size]="44" [showWordmark]="false" />
+        <h1>{{ 'auth.code.title' | transloco }}</h1>
+        <p>{{ 'auth.code.intro' | transloco }}</p>
+      </header>
+      <div class="field">
+        <label for="code">{{ 'auth.code.label' | transloco }}</label>
+        <input
+          #codeInput
+          id="code"
+          hlmInput
+          autocomplete="one-time-code"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="code-help"
+          [value]="code()"
+          (input)="code.set($any($event.target).value)"
+        />
+        <small id="code-help">{{ 'auth.code.help' | transloco }}</small>
+      </div>
+    } @else {
+      <header class="auth-header">
+        <app-brand-logo class="compact" [size]="44" [showWordmark]="false" />
+        <h1>{{ 'auth.signIn' | transloco }}</h1>
+        <p>{{ 'auth.subtitle' | transloco }}</p>
+      </header>
 
-    @if (expired) {
-      <p class="notice" role="status">{{ 'status.expired.body' | transloco }}</p>
+      @if (expired) {
+        <p class="notice" role="status">{{ 'status.expired.body' | transloco }}</p>
+      }
+
+      <div class="field">
+        <label for="userName">{{ 'auth.userName' | transloco }}</label>
+        <input id="userName" hlmInput autocomplete="username" [formField]="loginForm.userName" />
+      </div>
+
+      <div class="field">
+        <label for="password">{{ 'auth.password' | transloco }}</label>
+        <input
+          id="password"
+          hlmInput
+          type="password"
+          autocomplete="current-password"
+          [formField]="loginForm.password"
+        />
+      </div>
     }
-
-    <div class="field">
-      <label for="userName">{{ 'auth.userName' | transloco }}</label>
-      <input id="userName" hlmInput autocomplete="username" [formField]="loginForm.userName" />
-    </div>
-
-    <div class="field">
-      <label for="password">{{ 'auth.password' | transloco }}</label>
-      <input
-        id="password"
-        hlmInput
-        type="password"
-        autocomplete="current-password"
-        [formField]="loginForm.password"
-      />
-    </div>
 
     @if (session.error(); as error) {
       <div class="feedback" role="alert">
@@ -36,13 +59,21 @@
       </div>
     }
 
-    <a class="auth-link" routerLink="/forgot-password">{{ 'auth.forgot' | transloco }}</a>
+    @if (session.codeRequired()) {
+      <button class="auth-link plain" type="button" (click)="back()">
+        {{ 'auth.code.back' | transloco }}
+      </button>
+    } @else {
+      <a class="auth-link" routerLink="/forgot-password">{{ 'auth.forgot' | transloco }}</a>
+    }
 
     <button
       hlmBtn
       class="submit"
       type="submit"
-      [disabled]="loginForm().invalid() || session.busy()"
+      [disabled]="
+        (session.codeRequired() ? !code().trim() : loginForm().invalid()) || session.busy()
+      "
     >
       {{ (session.busy() ? 'common.loading' : 'auth.enter') | transloco }}
     </button>

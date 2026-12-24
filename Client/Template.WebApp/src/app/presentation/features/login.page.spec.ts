@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
 import { SessionFacade } from '../state/session.facade';
 import {
+  click,
   find,
   provideTestRoute,
   provideTestTransloco,
@@ -15,24 +16,35 @@ import {
 import { LoginPage } from './login.page';
 
 async function render(
-  options: { accepted?: boolean; query?: Record<string, string>; language?: 'pt-BR' } = {},
+  options: {
+    accepted?: boolean;
+    code?: boolean;
+    query?: Record<string, string>;
+    language?: 'pt-BR';
+  } = {},
 ) {
   const error = signal<ApplicationError | undefined>(undefined);
   const busy = signal(false);
+  const codeRequired = signal(options.code ?? false);
   const login = vi.fn(async () => options.accepted ?? true);
+  const confirmCode = vi.fn(async (code: string) => code === '123456');
+  const cancelCode = vi.fn(() => codeRequired.set(false));
   TestBed.configureTestingModule({
     imports: [LoginPage],
     providers: [
       ...provideTestTransloco(options.language),
       ...provideTestRoute({}, {}, options.query),
-      { provide: SessionFacade, useValue: { error, busy, login } },
+      {
+        provide: SessionFacade,
+        useValue: { error, busy, login, codeRequired, confirmCode, cancelCode },
+      },
     ],
   });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(LoginPage);
   await settle(fixture);
   const root = fixture.nativeElement as HTMLElement;
-  return { fixture, root, error, busy, login, navigate };
+  return { fixture, root, error, busy, login, navigate, codeRequired, confirmCode };
 }
 
 describe('LoginPage', () => {
@@ -76,6 +88,45 @@ describe('LoginPage', () => {
     const alert = text(root.querySelector('[role=alert]'));
     expect(alert).toContain('Usuário ou senha inválidos.');
     expect(alert).not.toContain('auth.invalid-credentials');
+  });
+
+  it('asks for the code of the second step and clears the typed password', async () => {
+    const { fixture, root, login, codeRequired, confirmCode, navigate } = await render({
+      accepted: false,
+    });
+    type(root, '#userName', 'demo.user');
+    type(root, '#password', 'synthetic-value');
+    await settle(fixture);
+    login.mockImplementation(async () => {
+      codeRequired.set(true);
+      return false;
+    });
+    submit(root);
+    await settle(fixture);
+    expect(root.querySelector('#password')).toBeNull();
+
+    submit(root); // nothing typed yet
+    expect(confirmCode).not.toHaveBeenCalled();
+    type(root, '#code', '999999');
+    await settle(fixture);
+    submit(root);
+    await settle(fixture);
+    expect(find<HTMLInputElement>(root, '#code').value).toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+
+    type(root, '#code', ' 123456 ');
+    await settle(fixture);
+    submit(root);
+    await settle(fixture);
+    expect(confirmCode).toHaveBeenLastCalledWith('123456');
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('goes back from the code to an empty password', async () => {
+    const { fixture, root } = await render({ code: true });
+    click(root, 'auth.code.back');
+    await settle(fixture);
+    expect(find<HTMLInputElement>(root, '#password').value).toBe('');
   });
 
   it('explains an expired session and blocks a second submit while busy', async () => {

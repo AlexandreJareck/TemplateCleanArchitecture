@@ -37,6 +37,16 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
+.auth-link.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.field small {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
 .auth-link:hover {
   text-decoration: underline;
 }
