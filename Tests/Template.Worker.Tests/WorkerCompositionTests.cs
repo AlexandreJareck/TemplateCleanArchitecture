@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,8 @@ using Template.Application.Interfaces.Files;
 using Template.Application.Interfaces.Reporting;
 using Template.Application.Services.Reporting;
 using Template.Infrastructure.Persistence;
+using Template.Infrastructure.Identity.Contexts;
+using Template.Infrastructure.Identity.Models;
 
 namespace Template.Worker.Tests;
 
@@ -70,6 +73,50 @@ public sealed class WorkerCompositionTests : IClassFixture<WorkerCompositionTest
         (await recipients.FindAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeNull();
         (await recipients.ListActiveMembersAsync("ProcurementManager", CancellationToken.None)).ShouldBeEmpty();
         scope.ServiceProvider.GetService<Template.Application.Interfaces.Access.IAccessTokenIssuer>().ShouldBeNull();
+    }
+
+    /// <summary>APR-018: blocked users are not active, and a user without a display name is greeted by the user name.</summary>
+    [Fact]
+    public async Task InternalRecipients_CarryNameAddressAndState()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<IdentityContext>();
+        var role = new ApplicationRole($"Synthetic{Guid.NewGuid():N}") { Id = Guid.NewGuid() };
+        ApplicationUser User(string? userName, string? name, DateTimeOffset? lockoutEnd = null) =>
+            new() { Id = Guid.NewGuid(), UserName = userName, Name = name!, Email = "user@example.invalid", LockoutEnd = lockoutEnd };
+        var named = User("ana", "Ana");
+        var unnamed = User("bruno", " ", DateTimeOffset.UtcNow.AddDays(-1));
+        var blocked = User(null, "", DateTimeOffset.MaxValue);
+        context.Roles.Add(role);
+        foreach (var user in new[] { named, unnamed, blocked })
+        {
+            context.Users.Add(user);
+            context.UserRoles.Add(new IdentityUserRole<Guid> { RoleId = role.Id, UserId = user.Id });
+        }
+
+        await context.SaveChangesAsync();
+        var recipients = scope.ServiceProvider.GetRequiredService<Template.Application.Interfaces.Email.IInternalRecipients>();
+
+        (await recipients.ListActiveMembersAsync(role.Name!, CancellationToken.None)).ShouldBe([named.Id, unnamed.Id], ignoreOrder: true);
+        (await recipients.FindAsync(named.Id, CancellationToken.None)).ShouldBe(new(named.Id, "Ana", "user@example.invalid", true));
+        (await recipients.FindAsync(unnamed.Id, CancellationToken.None)).ShouldBe(new(unnamed.Id, "bruno", "user@example.invalid", true));
+        (await recipients.FindAsync(blocked.Id, CancellationToken.None)).ShouldBe(new(blocked.Id, "", "user@example.invalid", false));
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void TheUserStore_IsRequiredOnlyWhenEmailsAreOn(string enabled, bool required)
+    {
+        using var host = new WorkerFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("UseInMemoryDatabase", "false");
+            builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=127.0.0.1;Port=1;Database=synthetic");
+            builder.UseSetting("EmailSettings:Enabled", enabled);
+        });
+
+        // Nothing listens on the synthetic address, so the host never starts; only the reason differs.
+        Should.Throw<Exception>(() => host.Services).Message.Contains("ConnectionStrings:IdentityConnection", StringComparison.Ordinal).ShouldBe(required);
     }
 
     /// <summary>Phase 33 (D33-1): both scheduled sweeps resolve their use cases and run without a failure.</summary>
