@@ -18,6 +18,11 @@ services:
     ports:
       - "127.0.0.1:${WORKFLOW_HTTP_PORT}:80"
 
+  mailpit:
+    # Captured e-mails without authentication: published on loopback only.
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
   workflow-monitor:
     # Administrative UI with local authentication disabled: never bind this port beyond loopback.
     ports:
