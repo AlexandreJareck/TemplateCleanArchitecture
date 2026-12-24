@@ -375,7 +375,7 @@
       },
       "file": {
         "too-large": "O arquivo excede o tamanho máximo permitido.",
-        "type-not-allowed": "Tipo de arquivo não permitido.",
+        "type-not-allowed": "O conteúdo do arquivo não corresponde a um tipo permitido.",
         "limit-reached": "O limite de anexos foi atingido.",
         "unavailable": "O arquivo está temporariamente indisponível."
       },
@@ -455,11 +455,6 @@
     "freeLine": "Item livre (sem catálogo)",
     "linePreview": "Prévia do total do item",
     "attachments": "Anexos",
-    "attachmentsNotice": "Nesta versão, a requisição registra apenas os dados do anexo (nome, tipo e tamanho); o arquivo em si não é enviado nem armazenado. Guarde o documento original para consulta.",
-    "fileName": "Nome do arquivo",
-    "mediaType": "Tipo",
-    "length": "Tamanho (bytes)",
-    "addAttachment": "Registrar anexo",
     "submit": "Submeter",
     "discard": "Descartar rascunho",
     "confirmDiscard": "Descartar este rascunho? Esta ação não pode ser desfeita.",
@@ -479,7 +474,6 @@
     "confirmWithdraw": "Retirar submissão",
     "withdrawHelp": "A requisição volta para rascunho com nova revisão e a reserva é liberada.",
     "linesTable": "Tabela de itens",
-    "lengthHint": "Tamanho do arquivo em bytes.",
     "listSummary": "{{open}} em andamento, {{approval}} em aprovação",
     "finished": "Finalizadas",
     "noMatch": "Nenhuma requisição com esses filtros. Escolha outro status ou limpe a busca.",
@@ -933,6 +927,7 @@
     "discrepancyNotesLine": "Observação da divergência da linha {{line}}",
     "discrepancyNotes": "Descreva a divergência",
     "noLines": "Informe a quantidade recebida de pelo menos um item.",
+    "evidenceHint": "Junte a nota de entrega, o canhoto ou fotos do que chegou.",
     "receiptHint": "Quantidades aceitas não podem ultrapassar o saldo do pedido ({{policy}}). O recebedor é o usuário autenticado.",
     "postReceipt": "Registrar recebimento",
     "receiptTitle": "Recebimento {{number}}",
@@ -1055,17 +1050,27 @@
     "Suspended": "Suspenso",
     "Inactive": "Inativo"
   },
-  "attachmentStatuses": {
-    "Pending": "somente dados do anexo"
-  },
-  "mediaTypes": {
-    "pdf": "PDF",
-    "png": "Imagem PNG",
-    "jpeg": "Imagem JPEG",
-    "text": "Texto (.txt)",
-    "csv": "Planilha CSV",
-    "xlsx": "Planilha Excel (.xlsx)",
-    "docx": "Documento Word (.docx)"
+  "attachments": {
+    "list": "Arquivos anexados",
+    "none": "Nenhum arquivo anexado.",
+    "choose": "Escolher arquivos",
+    "drag": "ou arraste os arquivos para cá",
+    "rules": "PDF, PNG, JPG, TXT, CSV, Excel (.xlsx) ou Word (.docx), com até {{size}} MB cada.",
+    "sending": "Enviando…",
+    "download": "Baixar",
+    "remove": "Remover",
+    "onSave": "será anexado ao salvar",
+    "detailsOnly": "só os dados foram registrados, sem o arquivo",
+    "full": "O limite de {{count}} anexos foi atingido.",
+    "optional": "Anexos (opcional)",
+    "refused": {
+      "empty": "o arquivo está vazio.",
+      "tooLarge": "o arquivo tem mais de {{size}} MB.",
+      "typeNotAllowed": "este tipo de arquivo não é aceito.",
+      "tooMany": "são no máximo {{count}} anexos.",
+      "notLinked": "não foi anexado; veja o aviso no alto da tela.",
+      "notSent": "não foi enviado por causa do problema anterior."
+    }
   },
   "problemFields": {
     "requisitionId": "Requisição",

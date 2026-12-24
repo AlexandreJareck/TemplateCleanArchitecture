@@ -1,0 +1,116 @@
+@if (items().length > 0 || uploading()) {
+  <ul class="files" [attr.aria-label]="'attachments.list' | transloco">
+    @for (item of items(); track item.id) {
+      <li>
+        <span class="mark" [attr.data-kind]="kind(item)" aria-hidden="true">{{
+          extension(item)
+        }}</span>
+        <span class="name">
+          <strong>{{ item.fileName }}</strong>
+          <span>
+            {{ item.length | fileSize }}
+            @if (draft()) {
+              · {{ 'attachments.onSave' | transloco }}
+            } @else if (!item.fileId) {
+              · {{ 'attachments.detailsOnly' | transloco }}
+            }
+          </span>
+        </span>
+        @if (item.fileId && !draft()) {
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            [attr.aria-label]="('attachments.download' | transloco) + ': ' + item.fileName"
+            (click)="download(item)"
+          >
+            {{ 'attachments.download' | transloco }}
+          </button>
+        }
+        @if (canRemove() && !item.locked && !busy()) {
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            [attr.aria-label]="('attachments.remove' | transloco) + ': ' + item.fileName"
+            (click)="remove(item)"
+          >
+            {{ 'attachments.remove' | transloco }}
+          </button>
+        }
+      </li>
+    }
+    @if (uploading(); as name) {
+      <li>
+        <span class="mark" data-kind="sending" aria-hidden="true">
+          <ng-icon name="lucideLoaderCircle" />
+        </span>
+        <span class="name">
+          <strong>{{ name }}</strong>
+          <span>{{ 'attachments.sending' | transloco }}</span>
+        </span>
+      </li>
+    }
+  </ul>
+} @else if (!mayAdd()) {
+  <p class="hint">{{ 'attachments.none' | transloco }}</p>
+}
+@if (failed(); as failure) {
+  <p class="failed-name">{{ failure.name }}</p>
+  <app-problem-feedback [error]="failure.error" (reload)="reload.emit()" />
+}
+@if (refused().length > 0) {
+  <div class="refused" role="alert">
+    <ul>
+      @for (item of refused(); track $index) {
+        <li>
+          <strong>{{ item.name }}</strong
+          >: {{ 'attachments.refused.' + item.reason | transloco: limits }}
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (mayAdd()) {
+  <p class="sr-only" role="status">
+    @if (uploading(); as name) {
+      {{ 'attachments.sending' | transloco }} {{ name }}
+    }
+  </p>
+  @if (full()) {
+    <p class="hint">{{ 'attachments.full' | transloco: limits }}</p>
+  } @else {
+    <div
+      class="drop"
+      [class.over]="over()"
+      (dragover)="over.set(true)"
+      (dragleave)="over.set(false)"
+      (drop)="dropped($event)"
+    >
+      <ng-icon name="lucideUpload" aria-hidden="true" />
+      <button
+        #picker
+        hlmBtn
+        variant="outline"
+        type="button"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="choose(fileInput)"
+      >
+        {{ 'attachments.choose' | transloco }}
+      </button>
+      <span class="drag-hint">{{ 'attachments.drag' | transloco }}</span>
+      <span class="hint">{{ 'attachments.rules' | transloco: limits }}</span>
+      <input
+        #fileInput
+        type="file"
+        multiple
+        hidden
+        [accept]="accept"
+        (change)="picked(fileInput)"
+      />
+    </div>
+  }
+}
