@@ -242,6 +242,9 @@ public sealed record GetRfqQuery(Guid Id) : IRequest<Result<RfqView>>;
 
 public sealed record GetRfqHistoryQuery(Guid Id) : IRequest<Result<RfqHistoryView>>;
 
+/// <summary>SRC-022: how the newest notification of each supplier ended. It changes without a new RFQ version.</summary>
+public sealed record GetRfqDeliveriesQuery(Guid Id) : IRequest<Result<RfqDeliveriesView>>;
+
 /// <summary>RFQ list; <see cref="Status"/> is comma-separated; <see cref="Q"/> matches the RFQ or requisition number.</summary>
 public sealed record ListRfqsQuery(
     int? Page = null,
@@ -253,9 +256,11 @@ public sealed record ListRfqsQuery(
     string? Q = null) : IRequest<Result<PagedResult<RfqSummaryView>>>;
 
 /// <summary>Reads require <c>sourcing.rfqs.manage</c> or <c>sourcing.quotes.read</c>; commercial details follow SRC-021.</summary>
-public sealed class RfqQueryHandlers(IRequestForQuotationRepository rfqs, SourcingAccess access, IUserDisplayNames displayNames) :
+public sealed class RfqQueryHandlers(
+    IRequestForQuotationRepository rfqs, SourcingAccess access, IUserDisplayNames displayNames, IRfqDeliveryReader deliveries) :
     IRequestHandler<GetRfqQuery, Result<RfqView>>,
     IRequestHandler<GetRfqHistoryQuery, Result<RfqHistoryView>>,
+    IRequestHandler<GetRfqDeliveriesQuery, Result<RfqDeliveriesView>>,
     IRequestHandler<ListRfqsQuery, Result<PagedResult<RfqSummaryView>>>
 {
     public const string DefaultSort = "-createdAt";
@@ -276,6 +281,15 @@ public sealed class RfqQueryHandlers(IRequestForQuotationRepository rfqs, Sourci
         return rfq is null
             ? SourcingAudit.NotFound()
             : RfqHistoryView.From(rfq, await displayNames.ResolveAsync(RfqHistoryView.ActorIds(rfq), cancellationToken));
+    }
+
+    public async Task<Result<RfqDeliveriesView>> Handle(GetRfqDeliveriesQuery request, CancellationToken cancellationToken)
+    {
+        if (!await access.MayReadAsync(cancellationToken))
+            return ProcurementWriter.Forbidden();
+        return await rfqs.FindAsync(request.Id, cancellationToken) is null
+            ? SourcingAudit.NotFound()
+            : new RfqDeliveriesView(request.Id, (await deliveries.ListLatestAsync(request.Id, cancellationToken)).Select(RfqDeliveryView.From).ToArray());
     }
 
     public async Task<Result<PagedResult<RfqSummaryView>>> Handle(ListRfqsQuery request, CancellationToken cancellationToken)

@@ -46,6 +46,17 @@ public interface IRfqNumberAllocator
     Task<long> NextAsync(int year, CancellationToken cancellationToken);
 }
 
+/// <summary>Newest notification of one invited supplier; <see cref="Channel"/> tells an e-mail from a local record.</summary>
+public sealed record SupplierDelivery(
+    Guid SupplierId, string Template, string Channel, string Status, string? FailureCode, DateTime CreatedAtUtc, DateTime? CompletedAtUtc);
+
+/// <summary>Read side of the notification deliveries of an RFQ (SRC-022).</summary>
+public interface IRfqDeliveryReader
+{
+    /// <summary>The newest delivery of each supplier.</summary>
+    Task<IReadOnlyList<SupplierDelivery>> ListLatestAsync(Guid rfqId, CancellationToken cancellationToken);
+}
+
 /// <summary>Current supplier identity and status for invitations, publish, close and award checks (SUP-003, SRC-003).</summary>
 public interface ISupplierSnapshotReader
 {

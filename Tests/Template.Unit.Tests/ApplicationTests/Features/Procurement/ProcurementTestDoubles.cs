@@ -158,7 +158,17 @@ internal sealed partial class ProcurementTestDoubles
         return new(Rfqs, new SourcingAccess(writer), new AttachmentFiles(Files, writer), writer);
     }
 
-    public RfqQueryHandlers RfqQueries() => new(Rfqs, new SourcingAccess(NewWriter()), DisplayNames);
+    public RfqQueryHandlers RfqQueries() => new(Rfqs, new SourcingAccess(NewWriter()), DisplayNames, RfqDeliveries);
+
+    public FakeRfqDeliveries RfqDeliveries { get; } = new();
+
+    internal sealed class FakeRfqDeliveries : Template.Application.Interfaces.Sourcing.IRfqDeliveryReader
+    {
+        public List<Template.Application.Interfaces.Sourcing.SupplierDelivery> Items { get; } = [];
+
+        public Task<IReadOnlyList<Template.Application.Interfaces.Sourcing.SupplierDelivery>> ListLatestAsync(Guid rfqId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Template.Application.Interfaces.Sourcing.SupplierDelivery>>(Items);
+    }
 
     public RequisitionQueryHandlers Queries()
     {
