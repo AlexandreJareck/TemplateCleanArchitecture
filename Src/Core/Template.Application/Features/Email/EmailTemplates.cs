@@ -4,7 +4,9 @@ using System.Net;
 using System.Text;
 using Template.Application.Features.Purchasing;
 using Template.Application.Messaging.Procurement;
+using Template.Domain.Approvals;
 using Template.Domain.Purchasing;
+using Template.Domain.Reporting;
 using Template.Domain.Sourcing;
 
 namespace Template.Application.Features.Email;
@@ -15,17 +17,82 @@ public sealed record EmailContent(string Subject, string TextBody, string HtmlBo
 public sealed record EmailContext(string OrganizationName, string TimeZone, string ContactName, string SupplierName, string Country);
 
 /// <summary>
-/// Versioned supplier messages, in Portuguese for suppliers in Brazil and in English for the others. A message never
-/// names another supplier, an estimate or an internal reason. Every value is HTML-encoded.
+/// Versioned messages. Suppliers read Portuguese in Brazil and English elsewhere, and never another supplier, an
+/// estimate or an internal reason. Internal users read Portuguese, the default language of the web application. Every
+/// value is HTML-encoded.
 /// </summary>
 public static class EmailTemplates
 {
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
-    public static bool Supports(string template) =>
-        template is RfqNotificationPlanner.InvitationTemplate or RfqNotificationPlanner.DeadlineExtendedTemplate
-            or RfqNotificationPlanner.ReminderTemplate or PurchasingAudit.SupplierNotificationTemplate;
+    /// <summary>Context of an internal reader; there is no supplier and the language is Portuguese.</summary>
+    public static EmailContext Internal(string organizationName, string timeZone, string userName) =>
+        new(organizationName, timeZone, userName, string.Empty, "BR");
+
+    /// <summary>Messages about the end of an approval, read by the requester and the buyer.</summary>
+    public static bool IsApprovalOutcome(string template) => OutcomeOf(template) is not null;
+
+    /// <summary>State of the approval that an outcome message announces, or <c>null</c> for a message about an open step.</summary>
+    public static ApprovalStatus? OutcomeOf(string template) => template switch
+    {
+        RfqNotificationPlanner.ApprovalApprovedTemplate => ApprovalStatus.Approved,
+        RfqNotificationPlanner.ApprovalRejectedTemplate => ApprovalStatus.Rejected,
+        RfqNotificationPlanner.ApprovalExpiredTemplate => ApprovalStatus.Expired,
+        _ => null
+    };
+
+    public static EmailContent Approval(string template, ApprovalInstance approval, EmailContext context, string? link)
+    {
+        ArgumentNullException.ThrowIfNull(approval);
+        ArgumentNullException.ThrowIfNull(context);
+        var number = approval.RequisitionNumber;
+        var (subject, intro) = template switch
+        {
+            RfqNotificationPlanner.ApprovalAssignedTemplate => ($"Aprovação pendente: {number}", "Uma compra espera a sua decisão."),
+            RfqNotificationPlanner.ApprovalReminderTemplate => ($"Lembrete de aprovação: {number}", "Esta compra ainda espera a sua decisão, e o prazo está chegando."),
+            RfqNotificationPlanner.ApprovalEscalatedTemplate => ($"Aprovação escalada: {number}",
+                "O prazo do aprovador anterior terminou sem resposta. A decisão agora é sua ou do seu grupo."),
+            RfqNotificationPlanner.ApprovalApprovedTemplate => ($"Compra aprovada: {number}", "A compra foi aprovada. O pedido segue para emissão."),
+            RfqNotificationPlanner.ApprovalRejectedTemplate => ($"Compra recusada: {number}", "A compra foi recusada. O motivo está no sistema."),
+            RfqNotificationPlanner.ApprovalExpiredTemplate => ($"Aprovação expirada: {number}", "O prazo de aprovação terminou sem uma decisão."),
+            _ => throw new ArgumentOutOfRangeException(nameof(template), template, "The template is not an approval message.")
+        };
+        var details = new List<(string, string)>
+        {
+            ("Requisição", number),
+            ("Valor", $"{approval.BaseCurrency} {approval.AmountEvaluated.ToString("N2", Portuguese)}")
+        };
+        if (!IsApprovalOutcome(template) && approval.CurrentStep is { DueAtUtc: { } due } step)
+        {
+            details.Add(("Nível", $"{step.Level} de {approval.FinalLevel}"));
+            details.Add(("Decidir até", LocalTime(due, context, pt: true)));
+        }
+
+        return Compose(context, true, subject, intro, details, [], "Você recebe esta mensagem porque participa desta compra.",
+            IsApprovalOutcome(template) ? "Ver detalhes" : "Abrir aprovação", link);
+    }
+
+    public static EmailContent Report(ReportJob job, EmailContext context, string? link)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(context);
+        var name = job.ReportType switch
+        {
+            ReportType.RequisitionPdf => "Requisição de compra (PDF)",
+            ReportType.QuoteComparisonPdf => "Comparação de propostas (PDF)",
+            ReportType.BudgetConsumptionXlsx => "Consumo do orçamento (Excel)",
+            ReportType.SupplierQuotesXlsx => "Propostas por fornecedor (Excel)",
+            _ => throw new ArgumentOutOfRangeException(nameof(job), job.ReportType, "The report is not announced to a user.")
+        };
+        var ready = job.Status == ReportJobStatus.Ready;
+        var details = new List<(string, string)> { ("Relatório", name), ("Dados de", LocalTime(job.AsOfUtc, context, pt: true)) };
+        if (ready && job.ExpiresAtUtc is { } expires)
+            details.Add(("Disponível até", LocalTime(expires, context, pt: true)));
+        return Compose(context, true, ready ? $"Relatório pronto: {name}" : $"Relatório não gerado: {name}",
+            ready ? "O relatório que você pediu está pronto para baixar." : "Não foi possível gerar o relatório que você pediu. Você pode pedir de novo.",
+            details, [], "Você recebe esta mensagem porque pediu este relatório.", "Abrir relatórios", link);
+    }
 
     public static EmailContent Quotation(string template, RequestForQuotation rfq, EmailContext context)
     {
@@ -87,7 +154,7 @@ public static class EmailTemplates
 
     private static EmailContent Compose(
         EmailContext context, bool pt, string subject, string intro, IReadOnlyList<(string Label, string Value)> details,
-        IReadOnlyList<string[]> items, string closing)
+        IReadOnlyList<string[]> items, string closing, string? linkLabel = null, string? link = null)
     {
         var greeting = pt ? $"Olá, {context.ContactName}." : $"Hello, {context.ContactName}.";
         string[] headers = pt ? ["Item", "Descrição", "Quantidade"] : ["Item", "Description", "Quantity"];
@@ -102,6 +169,8 @@ public static class EmailTemplates
                 text.AppendLine($"{item[0]}. {item[1]} - {item[2]}");
         }
 
+        if (link is not null)
+            text.AppendLine().AppendLine($"{linkLabel}: {link}");
         text.AppendLine().AppendLine(closing).AppendLine().AppendLine(context.OrganizationName);
 
         const string cell = "padding:8px 12px 8px 0;border-bottom:1px solid #e6dfe8;text-align:left;vertical-align:top";
@@ -126,6 +195,9 @@ public static class EmailTemplates
             html.Append("</table>");
         }
 
+        if (link is not null)
+            html.Append("<p style=\"margin:24px 0 0\"><a style=\"display:inline-block;padding:12px 20px;border-radius:12px;background:#ff7dbb;color:#15121d;font-weight:bold;text-decoration:none\" ")
+                .Append($"href=\"{Encode(link)}\">{Encode(linkLabel!)}</a></p>");
         html.Append($"<p style=\"margin:24px 0 0\">{Encode(closing)}</p></div></div></body></html>");
         return new EmailContent(subject, text.ToString(), html.ToString());
     }
