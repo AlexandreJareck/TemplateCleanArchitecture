@@ -10,7 +10,8 @@ public static class DefaultBasicUser
         var defaultUser = new ApplicationUser
         {
             UserName = "Admin",
-            Email = "Admin@Admin.com",
+            // Reserved domain: internal e-mails must never reach a real address.
+            Email = "admin@example.invalid",
             Name = "Alexandre",
             PhoneNumber = "99999999999",
             EmailConfirmed = true,
