@@ -7,12 +7,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shouldly;
 using Template.Application.Common.Results;
+using Template.Application.Features.Access.Links;
 using Template.Application.Features.Access.Users;
 using Template.Application.Interfaces;
 using Template.Application.Interfaces.Access;
 using Template.Application.Security;
 using Template.Application.Services.Access;
 using Template.Application.Services.MasterData;
+using Template.Domain.Access;
 using Template.Domain.Auditing;
 using Template.Infrastructure.Identity;
 using Template.Infrastructure.Identity.Contexts;
@@ -56,6 +58,9 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         services.AddScoped<ISessionRevocationService, SessionRevocationService>();
         services.AddScoped<MasterDataWriter>();
         services.AddScoped<UserCommandHandlers>();
+        services.AddSingleton(new AccessLinkChannel(true));
+        services.AddScoped<AccessLinkService>();
+        services.AddScoped<AccessLinkHandlers>();
         provider = services.BuildServiceProvider();
 
         await using var scope = provider.CreateAsyncScope();
@@ -173,6 +178,51 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         await RemoveRolesAsync(actor);
     }
 
+    [Fact]
+    public async Task T_SEC_011_e_ParallelUsesOfOneLink_ChangeThePasswordOnce()
+    {
+        var user = await AddAsync(SeededRoles.Buyer, "one.use@example.invalid");
+        (await LinksAsync(handlers => handlers.Handle(new RequestAccessLinkCommand("ONE.USE@example.invalid"), default))).IsSuccess.ShouldBeTrue();
+        var (token, hash) = provider.GetRequiredService<IAccessLinkTokens>().Create();
+        await using (var context = fixture.CreateContext())
+        {
+            var link = await context.Set<AccessLink>().SingleAsync(candidate => candidate.Id == user);
+            link.Issue(hash, DateTime.UtcNow);
+            await context.SaveChangesAsync();
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(index =>
+            LinksAsync(handlers => handlers.Handle(new RedeemAccessLinkCommand(token, $"{Password}{index}"), default))));
+
+        results.Count(result => result.IsSuccess).ShouldBe(1);
+        results.Where(result => !result.IsSuccess).ShouldAllBe(result => result.Error!.Code == ProblemCodes.AccessLinkInvalid);
+        await using var check = fixture.CreateContext();
+        (await check.Set<AuditRecord>().CountAsync(record => record.ResourceId == user.ToString() && record.Action == "access.link.used")).ShouldBe(1);
+        var stored = await check.Set<AccessLink>().AsNoTracking().SingleAsync(candidate => candidate.Id == user);
+        stored.TokenHash.ShouldBeNull();
+        stored.ClosedAtUtc.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task T_SEC_012_c_ParallelRequests_QueueOneMessage_AndAllGetTheSameAnswer()
+    {
+        var address = $"{Guid.NewGuid():N}@example.invalid";
+        var user = await AddAsync(SeededRoles.Buyer, address);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            LinksAsync(handlers => handlers.Handle(new RequestAccessLinkCommand(address), default))));
+
+        results.ShouldAllBe(result => result.IsSuccess);
+        await using var context = fixture.CreateContext();
+        (await context.Set<Template.Infrastructure.Persistence.Messaging.NotificationDelivery>().CountAsync(delivery => delivery.RecipientId == user)).ShouldBe(1);
+    }
+
+    private async Task<Result> LinksAsync(Func<AccessLinkHandlers, Task<Result>> run)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await run(scope.ServiceProvider.GetRequiredService<AccessLinkHandlers>());
+    }
+
     private async Task<Result<UserView>> RunAsync(
         Guid actor, Guid target, Func<UserCommandHandlers, long, Task<Result<UserView>>> run)
     {
@@ -188,11 +238,11 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         return (await scope.ServiceProvider.GetRequiredService<IUserAdministration>().FindAsync(id, default))!;
     }
 
-    private async Task<Guid> AddAsync(string role)
+    private async Task<Guid> AddAsync(string role, string? email = null)
     {
         await using var scope = provider.CreateAsyncScope();
         var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser { UserName = $"syn{Guid.NewGuid():N}", Name = "Synthetic" };
+        var user = new ApplicationUser { UserName = $"syn{Guid.NewGuid():N}", Name = "Synthetic", Email = email };
         (await manager.CreateAsync(user, Password)).Succeeded.ShouldBeTrue();
         (await manager.AddToRoleAsync(user, role)).Succeeded.ShouldBeTrue();
         return user.Id;
