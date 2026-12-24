@@ -38,6 +38,7 @@ const buyerPermissions = [
 ];
 const receiverPermissions = [
   'organization.read',
+  'files.upload',
   'receiving.receipts.create',
   'receiving.receipts.read',
   'receiving.receipts.correct',
@@ -362,6 +363,8 @@ async function installFixture(
         body: '%PDF-1.7 e2e',
         headers: { 'Content-Disposition': 'attachment; filename="pedido.pdf"' },
       });
+    if (path === '/api/v2/files' && method === 'POST')
+      return json({ id: 'file-1', fileName: 'nota.pdf', mediaType: 'x', length: 2048 }, 201);
     if (path === '/api/v2/receipts' && method === 'GET')
       return json({
         items: state.receipts,
@@ -373,6 +376,7 @@ async function installFixture(
     if (path === '/api/v2/receipts' && method === 'POST') {
       const body = request.postDataJSON() as {
         lines: { received: string; accepted: string; rejected: string }[];
+        attachments: { fileId: string }[];
       };
       state.receiptBodies.push({ ...body, key: headers['idempotency-key'] });
       const line = body.lines[0]!;
@@ -399,6 +403,14 @@ async function installFixture(
         Number(line.received),
         accepted,
         Number(line.rejected),
+        {
+          attachments: body.attachments.map(({ fileId }) => ({
+            id: `a-${fileId}`,
+            fileId,
+            fileName: 'nota.pdf',
+            length: 2048,
+          })),
+        },
       );
       state.receipts.push(posted);
       return json({ receipt: posted, purchaseOrder: current() }, 201);
@@ -520,11 +532,18 @@ test('receiver records a partial receipt with a discrepancy, sees the remaining 
   await expect(page.getByText('Selecione o tipo de divergência.')).toBeVisible();
   await page.getByLabel('Tipo de divergência da linha 1').selectOption('Damaged');
   await page.getByLabel('Observação da divergência da linha 1').fill('Duas caixas amassadas');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'nota.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4'),
+  });
+  await expect(page.getByText('será anexado ao salvar')).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await page.getByRole('button', { name: 'Registrar recebimento' }).click();
 
   await expect(page.getByRole('heading', { name: 'Recebimento RCV-2027-000001' })).toBeVisible();
   await expect(page.locator('tr[data-line="1"]')).toContainText('Avaria');
+  await expect(page.getByRole('button', { name: 'Baixar: nota.pdf' })).toBeVisible();
   await expect(page.locator('[data-status="PartiallyReceived"]')).toBeVisible();
   expect(state.receiptBodies[0]).toMatchObject({
     lines: [

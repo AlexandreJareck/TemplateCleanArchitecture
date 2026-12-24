@@ -10,6 +10,8 @@ interface RequisitionState {
   version: number;
   status: string;
   lines: object[];
+  attachments: { id: string; fileId: string | null; fileName: string; length: number }[];
+  uploads: string[];
   total: string;
   available: string;
   conflictOnFirstLine: boolean;
@@ -26,6 +28,7 @@ const requester = {
   permissions: [
     'organization.read',
     'catalog.read',
+    'files.upload',
     'requisitions.create',
     'requisitions.submit',
     'requisitions.cancel-own',
@@ -51,7 +54,7 @@ function requisition(state: RequisitionState) {
     revision: 1,
     createdAt: '2027-03-01T13:00:00Z',
     lines: state.lines,
-    attachments: [],
+    attachments: state.attachments,
     submissions:
       state.status === 'Draft'
         ? []
@@ -66,6 +69,8 @@ async function installFixture(page: Page, overrides: Partial<RequisitionState> =
     version: 1,
     status: 'Draft',
     lines: [],
+    attachments: [],
+    uploads: [],
     total: '0.00',
     available: '1000.00',
     conflictOnFirstLine: false,
@@ -175,6 +180,31 @@ async function installFixture(page: Page, overrides: Partial<RequisitionState> =
         },
       ];
       state.total = '300.00';
+      state.version += 1;
+      return json(requisition(state));
+    }
+    if (path === '/api/v2/files' && method === 'POST') {
+      const body = request.postDataBuffer()!.toString('latin1');
+      const fileName = /filename="([^"]+)"/.exec(body)![1]!;
+      expect(body).toContain('purchase-requisition');
+      if (fileName === 'fora-do-ar.pdf')
+        return json({ code: 'file.unavailable', traceId: 'trace-503' }, 503);
+      state.uploads.push(fileName);
+      return json({ id: `file-${fileName}`, fileName, mediaType: 'x', length: 2048 }, 201);
+    }
+    if (path === '/api/v2/files/file-escopo.pdf/content')
+      return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4 escopo' });
+    if (path === '/api/v2/purchase-requisitions/r1/attachments') {
+      if (ifMatch !== `"${state.version}"`)
+        return json({ code: 'concurrency.version-mismatch' }, 412);
+      const { fileId } = request.postDataJSON() as { fileId: string };
+      const id = `a${state.uploads.length}`;
+      state.attachments.push({ id, fileId, fileName: fileId.slice(5), length: 2048 });
+      state.version += 1;
+      return json(requisition(state));
+    }
+    if (path.startsWith('/api/v2/purchase-requisitions/r1/attachments/') && method === 'DELETE') {
+      state.attachments = state.attachments.filter((item) => !path.endsWith(`/${item.id}`));
       state.version += 1;
       return json(requisition(state));
     }
@@ -381,3 +411,53 @@ test('insufficient budget is explained, the draft stays editable, and the list c
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sair em todos os dispositivos' })).toBeVisible();
 });
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`requester attaches, downloads and removes files in the ${colorScheme} theme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const old = { id: 'a0', fileId: null, fileName: 'antigo.pdf', length: 900 };
+    const state = await installFixture(page, { attachments: [old] });
+    await login(page);
+    await page.goto('/requisitions/r1/edit');
+    const files = page.getByRole('list', { name: 'Arquivos anexados' });
+    await expect(files.getByText('só os dados foram registrados')).toBeVisible();
+    await expect(files.getByRole('button', { name: /^Baixar/ })).toHaveCount(0);
+
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Escolher arquivos' }).click();
+    const pdf = (name: string) => ({
+      name,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+    await (
+      await chooser
+    ).setFiles([
+      pdf('escopo.pdf'),
+      { name: 'instalar.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') },
+      { name: 'grande.pdf', mimeType: '', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) },
+      pdf('foto.png'),
+    ]);
+    await expect(files.getByText('foto.png')).toBeVisible();
+    expect(state.uploads).toEqual(['escopo.pdf', 'foto.png']);
+    const refused = page.getByRole('alert');
+    await expect(refused).toContainText('instalar.exe: este tipo de arquivo não é aceito.');
+    await expect(refused).toContainText('grande.pdf: o arquivo tem mais de 10 MB.');
+    expect(await axeViolations(page)).toEqual([]);
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Baixar: escopo.pdf' }).click();
+    expect((await download).suggestedFilename()).toBe('escopo.pdf');
+    await page.getByRole('button', { name: 'Remover: foto.png' }).click();
+    await expect(files.getByText('foto.png')).toHaveCount(0);
+
+    await page.locator('input[type=file]').setInputFiles([pdf('fora-do-ar.pdf'), pdf('b.pdf')]);
+    await expect(page.getByText('O arquivo está temporariamente indisponível.')).toBeVisible();
+    await expect(refused.getByText('b.pdf')).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 780 });
+    expect(await axeViolations(page)).toEqual([]);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(360);
+  });
