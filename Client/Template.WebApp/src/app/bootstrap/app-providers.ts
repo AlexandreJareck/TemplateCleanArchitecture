@@ -14,6 +14,7 @@ import { AuditApiAdapter } from '@infrastructure/api/adapters/audit-api-adapter'
 import { OrganizationApiAdapter } from '@infrastructure/api/adapters/organization-api-adapter';
 import { PurchasingApiAdapter } from '@infrastructure/api/adapters/purchasing-api-adapter';
 import { DepartmentApiReader } from '@infrastructure/api/adapters/department-api-reader';
+import { FileApiAdapter } from '@infrastructure/api/adapters/file-api-adapter';
 import { MasterDataApiAdapter } from '@infrastructure/api/adapters/master-data-api-adapter';
 import { ProcurementApiAdapter } from '@infrastructure/api/adapters/procurement-api-adapter';
 import { ReportApiAdapter } from '@infrastructure/api/adapters/report-api-adapter';
@@ -27,6 +28,7 @@ import {
   ORGANIZATION_SETTINGS_PORT,
   PURCHASING_PORT,
   BUDGET_PORT,
+  FILE_PORT,
   MASTER_DATA_PORT,
   REPORT_PORT,
   REQUISITION_PORT,
@@ -77,6 +79,7 @@ export function createAppConfig(runtimeConfig: RuntimeConfig): ApplicationConfig
       { provide: REPORT_PORT, useExisting: ReportApiAdapter },
       { provide: APPROVAL_PORT, useExisting: ApprovalApiAdapter },
       { provide: PURCHASING_PORT, useExisting: PurchasingApiAdapter },
+      { provide: FILE_PORT, useExisting: FileApiAdapter },
       { provide: AUDIT_PORT, useExisting: AuditApiAdapter },
       { provide: ORGANIZATION_SETTINGS_PORT, useExisting: OrganizationApiAdapter },
       { provide: USER_DIRECTORY_PORT, useExisting: OrganizationApiAdapter },
