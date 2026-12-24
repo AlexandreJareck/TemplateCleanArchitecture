@@ -227,6 +227,9 @@
           @if (user.mustChangePassword) {
             <span>{{ 'users.waitingPassword' | transloco }}</span>
           }
+          @if (user.twoStepEnabled) {
+            <span>{{ 'users.twoStepOn' | transloco }}</span>
+          }
         </p>
         @if (isSelf()) {
           <p class="hint">{{ 'users.self' | transloco }}</p>
@@ -255,6 +258,17 @@
             >
               <ng-icon name="lucideKeyRound" aria-hidden="true" />{{ 'users.reset' | transloco }}
             </button>
+            @if (user.twoStepEnabled) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="pending.set('twoStep')"
+              >
+                {{ 'users.removeTwoStep' | transloco }}
+              </button>
+            }
             @if (user.active) {
               <button
                 hlmBtn

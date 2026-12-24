@@ -102,6 +102,18 @@ export class UserAdministrationApiAdapter implements UserAdministrationPort {
     );
   }
 
+  removeTwoStep(user: UserDetail, reason: string, signal?: AbortSignal) {
+    return execute(
+      this.users.postApiV2UsersIdRemoveTwoStep(
+        user.id,
+        { reason },
+        { headers: { ...ifMatch(user), 'Idempotency-Key': crypto.randomUUID() } },
+      ),
+      signal,
+      mapDetail,
+    );
+  }
+
   resetPassword(user: UserDetail, temporaryPassword: string, signal?: AbortSignal) {
     return execute(
       this.users.postApiV2UsersIdResetPassword(
@@ -134,6 +146,7 @@ function mapDetail(value: UserView): UserDetail {
     ...mapSummary(value),
     email: value.email ?? '',
     mustChangePassword: value.mustChangePassword ?? false,
+    twoStepEnabled: value.twoStepEnabled ?? false,
     version: value.version ?? '',
   };
 }
