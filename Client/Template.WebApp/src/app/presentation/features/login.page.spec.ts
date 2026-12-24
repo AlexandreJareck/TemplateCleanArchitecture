@@ -112,6 +112,7 @@ describe('LoginPage', () => {
     submit(root);
     await settle(fixture);
     expect(find<HTMLInputElement>(root, '#code').value).toBe('');
+    expect(document.activeElement).toBe(find(root, '#code'));
     expect(navigate).not.toHaveBeenCalled();
 
     type(root, '#code', ' 123456 ');

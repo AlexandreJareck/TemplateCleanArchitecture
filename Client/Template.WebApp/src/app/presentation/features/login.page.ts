@@ -69,7 +69,10 @@ export class LoginPage {
     const code = this.code().trim();
     if (!code || this.session.busy()) return;
     if (await this.session.confirmCode(code)) await this.router.navigateByUrl('/');
-    else this.code.set('');
+    else {
+      this.code.set('');
+      this.codeInput()?.nativeElement.focus();
+    }
   }
 
   private forgetPassword() {
