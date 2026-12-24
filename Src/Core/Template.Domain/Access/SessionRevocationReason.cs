@@ -10,5 +10,6 @@ public enum SessionRevocationReason
     PasswordChanged,
     FamilyLimitExceeded,
     AccountDeactivated,
-    PasswordReset
+    PasswordReset,
+    TwoStepRemoved
 }
