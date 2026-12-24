@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using Template.Application.Features.Purchasing;
 using Template.Application.Messaging.Procurement;
+using Template.Domain.Access;
 using Template.Domain.Approvals;
 using Template.Domain.Purchasing;
 using Template.Domain.Reporting;
@@ -71,6 +72,21 @@ public static class EmailTemplates
 
         return Compose(context, true, subject, intro, details, [], "Você recebe esta mensagem porque participa desta compra.",
             IsApprovalOutcome(template) ? "Ver detalhes" : "Abrir aprovação", link);
+    }
+
+    public static EmailContent Access(AccessLink accessLink, EmailContext context, string link)
+    {
+        ArgumentNullException.ThrowIfNull(accessLink);
+        ArgumentNullException.ThrowIfNull(context);
+        var first = accessLink.Purpose == AccessLinkPurpose.FirstAccess;
+        return Compose(context, true,
+            first ? "Crie a sua senha de acesso" : "Redefinição de senha",
+            first ? $"Você tem acesso ao sistema de compras de {context.OrganizationName}. Crie a sua senha para entrar."
+                : "Recebemos um pedido para trocar a sua senha. A senha atual continua valendo até você escolher outra.",
+            [("Link válido até", LocalTime(accessLink.ExpiresAtUtc!.Value, context, pt: true)), ("Uso", "Uma única vez")], [],
+            first ? "Se você não esperava esta mensagem, ignore-a e avise o administrador do sistema."
+                : "Se não foi você que pediu, ignore esta mensagem: nada muda na sua conta.",
+            first ? "Criar senha" : "Escolher nova senha", link);
     }
 
     public static EmailContent Report(ReportJob job, EmailContext context, string? link)
