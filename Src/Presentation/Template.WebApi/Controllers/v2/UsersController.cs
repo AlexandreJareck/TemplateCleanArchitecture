@@ -49,13 +49,18 @@ public sealed class UsersController(ISender sender, ApiResultMapper resultMapper
     public Task<IActionResult> Get(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new GetUserQuery(id), view => Versioned(view, view.Version), cancellationToken);
 
-    /// <summary>Create an active user with a temporary password (USR-001, USR-002).</summary>
+    /// <summary>Create an active user (USR-001, USR-002, USR-007).</summary>
+    /// <remarks>
+    /// Without <c>temporaryPassword</c> the user receives an e-mail with a link to choose the password; <c>email</c> is then
+    /// required, and an installation without e-mail answers 503.
+    /// </remarks>
     [HttpPost]
     [HasPermission(Permissions.AccessUsersManage)]
-    [ProblemCodes(ProblemCodes.Validation, ProblemCodes.UserNameDuplicate, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
+    [ProblemCodes(ProblemCodes.Validation, ProblemCodes.UserNameDuplicate, ProblemCodes.AccessLinkUnavailable, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
     [ProducesResponseType(typeof(UserView), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public Task<IActionResult> Create([FromBody] CreateUserRequest request, CancellationToken cancellationToken) =>
         SendAsync(new CreateUserCommand(request.UserName, request.DisplayName, request.Email, request.TemporaryPassword, request.Roles),
             view => CreatedVersioned($"/api/v2/users/{view.UserId}", view, view.Version), cancellationToken);
@@ -117,6 +122,20 @@ public sealed class UsersController(ISender sender, ApiResultMapper resultMapper
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, "application/problem+json")]
     public Task<IActionResult> Reactivate(Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReasonRequest? request, CancellationToken cancellationToken) =>
         SendAsync(new ReactivateUserCommand(id, IfMatch, request?.Reason), view => Versioned(view, view.Version), cancellationToken);
+
+    /// <summary>Send a link by e-mail to choose a password (USR-007). The current password keeps working until then. Requires <c>Idempotency-Key</c>.</summary>
+    [HttpPost("{id:guid}/access-link")]
+    [HasPermission(Permissions.AccessUsersManage)]
+    [RequireIdempotencyKey]
+    [ProblemCodes(ProblemCodes.Validation, ProblemCodes.InvalidTransition, ProblemCodes.UserSelfAdministration, ProblemCodes.AccessLinkUnavailable, ProblemCodes.NotFound,
+        ProblemCodes.IdempotencyKeyRequired, ProblemCodes.IdempotencyKeyReused, ProblemCodes.IdempotencyInProgress, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
+    [ProducesResponseType(typeof(UserView), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public Task<IActionResult> SendAccessLink(Guid id, CancellationToken cancellationToken) =>
+        SendAsync(new SendAccessLinkCommand(id), view => Versioned(view, view.Version), cancellationToken);
 
     /// <summary>Set a new temporary password and end every session (USR-002, USR-004). Requires <c>If-Match</c>.</summary>
     [HttpPost("{id:guid}/reset-password")]
