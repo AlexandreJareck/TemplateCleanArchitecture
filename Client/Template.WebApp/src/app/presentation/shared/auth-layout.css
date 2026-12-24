@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--background);
+}
+.auth-brand {
+  display: none;
+}
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-4);
+}
+@media (min-width: 960px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .auth-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--space-8);
+    color: var(--ink);
+    background: var(--brand-magenta);
+  }
+  .brand-mark {
+    font-size: 1.375rem;
+  }
+  .brand-copy h2 {
+    margin: 0 0 var(--space-6);
+    max-width: 26rem;
+    font-size: 2.25rem;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  .brand-copy ul {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .brand-copy li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .brand-copy li ng-icon {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: content-box;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0.45rem;
+    border-radius: var(--radius-md);
+    background: var(--ink);
+    color: var(--brand-magenta);
+  }
+  .brand-footer {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+}

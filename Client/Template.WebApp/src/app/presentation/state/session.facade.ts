@@ -47,6 +47,27 @@ export class SessionFacade {
     return result.ok;
   }
 
+  /**
+   * Changes the password and signs in again with it, because the change ends every session (SEC-006). `signed-out`
+   * means the person must sign in again: the session had expired, or the new sign-in did not complete.
+   */
+  async changePassword(password: string): Promise<'changed' | 'refused' | 'signed-out'> {
+    const user = this.user();
+    if (!user) return 'signed-out';
+    this.busy.set(true);
+    this.error.set(undefined);
+    const changed = await this.useCases.changePassword(password);
+    this.busy.set(false);
+    if (changed.ok && (await this.login(user.userName, password))) return 'changed';
+    if (!changed.ok && changed.error.kind !== 'not-authenticated') {
+      this.error.set(changed.error);
+      return 'refused';
+    }
+    this.error.set(undefined);
+    this.snapshot.set({ status: 'anonymous' });
+    return 'signed-out';
+  }
+
   async logout(all = false) {
     this.busy.set(true);
     await this.useCases.logout(all);

@@ -100,7 +100,8 @@
     "approvals": "Aprovações",
     "purchaseOrders": "Pedidos de compra",
     "receiving": "Recebimento",
-    "audit": "Auditoria"
+    "audit": "Auditoria",
+    "users": "Usuários"
   },
   "dashboard": {
     "title": "Painel de compras",
@@ -424,6 +425,11 @@
       "waiver": {
         "required": "Esta operação exige uma justificativa de dispensa.",
         "permission-required": "Seu perfil não pode conceder esta dispensa."
+      },
+      "user": {
+        "name-duplicate": "Já existe alguém com este nome de usuário.",
+        "self-administration": "Você não pode alterar o próprio acesso; peça a outro administrador.",
+        "last-administrator": "Pelo menos um administrador precisa continuar ativo."
       }
     }
   },
@@ -1146,7 +1152,10 @@
       "reportType": "Tipo de relatório",
       "reportJobId": "Relatório",
       "amount": "Valor",
-      "currency": "Moeda"
+      "currency": "Moeda",
+      "roles": "Papéis",
+      "addedRoles": "Papéis incluídos",
+      "removedRoles": "Papéis retirados"
     }
   },
   "roles": {
@@ -1179,5 +1188,91 @@
     "NonLeadingSelection": "Escolha fora do 1º lugar",
     "ManualExchangeRate": "Taxa de câmbio manual",
     "ShortClose": "Encerramento com saldo"
+  },
+  "userStatuses": {
+    "Active": "Ativo",
+    "Blocked": "Bloqueado"
+  },
+  "newPassword": {
+    "title": "Crie sua nova senha",
+    "intro": "Você entrou com uma senha provisória. Escolha uma senha só sua para continuar.",
+    "password": "Nova senha",
+    "confirmation": "Repita a nova senha",
+    "different": "As duas senhas não são iguais.",
+    "reused": "Escolha uma senha diferente da provisória.",
+    "save": "Salvar e continuar",
+    "rules": {
+      "length": "Pelo menos 8 caracteres",
+      "upper": "Uma letra maiúscula",
+      "lower": "Uma letra minúscula",
+      "digit": "Um número",
+      "symbol": "Um símbolo: # $ ^ + = ! * ( ) @ % &"
+    }
+  },
+  "users": {
+    "intro": "Quem entra no sistema e o que cada pessoa pode fazer.",
+    "new": "Novo usuário",
+    "newHelp": "A pessoa recebe uma senha provisória e a troca no primeiro acesso.",
+    "create": "Criar usuário",
+    "search": "Nome ou usuário",
+    "role": "Papel",
+    "roles": "Papéis",
+    "noMatch": "Ninguém corresponde à busca e aos filtros.",
+    "filters": {
+      "active": "Ativos",
+      "blocked": "Bloqueados"
+    },
+    "identity": "Dados da pessoa",
+    "userNameHint": "De 3 a 100 caracteres. Não pode ser alterado depois.",
+    "passwordNotice": "A senha provisória é gerada ao criar e aparece uma única vez.",
+    "saveProfile": "Salvar dados",
+    "saveRoles": "Salvar papéis",
+    "access": "Acesso",
+    "waitingPassword": "Ainda não trocou a senha provisória",
+    "self": "Este é o seu usuário. Seus papéis, seu bloqueio e sua senha só podem ser alterados por outro administrador.",
+    "reset": "Gerar nova senha",
+    "block": "Bloquear acesso",
+    "unblock": "Desbloquear acesso",
+    "password": {
+      "title": "Senha provisória",
+      "help": "Copie e entregue à pessoa agora: ao fechar, a senha não aparece mais.",
+      "copy": "Copiar senha",
+      "copied": "Senha copiada"
+    },
+    "saved": {
+      "profile": "Dados salvos.",
+      "roles": "Papéis salvos. Já valem na próxima ação da pessoa.",
+      "blocked": "Acesso bloqueado. As sessões abertas foram encerradas.",
+      "unblocked": "Acesso liberado."
+    },
+    "confirm": {
+      "block": {
+        "title": "Bloquear {{name}}?",
+        "description": "A pessoa sai do sistema agora e não entra mais até ser desbloqueada. Informe o motivo, de 10 a 500 caracteres.",
+        "action": "Bloquear"
+      },
+      "unblock": {
+        "title": "Desbloquear {{name}}?",
+        "description": "A pessoa volta a entrar com a senha que já usava.",
+        "action": "Desbloquear"
+      },
+      "reset": {
+        "title": "Gerar nova senha para {{name}}?",
+        "description": "A senha atual deixa de valer e as sessões abertas são encerradas.",
+        "action": "Gerar senha"
+      }
+    },
+    "roleHelp": {
+      "Administrator": "Gerencia usuários, organização e catálogo. Não aprova nem compra.",
+      "Requester": "Cria e acompanha as próprias requisições.",
+      "CostCenterManager": "Aprova e acompanha as requisições dos seus centros de custo.",
+      "DepartmentHead": "Aprova e acompanha as requisições do departamento.",
+      "FinanceApprover": "Aprova na etapa financeira e consulta todas as requisições.",
+      "BudgetController": "Abre períodos fiscais e define os orçamentos.",
+      "Buyer": "Conduz cotações, cadastra fornecedores e emite pedidos.",
+      "ProcurementManager": "Gerencia toda a área de compras, incluindo exceções e aprovações.",
+      "Receiver": "Registra e corrige recebimentos.",
+      "Auditor": "Consulta tudo, inclusive a auditoria, sem alterar nada."
+    }
   }
 }

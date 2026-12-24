@@ -29,10 +29,12 @@ All routes except `/login` require a session. Route guards hide what the user ca
 | `/approvals/:id` | Approval detail: award summary, comparison snapshot, steps timeline, decide/delegate | assignee / `approvals.read-all` | 31 |
 | `/purchasing/orders`, `/purchasing/orders/:id` | Approved-order queue, PO detail, issue/cancel/short-close, document download | `purchasing.orders.read` | 32 |
 | `/receiving/queue`, `/receiving/orders/:id/receipts/new`, `/receiving/receipts/:id` | Receiving work queue, partial receipt editor with remaining quantities and discrepancies, receipt detail and corrections | `receiving.receipts.create` / `receiving.receipts.read` | 32 |
-| `/admin/users`, `/admin/roles` | User and role/permission administration | `access.users.manage` / `access.roles.manage` | 33 (API in 25) |
+| `/admin/users` | People, roles, blocking and temporary passwords (USR-001..006) | `access.users.manage` | after 33 |
+| `/admin/roles` | Role/permission administration (not built, D35-9) | `access.roles.manage` | — |
+| `/new-password` | Forced change of a temporary password, outside the shell (USR-002) | authenticated with a temporary password | after 33 |
 | `/audit` | Audit search | `audit.read` | 33 |
 
-Primary navigation sections (shown only when at least one page is permitted): **Painel**, **Requisições** (minhas, da equipe), **Cotações**, **Aprovações**, **Pedidos**, **Recebimento**, **Orçamento** (períodos, alocações), **Fornecedores**, **Cadastros** (organização, catálogo), **Relatórios**, **Auditoria**. Sections with several pages show them as tabs.
+Primary navigation sections (shown only when at least one page is permitted): **Painel**, **Requisições** (minhas, da equipe), **Cotações**, **Aprovações**, **Pedidos**, **Recebimento**, **Orçamento** (períodos, alocações), **Fornecedores**, **Cadastros** (organização, catálogo), **Relatórios**, **Usuários**, **Auditoria**. Sections with several pages show them as tabs.
 
 The dashboard (`/`) shows the most urgent pending task first, then up to four more ordered by deadline (`WorkQueueUseCases`, built only from the existing v2 lists the user may read), requisitions in progress by status, the allocations with the lowest balance as ordered by the server, and recent requisitions. Users without a work queue (administration, audit) get shortcuts instead.
 

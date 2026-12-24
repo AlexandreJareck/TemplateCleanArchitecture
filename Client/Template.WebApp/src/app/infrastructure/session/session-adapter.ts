@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { CurrentUser, SessionPort } from '@application/session/session';
 import { failure, success } from '@application/common/result';
+import { AccountService } from '../api/generated/account/account.service';
 import { AuthSessionsService } from '../api/generated/auth-sessions/auth-sessions.service';
 import { CurrentAccountService } from '../api/generated/current-account/current-account.service';
 import type { CurrentUserDto } from '../api/generated/models/currentUserDto';
@@ -37,6 +38,7 @@ export class SessionAdapter implements SessionPort {
   private refreshInFlight?: Observable<unknown>;
   private readonly sessions = inject(AuthSessionsService);
   private readonly account = inject(CurrentAccountService);
+  private readonly credentials = inject(AccountService);
   private readonly tokens = inject(AccessTokenStore);
 
   async login(userName: string, password: string, signal?: AbortSignal) {
@@ -59,6 +61,23 @@ export class SessionAdapter implements SessionPort {
     } catch (error) {
       this.tokens.clear();
       return failure<CurrentUser>(mapProblem(error, signal));
+    }
+  }
+
+  async changePassword(password: string, signal?: AbortSignal) {
+    try {
+      await firstValueFrom(
+        this.cancel(
+          this.credentials.putApiV2AccountChangePassword(
+            { password, confirmPassword: password },
+            'application/json',
+          ),
+          signal,
+        ),
+      );
+      return success(undefined);
+    } catch (error) {
+      return failure<void>(mapProblem(error, signal));
     }
   }
 
@@ -112,5 +131,6 @@ function mapUser(dto: CurrentUserDto): CurrentUser {
     userName: dto.userName ?? '',
     displayName: dto.displayName ?? dto.userName ?? '',
     permissions: new Set(dto.permissions ?? []),
+    mustChangePassword: dto.mustChangePassword ?? false,
   };
 }

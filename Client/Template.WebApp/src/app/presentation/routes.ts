@@ -1,11 +1,18 @@
 import type { Routes } from '@angular/router';
-import { authenticatedGuard, permissionGuard } from './security/guards';
+import { authenticatedGuard, permissionGuard, temporaryPasswordGuard } from './security/guards';
 
 export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./features/login.page').then((module) => module.LoginPage),
     title: 'Entrar — Procurement Hub',
+  },
+  {
+    path: 'new-password',
+    canActivate: [temporaryPasswordGuard],
+    loadComponent: () =>
+      import('./features/new-password.page').then((module) => module.NewPasswordPage),
+    title: 'Nova senha — Procurement Hub',
   },
   {
     path: 'forbidden',
@@ -173,6 +180,13 @@ export const routes: Routes = [
         data: { permission: 'reports.request' },
         loadComponent: () => import('./features/reports.page').then((module) => module.ReportsPage),
         title: 'Relatórios',
+      },
+      {
+        path: 'admin/users',
+        canActivate: [permissionGuard],
+        data: { permission: 'access.users.manage' },
+        loadComponent: () => import('./features/users.page').then((module) => module.UsersPage),
+        title: 'Usuários',
       },
       {
         path: 'audit',

@@ -14,6 +14,7 @@ import {
   lucideShoppingCart,
   lucideTags,
   lucideTruck,
+  lucideUserCog,
   lucideUsers,
   lucideWallet,
 } from '@ng-icons/lucide';
@@ -51,6 +52,7 @@ export const NAV_ICONS = {
   lucideShoppingCart,
   lucideTags,
   lucideTruck,
+  lucideUserCog,
   lucideUsers,
   lucideWallet,
 };
@@ -63,6 +65,7 @@ export const QUICK_NAVIGATION: readonly string[] = [
   '/sourcing',
   '/purchasing',
   '/budget',
+  '/admin',
   '/suppliers',
   '/organization',
   '/reports',
@@ -233,6 +236,19 @@ export const NAVIGATION: readonly NavGroup[] = [
         link: '/reports',
         icon: 'lucideChartColumn',
         anyOf: ['reports.request'],
+      },
+    ],
+  },
+  {
+    labelKey: 'nav.users',
+    icon: 'lucideUserCog',
+    routes: ['/admin'],
+    items: [
+      {
+        labelKey: 'nav.users',
+        link: '/admin/users',
+        icon: 'lucideUserCog',
+        anyOf: ['access.users.manage'],
       },
     ],
   },

@@ -1,0 +1,144 @@
+/* User administration: drawer sections, role cards and the one-time password. */
+button.record-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.search .role-filter {
+  flex: 0 1 18rem;
+}
+td.wrap {
+  white-space: normal;
+}
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.outcome {
+  display: grid;
+  gap: var(--space-4);
+  scroll-margin-top: var(--space-6);
+}
+.outcome:not(:has(section, p, .feedback)) {
+  display: none;
+}
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+.section + .section {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+.sections h3,
+.role-list legend {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.sections p {
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.section .actions {
+  justify-content: flex-end;
+}
+.role-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.role-list legend {
+  margin-bottom: var(--space-3);
+}
+.role {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.role:hover {
+  border-color: var(--link);
+}
+.role:has(input:checked) {
+  border-color: var(--link);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.role:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.role-list:disabled .role {
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+.role input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  accent-color: var(--link);
+}
+.role input:focus-visible {
+  outline: none;
+}
+.role small {
+  display: block;
+  font-size: 0.8125rem;
+}
+.access-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.done {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+/* Shown once, so it is the loudest thing in the drawer. */
+.password-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--brand-blue);
+  color: var(--ink);
+}
+.password-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.password-row code {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--brand-blue);
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

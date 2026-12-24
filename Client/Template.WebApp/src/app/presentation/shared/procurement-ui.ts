@@ -160,6 +160,7 @@ const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Completed: 'success',
   Available: 'success',
   Suspended: 'warning',
+  Blocked: 'danger',
   Failed: 'danger',
   Rejected: 'danger',
   Invalidated: 'danger',

@@ -100,7 +100,8 @@
     "approvals": "Approvals",
     "purchaseOrders": "Purchase orders",
     "receiving": "Receiving",
-    "audit": "Audit"
+    "audit": "Audit",
+    "users": "Users"
   },
   "dashboard": {
     "title": "Procurement dashboard",
@@ -424,6 +425,11 @@
       "waiver": {
         "required": "This operation requires a waiver justification.",
         "permission-required": "Your role cannot grant this waiver."
+      },
+      "user": {
+        "name-duplicate": "Somebody already has this user name.",
+        "self-administration": "You cannot change your own access; ask another administrator.",
+        "last-administrator": "At least one administrator must stay active."
       }
     }
   },
@@ -1146,7 +1152,10 @@
       "reportType": "Report type",
       "reportJobId": "Report",
       "amount": "Amount",
-      "currency": "Currency"
+      "currency": "Currency",
+      "roles": "Roles",
+      "addedRoles": "Added roles",
+      "removedRoles": "Removed roles"
     }
   },
   "roles": {
@@ -1179,5 +1188,91 @@
     "NonLeadingSelection": "Not the first-ranked quote",
     "ManualExchangeRate": "Manual exchange rate",
     "ShortClose": "Closed with open balance"
+  },
+  "userStatuses": {
+    "Active": "Active",
+    "Blocked": "Blocked"
+  },
+  "newPassword": {
+    "title": "Create your new password",
+    "intro": "You signed in with a temporary password. Choose one only you know to continue.",
+    "password": "New password",
+    "confirmation": "Repeat the new password",
+    "different": "The two passwords do not match.",
+    "reused": "Choose a password different from the temporary one.",
+    "save": "Save and continue",
+    "rules": {
+      "length": "At least 8 characters",
+      "upper": "One upper-case letter",
+      "lower": "One lower-case letter",
+      "digit": "One number",
+      "symbol": "One symbol: # $ ^ + = ! * ( ) @ % &"
+    }
+  },
+  "users": {
+    "intro": "Who can sign in and what each person can do.",
+    "new": "New user",
+    "newHelp": "The person gets a temporary password and changes it at the first sign-in.",
+    "create": "Create user",
+    "search": "Name or user name",
+    "role": "Role",
+    "roles": "Roles",
+    "noMatch": "Nobody matches the search and filters.",
+    "filters": {
+      "active": "Active",
+      "blocked": "Blocked"
+    },
+    "identity": "Personal details",
+    "userNameHint": "3 to 100 characters. It cannot be changed later.",
+    "passwordNotice": "The temporary password is generated on creation and shown only once.",
+    "saveProfile": "Save details",
+    "saveRoles": "Save roles",
+    "access": "Access",
+    "waitingPassword": "Has not changed the temporary password yet",
+    "self": "This is your own user. Only another administrator can change your roles, block you or reset your password.",
+    "reset": "Generate new password",
+    "block": "Block access",
+    "unblock": "Unblock access",
+    "password": {
+      "title": "Temporary password",
+      "help": "Copy it and hand it to the person now: once closed, it is not shown again.",
+      "copy": "Copy password",
+      "copied": "Password copied"
+    },
+    "saved": {
+      "profile": "Details saved.",
+      "roles": "Roles saved. They apply from the person's next action.",
+      "blocked": "Access blocked. Open sessions were ended.",
+      "unblocked": "Access restored."
+    },
+    "confirm": {
+      "block": {
+        "title": "Block {{name}}?",
+        "description": "The person is signed out now and cannot sign in until unblocked. Give a reason of 10 to 500 characters.",
+        "action": "Block"
+      },
+      "unblock": {
+        "title": "Unblock {{name}}?",
+        "description": "The person can sign in again with the same password.",
+        "action": "Unblock"
+      },
+      "reset": {
+        "title": "Generate a new password for {{name}}?",
+        "description": "The current password stops working and open sessions are ended.",
+        "action": "Generate password"
+      }
+    },
+    "roleHelp": {
+      "Administrator": "Manages users, organization and catalog. Does not approve or buy.",
+      "Requester": "Creates and follows their own requisitions.",
+      "CostCenterManager": "Approves and follows the requisitions of their cost centers.",
+      "DepartmentHead": "Approves and follows the requisitions of the department.",
+      "FinanceApprover": "Approves the finance step and reads every requisition.",
+      "BudgetController": "Opens fiscal periods and sets the budgets.",
+      "Buyer": "Runs quotations, registers suppliers and issues orders.",
+      "ProcurementManager": "Manages all of procurement, including exceptions and approvals.",
+      "Receiver": "Records and corrects receipts.",
+      "Auditor": "Reads everything, the audit trail included, and changes nothing."
+    }
   }
 }
