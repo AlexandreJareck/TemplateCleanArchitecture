@@ -11,11 +11,14 @@ using Template.WebApi.Infrastructure.Security;
 
 namespace Template.WebApi.Controllers.v2;
 
-/// <summary>Login body. Neither field is logged or echoed.</summary>
+/// <summary>Login body. No field is logged or echoed.</summary>
 public sealed class CreateSessionRequest : IRateLimitedLogin
 {
     public string? UserName { get; set; }
     public string? Password { get; set; }
+
+    /// <summary>Code of the authenticator app or a recovery code; needed only after <c>auth.two-step-required</c>.</summary>
+    public string? Code { get; set; }
 
     public override string ToString() => nameof(CreateSessionRequest);
 }
@@ -43,23 +46,28 @@ public sealed class AuthSessionsController(
     BoundarySecurityAudit boundaryAudit) : BaseApiController
 {
     /// <summary>Create a session (login).</summary>
-    /// <remarks>Sets the refresh and CSRF cookies. Does not invalidate other sessions or legacy tokens.</remarks>
+    /// <remarks>
+    /// Sets the refresh and CSRF cookies. Does not invalidate other sessions or legacy tokens. An account with two-step
+    /// sign-in first answers 401 <c>auth.two-step-required</c>; repeat the request with <c>code</c>.
+    /// </remarks>
     [HttpPost]
     [AllowAnonymous]
     [AuthenticationRateLimit(AuthenticationRateLimitPolicy.Login)]
-    [ProblemCodes(ProblemCodes.Validation, ProblemCodes.InvalidCredentials, ProblemCodes.CsrfInvalid, ProblemCodes.RateLimited)]
+    [ProblemCodes(ProblemCodes.Validation, ProblemCodes.InvalidCredentials, ProblemCodes.TwoStepRequired, ProblemCodes.TwoStepCodeInvalid, ProblemCodes.TwoStepLocked,
+        ProblemCodes.TwoStepUnavailable, ProblemCodes.CsrfInvalid, ProblemCodes.RateLimited)]
     [ProducesResponseType(typeof(SessionTokenResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<IActionResult> Create([FromBody] CreateSessionRequest request, CancellationToken cancellationToken)
     {
         // A browser always sends Origin on POST; when present it must be allowed (login CSRF). Non-browser clients may omit it.
         if (!originValidator.IsAllowed(Request, required: false))
             return await OriginRejectedAsync();
 
-        var result = await sender.Send(new CreateSessionCommand(request.UserName ?? string.Empty, request.Password ?? string.Empty), cancellationToken);
+        var result = await sender.Send(new CreateSessionCommand(request.UserName ?? string.Empty, request.Password ?? string.Empty, request.Code), cancellationToken);
         return resultMapper.ToActionResult(result, HttpContext, () => Issued(result.Value));
     }
 

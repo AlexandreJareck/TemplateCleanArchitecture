@@ -137,6 +137,23 @@ public sealed class UsersController(ISender sender, ApiResultMapper resultMapper
     public Task<IActionResult> SendAccessLink(Guid id, CancellationToken cancellationToken) =>
         SendAsync(new SendAccessLinkCommand(id), view => Versioned(view, view.Version), cancellationToken);
 
+    /// <summary>Turn off two-step sign-in for a person who lost the phone and the recovery codes, and end every session (USR-004, USR-008).</summary>
+    /// <remarks>Requires a reason, <c>If-Match</c> and <c>Idempotency-Key</c>. The person signs in with the password alone and can turn it on again.</remarks>
+    [HttpPost("{id:guid}/remove-two-step")]
+    [HasPermission(Permissions.AccessUsersManage)]
+    [RequireIdempotencyKey]
+    [ProblemCodes(ProblemCodes.ReasonRequired, ProblemCodes.InvalidTransition, ProblemCodes.UserSelfAdministration, ProblemCodes.NotFound, ProblemCodes.VersionMismatch,
+        ProblemCodes.PreconditionRequired, ProblemCodes.IdempotencyKeyRequired, ProblemCodes.IdempotencyKeyReused, ProblemCodes.IdempotencyInProgress,
+        ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
+    [ProducesResponseType(typeof(UserView), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, "application/problem+json")]
+    public Task<IActionResult> RemoveTwoStep(Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReasonRequest? request, CancellationToken cancellationToken) =>
+        SendAsync(new RemoveTwoStepCommand(id, IfMatch, request?.Reason), view => Versioned(view, view.Version), cancellationToken);
+
     /// <summary>Set a new temporary password and end every session (USR-002, USR-004). Requires <c>If-Match</c>.</summary>
     [HttpPost("{id:guid}/reset-password")]
     [HasPermission(Permissions.AccessUsersManage)]
