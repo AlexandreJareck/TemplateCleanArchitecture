@@ -68,7 +68,8 @@
     "pointRequisitions": "Requisitions with budget reservation",
     "pointSourcing": "Transparent quote comparison",
     "pointApprovals": "Traceable multi-level approvals",
-    "academic": "Academic environment with fictitious data."
+    "academic": "Academic environment with fictitious data.",
+    "forgot": "I forgot my password"
   },
   "shell": {
     "skip": "Skip to content",
@@ -334,7 +335,9 @@
         "session-expired": "Your session expired; sign in again.",
         "session-revoked": "This session was ended; sign in again.",
         "forbidden": "Your role does not allow this action.",
-        "rate-limited": "Too many attempts; wait and try again."
+        "rate-limited": "Too many attempts; wait and try again.",
+        "access-link-invalid": "The link was already used, replaced or has expired.",
+        "access-link-unavailable": "This installation does not send e-mails. Generate a temporary password or contact the administrator."
       },
       "concurrency": {
         "version-mismatch": "Someone else changed this record. Reload to see the current version.",
@@ -1242,7 +1245,7 @@
   "users": {
     "intro": "Who can sign in and what each person can do.",
     "new": "New user",
-    "newHelp": "The person gets a temporary password and changes it at the first sign-in.",
+    "newHelp": "The person chooses a password with a link or gets a temporary one.",
     "create": "Create user",
     "search": "Name or user name",
     "role": "Role",
@@ -1254,11 +1257,10 @@
     },
     "identity": "Personal details",
     "userNameHint": "3 to 100 characters. It cannot be changed later.",
-    "passwordNotice": "The temporary password is generated on creation and shown only once.",
     "saveProfile": "Save details",
     "saveRoles": "Save roles",
     "access": "Access",
-    "waitingPassword": "Has not changed the temporary password yet",
+    "waitingPassword": "Has not chosen a password yet",
     "self": "This is your own user. Only another administrator can change your roles, block you or reset your password.",
     "reset": "Generate new password",
     "block": "Block access",
@@ -1273,7 +1275,8 @@
       "profile": "Details saved.",
       "roles": "Roles saved. They apply from the person's next action.",
       "blocked": "Access blocked. Open sessions were ended.",
-      "unblocked": "Access restored."
+      "unblocked": "Access restored.",
+      "link": "Link sent by e-mail. It works only once."
     },
     "confirm": {
       "block": {
@@ -1290,6 +1293,11 @@
         "title": "Generate a new password for {{name}}?",
         "description": "The current password stops working and open sessions are ended.",
         "action": "Generate password"
+      },
+      "link": {
+        "title": "Send a link to {{name}}?",
+        "description": "The person gets an e-mail to choose another password. The current one works until then, and an earlier link stops working.",
+        "action": "Send link"
       }
     },
     "roleHelp": {
@@ -1303,6 +1311,31 @@
       "ProcurementManager": "Manages all of procurement, including exceptions and approvals.",
       "Receiver": "Records and corrects receipts.",
       "Auditor": "Reads everything, the audit trail included, and changes nothing."
-    }
+    },
+    "firstAccess": {
+      "title": "First access",
+      "link": "Send a link by e-mail",
+      "linkHelp": "The person chooses their own password. The link works for 3 days.",
+      "password": "Generate a temporary password",
+      "passwordHelp": "Shown only once, for you to hand to the person."
+    },
+    "linkNeedsEmail": "Add an e-mail address to send an access link.",
+    "sendLink": "Send access link"
+  },
+  "accessLink": {
+    "forgotTitle": "Forgot your password?",
+    "forgotIntro": "We send you a link to choose another one.",
+    "identifier": "User name or e-mail",
+    "send": "Send link",
+    "back": "Back to sign-in",
+    "sentTitle": "Check your e-mail",
+    "sent": "If the account exists and has an e-mail address, the link arrives in a moment.",
+    "sentHelp": "Nothing arrived? Check your spam folder. You can ask for another link in 5 minutes or contact the administrator.",
+    "firstTitle": "Create your password",
+    "resetTitle": "Choose a new password",
+    "resetIntro": "Once saved, you go straight into the system.",
+    "invalidTitle": "This link no longer works",
+    "invalid": "It was already used, was replaced by a newer one or has expired.",
+    "askAnother": "Ask for another link"
   }
 }

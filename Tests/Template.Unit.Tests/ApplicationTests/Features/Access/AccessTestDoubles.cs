@@ -22,6 +22,8 @@ internal sealed class AccessTestDoubles
     public FakeTokens Tokens { get; } = new();
     public FakeSessions Sessions { get; } = new();
     public FakeAccessTokens AccessTokens { get; } = new();
+    public FakeAccessLinkTokens AccessLinkTokens { get; } = new();
+    public FakeAccessLinks AccessLinks { get; } = new();
     public FakeAuditTrail Audit { get; } = new();
     public FakeUnitOfWork UnitOfWork { get; } = new();
     public SessionSettings Settings { get; } = new();
@@ -108,6 +110,33 @@ internal sealed class AccessTestDoubles
 
         public Task<bool> IsActiveAsync(Guid sessionFamilyId, Guid userId, DateTime nowUtc, CancellationToken cancellationToken) =>
             Task.FromResult(Families.Any(family => family.Id == sessionFamilyId && family.UserId == userId && family.IsActive(nowUtc)));
+    }
+
+    internal sealed class FakeAccessLinkTokens : IAccessLinkTokens
+    {
+        public (string Token, string Hash) Create()
+        {
+            var token = $"token-{Guid.NewGuid():N}";
+            return (token, Hash(token));
+        }
+
+        public string Hash(string token) => FakeTokens.Hash(token);
+    }
+
+    internal sealed class FakeAccessLinks : IAccessLinkRepository
+    {
+        public List<AccessLink> Links { get; } = [];
+        public List<(Guid UserId, Guid RequestId, string Template)> Messages { get; } = [];
+
+        public Task<AccessLink?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Links.SingleOrDefault(link => link.UserId == userId));
+
+        public Task<AccessLink?> FindByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) =>
+            Task.FromResult(Links.SingleOrDefault(link => link.TokenHash == tokenHash));
+
+        public void Add(AccessLink link) => Links.Add(link);
+
+        public void QueueMessage(AccessLink link, string template) => Messages.Add((link.UserId, link.RequestId, template));
     }
 
     internal sealed class FakeAccessTokens : IAccessTokenIssuer

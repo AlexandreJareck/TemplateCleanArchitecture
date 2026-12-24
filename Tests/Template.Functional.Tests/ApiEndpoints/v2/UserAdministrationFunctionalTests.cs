@@ -232,7 +232,8 @@ public sealed class UserAdministrationFunctionalTests(CustomWebApplicationFactor
             await store.UpdateProfileAsync(missing, "Name", null, default),
             await store.SetRolesAsync(missing, [], default),
             await store.SetActiveAsync(missing, false, default),
-            await store.ResetPasswordAsync(missing, SyntheticPassword, default)
+            await store.ResetPasswordAsync(missing, SyntheticPassword, default),
+            await store.SetPasswordAsync(missing, SyntheticPassword, default)
         })
             error!.Code.ShouldBe("not-found");
     }

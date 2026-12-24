@@ -72,11 +72,12 @@ Phase 24 adds the transport-neutral categories needed for this table (business r
 
 ## 7. Browser session and CSRF
 
-Implements D23-11 in Phase 24 (rules SEC-001..010).
+Implements D23-11 in Phase 24 (rules SEC-001..012).
 
 | Item | Design |
 |---|---|
 | Endpoints | `POST /api/v2/auth/sessions` (login), `POST /api/v2/auth/sessions/refresh`, `DELETE /api/v2/auth/sessions/current` (logout), `DELETE /api/v2/auth/sessions` (revoke all), `GET /api/v2/account/me` |
+| Access links | `POST /api/v2/auth/access-links` (ask, always `202`), `.../check` and `.../redeem`; anonymous and rate-limited (SEC-011, SEC-012). The token travels only in request bodies. In the e-mail it follows `#`, which browsers do not send, and the page removes it from the address bar |
 | Access token | JWT returned in the JSON body, lifetime 15 min, kept only in SPA memory; sent as `Authorization: Bearer` |
 | Refresh cookie | `__Secure-ph_refresh`; `HttpOnly`; `Secure`; `SameSite=Strict`; `Path=/api/v2/auth/sessions`; no `Domain`; expires at the family's absolute expiry |
 | CSRF | Double-submit token: non-HttpOnly cookie `XSRF-TOKEN` (`Secure`, `SameSite=Strict`, `Path=/`) holding a value bound to the session family by HMAC; the SPA echoes it in `X-XSRF-TOKEN` on refresh and logout (Angular's default cookie/header names). The server also verifies `Origin` against the configured allowed origins. Bearer-authenticated endpoints do not need CSRF because the browser never attaches the access token automatically. |

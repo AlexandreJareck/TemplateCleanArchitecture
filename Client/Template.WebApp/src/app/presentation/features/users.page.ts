@@ -23,7 +23,7 @@ import type { Result } from '@application/common/result';
 import type { Page } from '@application/master-data/master-data';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCopy, lucideKeyRound, lucidePlus, lucideSearch } from '@ng-icons/lucide';
+import { lucideCopy, lucideKeyRound, lucideMail, lucidePlus, lucideSearch } from '@ng-icons/lucide';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { HlmNativeSelectImports } from '@presentation/shared-ui/native-select';
@@ -57,7 +57,9 @@ function randomBelow(exclusiveMax: number) {
   return sample[0]! % exclusiveMax;
 }
 
-type AccessAction = 'block' | 'unblock' | 'reset';
+type AccessAction = 'block' | 'unblock' | 'reset' | 'link';
+/** How a new person gets in: a link by e-mail (USR-007) or a password handed over in person (USR-002). */
+type FirstAccess = 'link' | 'password';
 
 /**
  * User administration (USR-001..006). The API requires `access.users.manage` and protects the administrator's own
@@ -82,7 +84,7 @@ type AccessAction = 'block' | 'unblock' | 'reset';
     StatusBadge,
     TranslocoPipe,
   ],
-  providers: [provideIcons({ lucideCopy, lucideKeyRound, lucidePlus, lucideSearch })],
+  providers: [provideIcons({ lucideCopy, lucideKeyRound, lucideMail, lucidePlus, lucideSearch })],
   templateUrl: './users.page.html',
   styleUrls: ['./data-pages.css', './list-pages.css', './users.page.css'],
 })
@@ -94,6 +96,7 @@ export class UsersPage {
   private readonly injector = inject(Injector);
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   readonly filters = FILTERS;
+  protected readonly firstAccessOptions: readonly FirstAccess[] = ['link', 'password'];
   readonly page = signal<Page<UserSummary>>({
     items: [],
     page: 1,
@@ -115,9 +118,12 @@ export class UsersPage {
   readonly selected = signal<UserDetail | undefined>(undefined);
   readonly busy = signal(false);
   readonly drawerError = signal<ApplicationError | undefined>(undefined);
-  readonly saved = signal<'profile' | 'roles' | 'unblocked' | 'blocked' | undefined>(undefined);
+  readonly saved = signal<'profile' | 'roles' | 'unblocked' | 'blocked' | 'link' | undefined>(
+    undefined,
+  );
   /** Only in memory, and only until the drawer closes or shows another person. */
   readonly temporaryPassword = signal<string | undefined>(undefined);
+  readonly firstAccess = signal<FirstAccess>('link');
   readonly copied = signal(false);
   readonly pending = signal<AccessAction | undefined>(undefined);
   readonly chosenRoles = signal<ReadonlySet<string>>(new Set());
@@ -128,6 +134,7 @@ export class UsersPage {
     maxLength(path.userName, USER_NAME_LENGTH.max);
     required(path.displayName);
     maxLength(path.displayName, 200);
+    required(path.email, { when: () => !this.selected() && this.firstAccess() === 'link' });
     email(path.email);
     maxLength(path.email, 256);
   });
@@ -205,6 +212,7 @@ export class UsersPage {
   startCreate() {
     this.show(undefined);
     this.model.set({ userName: '', displayName: '', email: '' });
+    this.firstAccess.set('link');
     this.drawerOpen.set(true);
     this.retryRoles();
   }
@@ -249,7 +257,8 @@ export class UsersPage {
       }
       return;
     }
-    const temporaryPassword = createTemporaryPassword(randomBelow);
+    const temporaryPassword =
+      this.firstAccess() === 'password' ? createTemporaryPassword(randomBelow) : undefined;
     const created = await this.apply(() =>
       this.port.create({
         ...profile,
@@ -258,7 +267,9 @@ export class UsersPage {
         roles: [...this.chosenRoles()],
       }),
     );
-    if (created) this.temporaryPassword.set(temporaryPassword);
+    if (!created) return;
+    if (temporaryPassword) this.temporaryPassword.set(temporaryPassword);
+    else this.saved.set('link');
   }
 
   async saveRoles(user: UserDetail) {
@@ -278,6 +289,8 @@ export class UsersPage {
       const temporaryPassword = createTemporaryPassword(randomBelow);
       if (await this.apply(() => this.port.resetPassword(user, temporaryPassword)))
         this.temporaryPassword.set(temporaryPassword);
+    } else if (action === 'link') {
+      if (await this.apply(() => this.port.sendAccessLink(user))) this.saved.set('link');
     } else if (await this.apply(() => this.port.changeActive(user, action === 'unblock', reason)))
       this.saved.set(action === 'unblock' ? 'unblocked' : 'blocked');
   }

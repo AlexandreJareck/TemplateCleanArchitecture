@@ -94,6 +94,7 @@ public sealed class PurchasingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
         services.AddSingleton<Template.Application.Interfaces.Email.IEmailSender>(email);
         services.AddSingleton<IInboundCorrelation>(email);
         services.AddSingleton<Template.Application.Interfaces.Email.IInternalRecipients>(new NoRecipients());
+        services.AddSingleton<Template.Application.Interfaces.Access.IAccessLinkTokens, Template.Infrastructure.Identity.Sessions.AccessLinkTokens>();
         services.AddSingleton(new Template.Application.Interfaces.Email.ApplicationLinks(null));
         services.AddScoped<Template.Application.Features.Email.EmailDeliveryProcessor>();
         foreach (var handler in new[]

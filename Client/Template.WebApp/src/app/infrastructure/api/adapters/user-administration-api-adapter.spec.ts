@@ -128,6 +128,21 @@ describe('UserAdministrationApiAdapter', () => {
     expect((await result).ok).toBe(true);
   });
 
+  it('creates without a password and sends a link without a version', async () => {
+    const created = adapter.create({ userName: 'ana', displayName: 'Ana', email: '', roles: [] });
+    const first = expectOne('POST', '/api/v2/users');
+    expect(first.request.body.temporaryPassword).toBeNull();
+    first.flush(view);
+    await created;
+
+    const sent = adapter.sendAccessLink(user);
+    const second = expectOne('POST', '/api/v2/users/u1/access-link');
+    expect(second.request.headers.has('Idempotency-Key')).toBe(true);
+    expect(second.request.headers.has('If-Match')).toBe(false);
+    second.flush(view);
+    expect(await sent).toEqual({ ok: true, value: user });
+  });
+
   it('keeps the stable code of a refusal', async () => {
     const result = adapter.changeRoles(user, []);
     expectOne('PUT', '/api/v2/users/u1/roles').flush(

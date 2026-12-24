@@ -68,7 +68,8 @@
     "pointRequisitions": "Requisições com reserva de orçamento",
     "pointSourcing": "Cotações comparadas com transparência",
     "pointApprovals": "Aprovações rastreáveis em vários níveis",
-    "academic": "Ambiente acadêmico com dados fictícios."
+    "academic": "Ambiente acadêmico com dados fictícios.",
+    "forgot": "Esqueci minha senha"
   },
   "shell": {
     "skip": "Ir para o conteúdo",
@@ -334,7 +335,9 @@
         "session-expired": "Sua sessão expirou; entre novamente.",
         "session-revoked": "Esta sessão foi encerrada; entre novamente.",
         "forbidden": "Seu perfil não permite esta ação.",
-        "rate-limited": "Muitas tentativas; aguarde e tente novamente."
+        "rate-limited": "Muitas tentativas; aguarde e tente novamente.",
+        "access-link-invalid": "O link já foi usado, substituído ou expirou.",
+        "access-link-unavailable": "Esta instalação não envia e-mails. Gere uma senha provisória ou fale com o administrador."
       },
       "concurrency": {
         "version-mismatch": "Outra pessoa alterou este registro. Recarregue para ver a versão atual.",
@@ -1242,7 +1245,7 @@
   "users": {
     "intro": "Quem entra no sistema e o que cada pessoa pode fazer.",
     "new": "Novo usuário",
-    "newHelp": "A pessoa recebe uma senha provisória e a troca no primeiro acesso.",
+    "newHelp": "A pessoa cria a própria senha por um link ou recebe uma provisória.",
     "create": "Criar usuário",
     "search": "Nome ou usuário",
     "role": "Papel",
@@ -1254,11 +1257,10 @@
     },
     "identity": "Dados da pessoa",
     "userNameHint": "De 3 a 100 caracteres. Não pode ser alterado depois.",
-    "passwordNotice": "A senha provisória é gerada ao criar e aparece uma única vez.",
     "saveProfile": "Salvar dados",
     "saveRoles": "Salvar papéis",
     "access": "Acesso",
-    "waitingPassword": "Ainda não trocou a senha provisória",
+    "waitingPassword": "Ainda não criou a própria senha",
     "self": "Este é o seu usuário. Seus papéis, seu bloqueio e sua senha só podem ser alterados por outro administrador.",
     "reset": "Gerar nova senha",
     "block": "Bloquear acesso",
@@ -1273,7 +1275,8 @@
       "profile": "Dados salvos.",
       "roles": "Papéis salvos. Já valem na próxima ação da pessoa.",
       "blocked": "Acesso bloqueado. As sessões abertas foram encerradas.",
-      "unblocked": "Acesso liberado."
+      "unblocked": "Acesso liberado.",
+      "link": "Link enviado por e-mail. Ele funciona uma única vez."
     },
     "confirm": {
       "block": {
@@ -1290,6 +1293,11 @@
         "title": "Gerar nova senha para {{name}}?",
         "description": "A senha atual deixa de valer e as sessões abertas são encerradas.",
         "action": "Gerar senha"
+      },
+      "link": {
+        "title": "Enviar link para {{name}}?",
+        "description": "A pessoa recebe um e-mail para escolher outra senha. A atual vale até lá, e um link anterior deixa de funcionar.",
+        "action": "Enviar link"
       }
     },
     "roleHelp": {
@@ -1303,6 +1311,31 @@
       "ProcurementManager": "Gerencia toda a área de compras, incluindo exceções e aprovações.",
       "Receiver": "Registra e corrige recebimentos.",
       "Auditor": "Consulta tudo, inclusive a auditoria, sem alterar nada."
-    }
+    },
+    "firstAccess": {
+      "title": "Primeiro acesso",
+      "link": "Enviar link por e-mail",
+      "linkHelp": "A pessoa cria a própria senha. O link vale 3 dias.",
+      "password": "Gerar senha provisória",
+      "passwordHelp": "Aparece uma única vez, para você entregar à pessoa."
+    },
+    "linkNeedsEmail": "Cadastre um e-mail para enviar um link de acesso.",
+    "sendLink": "Enviar link de acesso"
+  },
+  "accessLink": {
+    "forgotTitle": "Esqueceu a senha?",
+    "forgotIntro": "Enviamos um link para você escolher outra.",
+    "identifier": "Usuário ou e-mail",
+    "send": "Enviar link",
+    "back": "Voltar para a entrada",
+    "sentTitle": "Confira seu e-mail",
+    "sent": "Se a conta existir e tiver um e-mail cadastrado, o link chega em instantes.",
+    "sentHelp": "Não chegou? Veja a caixa de spam. Você pode pedir outro link em 5 minutos ou falar com o administrador.",
+    "firstTitle": "Crie sua senha",
+    "resetTitle": "Escolha uma nova senha",
+    "resetIntro": "Ao salvar, você entra direto no sistema.",
+    "invalidTitle": "Este link não funciona mais",
+    "invalid": "Ele já foi usado, foi substituído por outro mais novo ou expirou.",
+    "askAnother": "Pedir outro link"
   }
 }

@@ -11,7 +11,7 @@ export interface UserSummary {
 
 export interface UserDetail extends UserSummary {
   readonly email: string;
-  /** The person still has the temporary password an administrator set (USR-002). */
+  /** The person has not chosen a password of their own yet (USR-002, USR-007). */
   readonly mustChangePassword: boolean;
   readonly version: string;
 }
@@ -31,7 +31,8 @@ export interface UserProfile {
 
 export interface NewUser extends UserProfile {
   readonly userName: string;
-  readonly temporaryPassword: string;
+  /** Without one, the person receives a link by e-mail to choose a password (USR-007). */
+  readonly temporaryPassword?: string;
   readonly roles: readonly string[];
 }
 
@@ -58,6 +59,8 @@ export interface UserAdministrationPort {
     reason: string,
     signal?: AbortSignal,
   ): Promise<Result<UserDetail>>;
+  /** Sends a link to choose a password; the current one keeps working until then (USR-007). */
+  sendAccessLink(user: UserDetail, signal?: AbortSignal): Promise<Result<UserDetail>>;
   resetPassword(
     user: UserDetail,
     temporaryPassword: string,

@@ -1,7 +1,9 @@
 #nullable enable
 using Microsoft.Extensions.Logging;
+using Template.Application.Features.Access.Links;
 using Template.Application.Features.Purchasing;
 using Template.Application.Interfaces;
+using Template.Application.Interfaces.Access;
 using Template.Application.Interfaces.Approvals;
 using Template.Application.Interfaces.Email;
 using Template.Application.Interfaces.Files;
@@ -12,6 +14,7 @@ using Template.Application.Interfaces.Suppliers;
 using Template.Application.Logging;
 using Template.Application.Messaging.Procurement;
 using Template.Application.Services.Procurement;
+using Template.Domain.Access;
 using Template.Domain.Approvals;
 using Template.Domain.Purchasing;
 using Template.Domain.Reporting;
@@ -55,6 +58,8 @@ public sealed class EmailDeliveryProcessor(
     IApprovalInstanceRepository approvals,
     IReportJobRepository reports,
     IInternalRecipients users,
+    IAccessLinkRepository accessLinks,
+    IAccessLinkTokens tokens,
     ApplicationLinks links,
     IFileStorage files,
     ProcurementWriter writer,
@@ -109,6 +114,9 @@ public sealed class EmailDeliveryProcessor(
     /// <summary>The message, or <c>null</c> when the notified fact no longer holds.</summary>
     private async Task<EmailMessage?> ComposeAsync(EmailDelivery delivery, CancellationToken cancellationToken)
     {
+        if (delivery.AggregateType == nameof(AccessLink))
+            return await ComposeAccessAsync(delivery, cancellationToken);
+
         if (delivery.AggregateType == nameof(ApprovalInstance))
         {
             var approval = await approvals.FindAsync(delivery.AggregateId, cancellationToken);
@@ -145,6 +153,33 @@ public sealed class EmailDeliveryProcessor(
             return null;
         var (recipient, details) = await RecipientAsync(delivery, cancellationToken);
         return Message(delivery, recipient, details, EmailTemplates.Quotation(delivery.Template, rfq, details), []);
+    }
+
+    /// <summary>
+    /// SEC-011: the token is created here and only its hash is stored, before the message leaves, so the queue never holds
+    /// a usable link. A repeated attempt sends a new token and the previous one stops working.
+    /// </summary>
+    private async Task<EmailMessage?> ComposeAccessAsync(EmailDelivery delivery, CancellationToken cancellationToken)
+    {
+        var (address, reader) = await InternalRecipientAsync(delivery, cancellationToken);
+        var (token, hash) = tokens.Create();
+        if (links.To($"{AccessLinkService.PagePath}#{token}") is not { } url)
+            throw new EmailDeliveryException(EmailFailureCodes.Unexpected, isTransient: false);
+
+        await writer.RollbackAsync();
+        await writer.BeginAsync(cancellationToken);
+        var link = await accessLinks.FindAsync(delivery.RecipientId, cancellationToken);
+        if (link is null || !link.IsAwaited(delivery.AggregateId, writer.UtcNow))
+            return null;
+        link.Issue(hash, writer.UtcNow);
+        if (await writer.CommitAsync(_ => Task.FromResult<long?>(null), null, cancellationToken) is not null)
+        {
+            // Used, withdrawn or requested again at the same moment; the next attempt reads the new state.
+            await writer.RollbackAsync();
+            throw new EmailDeliveryException(EmailFailureCodes.Unexpected, isTransient: true);
+        }
+
+        return Message(delivery, address, reader, EmailTemplates.Access(link, reader, url), []);
     }
 
     /// <summary>

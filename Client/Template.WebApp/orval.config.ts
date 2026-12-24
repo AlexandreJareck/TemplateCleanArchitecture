@@ -5,7 +5,7 @@ const generatedRoot = process.env['ORVAL_OUTPUT'] ?? 'src/app/infrastructure/api
 export default defineConfig({
   templateApi: {
     input: {
-      target: '../../docs/refactoring/baseline-internal-emails/openapi-v2.json',
+      target: '../../docs/refactoring/baseline-access-links/openapi-v2.json',
     },
     output: {
       target: `${generatedRoot}/services.ts`,

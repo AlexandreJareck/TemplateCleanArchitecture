@@ -18,6 +18,8 @@ public static class ProblemCodes
     public const string CsrfInvalid = "auth.csrf-invalid";
     public const string Forbidden = "auth.forbidden";
     public const string RateLimited = "auth.rate-limited";
+    public const string AccessLinkInvalid = "auth.access-link-invalid";
+    public const string AccessLinkUnavailable = "auth.access-link-unavailable";
 
     public const string VersionMismatch = "concurrency.version-mismatch";
     public const string PreconditionRequired = "concurrency.precondition-required";

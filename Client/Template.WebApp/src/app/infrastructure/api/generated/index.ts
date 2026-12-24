@@ -1,3 +1,4 @@
+export * from './access-links/access-links.service';
 export * from './account/account.service';
 export * from './approval-instances/approval-instances.service';
 export * from './approval-policies/approval-policies.service';

@@ -15,7 +15,10 @@ public enum AuthenticationRateLimitPolicy
     /// Partitioned by client IP and session (the CSRF cookie is bound to the session family and survives rotation), plus a
     /// wider limit per client IP: people behind one office address do not consume each other's allowance.
     /// </summary>
-    Refresh
+    Refresh,
+
+    /// <summary>Access links (SEC-012): client IP and typed identifier, plus the wider limit per client IP.</summary>
+    AccessLink
 }
 
 /// <summary>
@@ -56,9 +59,12 @@ public sealed class AuthenticationRateLimiter : IDisposable
     public TimeSpan? TryAcquire(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName)
     {
         // The address limit comes first: it also bounds how many session partitions invented cookies can create.
-        var retryAfter = policy == AuthenticationRateLimitPolicy.Refresh
-            ? Acquire(refreshAddressLimiter, AuditKey(policy, context, userName))
-            : null;
+        var retryAfter = policy == AuthenticationRateLimitPolicy.Login
+            ? null
+            : Acquire(refreshAddressLimiter, AuditKey(policy, context, userName));
+        // The use of a link has no identifier: its token is unguessable, so the address limit is enough.
+        if (retryAfter is null && policy == AuthenticationRateLimitPolicy.AccessLink && userName is null)
+            return null;
         return retryAfter ?? Acquire(limiter, PartitionKey(policy, context, userName));
     }
 
@@ -74,8 +80,8 @@ public sealed class AuthenticationRateLimiter : IDisposable
     public static string PartitionKey(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName)
     {
         var address = Address(context);
-        return Digest(policy, policy == AuthenticationRateLimitPolicy.Login
-            ? $"login|{address}|{(userName ?? string.Empty).Trim().ToUpperInvariant()}"
+        return Digest(policy, policy != AuthenticationRateLimitPolicy.Refresh
+            ? $"{policy}|{address}|{(userName ?? string.Empty).Trim().ToUpperInvariant()}"
             : $"refresh|{address}|{context.Request.Cookies[SessionCookies.CsrfCookieName]}");
     }
 
@@ -84,7 +90,7 @@ public sealed class AuthenticationRateLimiter : IDisposable
     /// partition comes from the client and could otherwise be varied to write one audit record per request.
     /// </summary>
     public static string AuditKey(AuthenticationRateLimitPolicy policy, HttpContext context, string? userName) =>
-        policy == AuthenticationRateLimitPolicy.Refresh ? Digest(policy, $"refresh|{Address(context)}") : PartitionKey(policy, context, userName);
+        policy != AuthenticationRateLimitPolicy.Login ? Digest(policy, $"{policy}|{Address(context)}") : PartitionKey(policy, context, userName);
 
     private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 

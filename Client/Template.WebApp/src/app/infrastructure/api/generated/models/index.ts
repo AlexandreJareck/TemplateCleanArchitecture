@@ -6,6 +6,7 @@
  */
 
 export * from './acceptEnrichmentRequest';
+export * from './accessLinkView';
 export * from './allocationAmountChangeView';
 export * from './approvalAwardView';
 export * from './approvalCancellationRequest';
@@ -49,6 +50,7 @@ export * from './changeBudgetAllocationAmountRequest';
 export * from './changePasswordRequest';
 export * from './changeUserNameRequest';
 export * from './changeUserRolesRequest';
+export * from './checkAccessLinkRequest';
 export * from './closeRfqRequest';
 export * from './companyRegistrationProposal';
 export * from './comparisonEntryView';
@@ -139,10 +141,12 @@ export * from './receiptLineView';
 export * from './receiptPostingView';
 export * from './receiptView';
 export * from './receiptViewPagedResult';
+export * from './redeemAccessLinkRequest';
 export * from './reportJobView';
 export * from './reportJobViewPagedResult';
 export * from './reportParametersView';
 export * from './reportTypeView';
+export * from './requestAccessLinkRequest';
 export * from './requestReportBody';
 export * from './requisitionAttachmentRequest';
 export * from './requisitionAttachmentView';

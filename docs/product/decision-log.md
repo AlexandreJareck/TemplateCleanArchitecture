@@ -306,6 +306,19 @@ The owner chose standard SMTP, with Mailpit locally and a real provider (Resend)
 | D37-6 | `GET /api/v2/requests-for-quotation/{id}/deliveries` shows the newest message of each supplier; it is not part of the RFQ representation. | SRC-022 | A delivery changes without a new version, so it would make the `ETag` untrue. Closes the gap named in D36-4. |
 | D37-7 | The seeded administrator uses a reserved address. | NFR §9 | The former one belonged to a real domain. Existing databases keep it until an administrator edits the user. |
 
+## Access links (2026-12-24)
+
+| ID | Decision | Rules | Rationale |
+|---|---|---|---|
+| D38-1 | First access and forgotten password share one mechanism: one link per user, and a new request replaces the previous one. | SEC-011, USR-007 | The purpose follows from the user (a password of their own or not), so nobody has to choose it, and there is never an old link to worry about. |
+| D38-2 | The Worker creates the token when it composes the message and stores only its hash before sending. A repeated attempt sends a new token. | SEC-011 | The queue never holds something that opens an account. If a repeated attempt delivers twice, only the newest message works. |
+| D38-3 | The token follows `#` in the link and travels only in request bodies. | SEC-011, NFR §9 | Browsers do not send that part, so it cannot reach an access log, a proxy or a `Referer`. |
+| D38-4 | The link is bound to the security stamp, and is also withdrawn when the e-mail address changes, the user is blocked or a temporary password is set. | SEC-011 | A link sent to a former address, or before the password changed, must not open the account. |
+| D38-5 | The answer to a request never depends on the account and takes at least 400 ms. Only messages that are queued are audited. | SEC-012 | Otherwise the page would tell who has an account. |
+| D38-6 | A request finds the user by user name first and otherwise by e-mail address. Up to five users sharing the address each get their own message. | SEC-012 | The address is optional and not unique (USR-001), and each message names its user. |
+| D38-7 | The link ends every session, and the page then signs in with the new password. Checking a link does not use it up. | SEC-011, SEC-006 | Mail scanners open links; only saving a password uses it. |
+| D38-8 | Temporary passwords stay as the alternative, and are the only way when e-mail is off (`503`). | USR-002, USR-007 | An installation without e-mail must still be able to admit people. |
+
 ## Deferrals
 
 The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic study project, and these items stay outside Phases 23–33. The recommendation column records how each one would be approached if it is ever reopened, which needs a new owner decision.

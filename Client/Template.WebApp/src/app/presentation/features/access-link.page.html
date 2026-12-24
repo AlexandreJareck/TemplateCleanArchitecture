@@ -1,0 +1,43 @@
+<app-auth-layout>
+  <form class="auth-card" novalidate (submit)="submit($event)">
+    @if (invalid()) {
+      <header class="auth-header">
+        <app-brand-logo class="compact" [size]="44" [showWordmark]="false" />
+        <h1>{{ 'accessLink.invalidTitle' | transloco }}</h1>
+        <p>{{ 'accessLink.invalid' | transloco }}</p>
+      </header>
+      <a hlmBtn class="submit" routerLink="/forgot-password">{{
+        'accessLink.askAnother' | transloco
+      }}</a>
+      <a class="auth-link" routerLink="/login">{{ 'accessLink.back' | transloco }}</a>
+    } @else if (link(); as info) {
+      <header class="auth-header">
+        <app-brand-logo class="compact" [size]="44" [showWordmark]="false" />
+        <h1>
+          {{ (info.firstAccess ? 'accessLink.firstTitle' : 'accessLink.resetTitle') | transloco }}
+        </h1>
+        <p>{{ 'accessLink.resetIntro' | transloco }}</p>
+      </header>
+      <div class="field">
+        <label for="userName">{{ 'auth.userName' | transloco }}</label>
+        <input id="userName" hlmInput autocomplete="username" readonly [value]="info.userName" />
+      </div>
+      <app-password-fields [(value)]="password" />
+      @if (reused()) {
+        <p class="feedback" role="alert">{{ 'newPassword.reused' | transloco }}</p>
+      } @else {
+        <app-problem-feedback [error]="error()" />
+      }
+      <button hlmBtn class="submit" type="submit" [disabled]="!password() || busy()">
+        {{ (busy() ? 'common.loading' : 'newPassword.save') | transloco }}
+      </button>
+    } @else if (error()) {
+      <app-problem-feedback [error]="error()" />
+      <button hlmBtn class="submit" type="button" (click)="check()">
+        {{ 'common.retry' | transloco }}
+      </button>
+    } @else {
+      <p role="status">{{ 'common.loading' | transloco }}</p>
+    }
+  </form>
+</app-auth-layout>

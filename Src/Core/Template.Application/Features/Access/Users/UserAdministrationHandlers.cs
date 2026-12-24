@@ -2,6 +2,7 @@
 using MediatR;
 using Template.Application.Common.Concurrency;
 using Template.Application.Common.Results;
+using Template.Application.Features.Access.Links;
 using Template.Application.Interfaces.Access;
 using Template.Application.Security;
 using Template.Application.Services.Access;
@@ -21,13 +22,15 @@ namespace Template.Application.Features.Access.Users;
 public sealed class UserCommandHandlers(
     IUserAdministration users,
     ISessionRevocationService sessions,
+    AccessLinkService accessLinks,
     MasterDataWriter writer) :
     IRequestHandler<CreateUserCommand, Result<UserView>>,
     IRequestHandler<UpdateUserCommand, Result<UserView>>,
     IRequestHandler<ChangeUserRolesCommand, Result<UserView>>,
     IRequestHandler<DeactivateUserCommand, Result<UserView>>,
     IRequestHandler<ReactivateUserCommand, Result<UserView>>,
-    IRequestHandler<ResetUserPasswordCommand, Result<UserView>>
+    IRequestHandler<ResetUserPasswordCommand, Result<UserView>>,
+    IRequestHandler<SendAccessLinkCommand, Result<UserView>>
 {
     private const string Active = "Active";
     private const string Inactive = "Inactive";
@@ -35,17 +38,21 @@ public sealed class UserCommandHandlers(
     public Task<Result<UserView>> Handle(CreateUserCommand request, CancellationToken cancellationToken) =>
         users.ExecuteAsync<UserView>(async token =>
         {
+            if (request.TemporaryPassword is null && !accessLinks.IsAvailable)
+                return AccessLinkService.Unavailable;
             var (roles, error) = await ResolveRolesAsync(request.Roles ?? [], token);
             if (error is not null)
                 return error;
 
             var created = await users.CreateAsync(
-                new NewUserAccount(request.UserName!.Trim(), request.DisplayName!.Trim(), MasterDataQueries.Trim(request.Email), request.TemporaryPassword!, roles.Names), token);
+                new NewUserAccount(request.UserName!.Trim(), request.DisplayName!.Trim(), MasterDataQueries.Trim(request.Email), request.TemporaryPassword, roles.Names), token);
             if (!created.IsSuccess)
                 return created.Error!;
 
             writer.Audit(UserAdministration.Created, UserAdministration.Resource, created.Value, toState: Active,
-                ruleIds: ["USR-001", "USR-002"], details: Details(("roles", roles.Names)));
+                ruleIds: ["USR-001", request.TemporaryPassword is null ? "USR-007" : "USR-002"], details: Details(("roles", roles.Names)));
+            if (request.TemporaryPassword is null)
+                await accessLinks.RequestAsync((await users.FindAsync(created.Value, token))!, spaced: false, token);
             return await CommitAsync(created.Value, token);
         }, cancellationToken);
 
@@ -64,6 +71,9 @@ public sealed class UserCommandHandlers(
 
             if (await users.UpdateProfileAsync(user.UserId, name, email, token) is { } error)
                 return error;
+            // A link sent to the previous address must not open this account.
+            if (fields.Contains("email"))
+                await accessLinks.CloseAsync(user.UserId, token);
             // Field names only: a name or address never enters the audit trail (AUD-003).
             writer.Audit(UserAdministration.Updated, UserAdministration.Resource, user.UserId, ruleIds: ["USR-001"], details: Details(("fields", fields)));
             return await CommitAsync(user.UserId, token);
@@ -103,6 +113,7 @@ public sealed class UserCommandHandlers(
             if (await users.SetActiveAsync(user.UserId, active: false, token) is { } error)
                 return error;
             await sessions.RevokeAllAsync(user.UserId, SessionRevocationReason.AccountDeactivated, token, writer.ActorId);
+            await accessLinks.CloseAsync(user.UserId, token);
             writer.Audit(UserAdministration.Deactivated, UserAdministration.Resource, user.UserId, Active, Inactive, reason, ["USR-006"]);
             return await CommitAsync(user.UserId, token);
         }, cancellationToken);
@@ -126,7 +137,25 @@ public sealed class UserCommandHandlers(
             if (await users.ResetPasswordAsync(user.UserId, request.TemporaryPassword!, token) is { } error)
                 return error;
             await sessions.RevokeAllAsync(user.UserId, SessionRevocationReason.PasswordReset, token, writer.ActorId);
+            await accessLinks.CloseAsync(user.UserId, token);
             writer.Audit(UserAdministration.PasswordReset, UserAdministration.Resource, user.UserId, ruleIds: ["USR-002"]);
+            return await CommitAsync(user.UserId, token);
+        }, cancellationToken);
+
+    public Task<Result<UserView>> Handle(SendAccessLinkCommand request, CancellationToken cancellationToken) =>
+        users.ExecuteAsync<UserView>(async token =>
+        {
+            if (!accessLinks.IsAvailable)
+                return AccessLinkService.Unavailable;
+            if (await users.FindAsync(request.Id, token) is not { } user)
+                return UserAdministration.NotFound;
+            if (user.UserId == writer.ActorId)
+                return UserAdministration.SelfAdministration;
+            if (!user.IsActive)
+                return UserAdministration.InvalidTransition(Inactive);
+            if (string.IsNullOrEmpty(user.Email))
+                return ApplicationError.Validation("email", "An e-mail address is required to send the access link.");
+            await accessLinks.RequestAsync(user, spaced: false, token);
             return await CommitAsync(user.UserId, token);
         }, cancellationToken);
 

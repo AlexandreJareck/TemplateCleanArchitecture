@@ -13,10 +13,11 @@ internal sealed partial class ProcurementTestDoubles
     public FakeEmailQueue EmailQueue { get; } = new();
     public FakeEmailSender Email { get; } = new();
     public FakeRecipients Recipients { get; } = new();
+    public Access.AccessTestDoubles.FakeAccessLinks AccessLinks { get; } = new();
     public ApplicationLinks Links { get; set; } = new(new Uri("https://app.example.test/procurement/"));
 
     public EmailDeliveryProcessor EmailDeliveries() =>
-        new(EmailQueue, Email, Rfqs, Orders, SupplierEntities, Approvals, ReportJobs, Recipients, Links, Storage, NewWriter(), EmailQueue, NullLogger<EmailDeliveryProcessor>.Instance);
+        new(EmailQueue, Email, Rfqs, Orders, SupplierEntities, Approvals, ReportJobs, Recipients, AccessLinks, new Access.AccessTestDoubles.FakeAccessLinkTokens(), Links, Storage, NewWriter(), EmailQueue, NullLogger<EmailDeliveryProcessor>.Instance);
 
     internal sealed class FakeEmailQueue : IEmailDeliveryQueue, IInboundCorrelation
     {

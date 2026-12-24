@@ -35,6 +35,9 @@ Log.Logger = isTestEnvironment
 
 bool useInMemoryDatabase = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 
+// The Worker sends the e-mails; here the same settings only tell whether an access link can be delivered (SEC-011).
+builder.Services.AddSingleton(new Template.Application.Interfaces.Access.AccessLinkChannel(
+    builder.Configuration.GetValue<bool>("EmailSettings:Enabled") && !string.IsNullOrWhiteSpace(builder.Configuration["EmailSettings:ApplicationUrl"])));
 builder.Services.AddApplicationLayer();
 builder.Services.AddPersistenceInfrastructure(builder.Configuration, useInMemoryDatabase);
 builder.Services.AddIdentityInfrastructure(builder.Configuration, useInMemoryDatabase);

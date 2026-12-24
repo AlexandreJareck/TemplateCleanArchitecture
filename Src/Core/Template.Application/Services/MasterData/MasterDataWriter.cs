@@ -34,11 +34,12 @@ public sealed class MasterDataWriter(
         string? reason = null,
         IEnumerable<string>? ruleIds = null,
         IReadOnlyDictionary<string, string>? details = null,
-        DateTime? occurredAtUtc = null) =>
+        DateTime? occurredAtUtc = null,
+        Guid? actorId = null) =>
         auditTrail.Append(AuditRecord.Create(
             Guid.NewGuid(),
             occurredAtUtc ?? clock.UtcNow,
-            ActorId,
+            actorId ?? ActorId,
             action,
             resourceType,
             resourceId.ToString(),

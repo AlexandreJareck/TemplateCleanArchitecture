@@ -279,8 +279,3 @@ export class AccountService {
       });
   }
 };
-
-export type PostApiV2AccountAuthenticateClientResult = NonNullable<string | AuthenticationResponse>
-export type PutApiV2AccountChangeUserNameClientResult = NonNullable<string | BaseResult>
-export type PutApiV2AccountChangePasswordClientResult = NonNullable<string | BaseResult>
-export type PostApiV2AccountStartClientResult = NonNullable<string | AuthenticationResponse>

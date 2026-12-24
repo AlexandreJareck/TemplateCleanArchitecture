@@ -52,7 +52,7 @@ export class UserAdministrationApiAdapter implements UserAdministrationPort {
         userName: user.userName,
         displayName: user.displayName,
         email: user.email || null,
-        temporaryPassword: user.temporaryPassword,
+        temporaryPassword: user.temporaryPassword ?? null,
         roles: [...user.roles],
       }),
       signal,
@@ -87,6 +87,16 @@ export class UserAdministrationApiAdapter implements UserAdministrationPort {
       active
         ? this.users.postApiV2UsersIdReactivate(user.id, body, options)
         : this.users.postApiV2UsersIdDeactivate(user.id, body, options),
+      signal,
+      mapDetail,
+    );
+  }
+
+  sendAccessLink(user: UserDetail, signal?: AbortSignal) {
+    return execute(
+      this.users.postApiV2UsersIdAccessLink(user.id, {
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      }),
       signal,
       mapDetail,
     );
@@ -128,7 +138,7 @@ function mapDetail(value: UserView): UserDetail {
   };
 }
 
-async function execute<T, U>(
+export async function execute<T, U>(
   source: Observable<T>,
   signal: AbortSignal | undefined,
   map: (value: T) => U,

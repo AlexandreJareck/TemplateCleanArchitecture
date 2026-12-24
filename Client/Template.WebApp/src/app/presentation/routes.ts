@@ -8,6 +8,18 @@ export const routes: Routes = [
     title: 'Entrar — Procurement Hub',
   },
   {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/forgot-password.page').then((module) => module.ForgotPasswordPage),
+    title: 'Esqueci minha senha — Procurement Hub',
+  },
+  {
+    path: 'access',
+    loadComponent: () =>
+      import('./features/access-link.page').then((module) => module.AccessLinkPage),
+    title: 'Criar senha — Procurement Hub',
+  },
+  {
     path: 'new-password',
     canActivate: [temporaryPasswordGuard],
     loadComponent: () =>
