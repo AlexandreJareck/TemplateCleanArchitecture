@@ -68,6 +68,7 @@ Assumed defaults chosen by the blueprint; they are not legal advice and can be c
 | Idempotency records | 24 h | Cleanup job |
 | Outbox (dispatched) / Inbox (completed) | 7 days | Cleanup job |
 | Session families | Until absolute expiry + 30 days (revoked/expired kept for reuse detection and audit) | Cleanup job |
+| Access links | One row per user (hash only), replaced by the next request | None needed |
 | Application logs | 30 days in Elasticsearch data stream (local ILM, Phase 33) | — |
 | Durable history | Purged 30 days after instance completion | Functions purge (Phase 31/33) |
 
