@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 /**
- * User administration (USR-001..006) and the forced change of a temporary password, against a same-origin fixture of
+ * User administration (USR-001..007), access links (SEC-011, SEC-012) and the forced change of a temporary password, against a same-origin fixture of
  * the v2 contract. Backend suites prove the rules; these journeys prove the browser experience and accessibility.
  */
 interface User {
@@ -53,6 +53,8 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
       },
     ] as User[],
     headers: [] as Record<string, string>[],
+    token: 'link-token-1' as string | undefined,
+    requests: [] as string[],
   };
   let loggedIn = false;
   await page.route('**/api/v2/**', async (route: Route) => {
@@ -75,6 +77,18 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
       return loggedIn
         ? json({ accessToken: 'token' })
         : json({ code: 'auth.invalid-credentials' }, 401);
+    }
+    if (path === '/api/v2/auth/access-links') {
+      state.requests.push(request.postDataJSON().identifier);
+      return route.fulfill({ status: 202 });
+    }
+    if (path.startsWith('/api/v2/auth/access-links/')) {
+      const body = request.postDataJSON();
+      if (body.token !== state.token) return json({ code: 'auth.access-link-invalid' }, 410);
+      if (path.endsWith('/check'))
+        return json({ userName: 'admin.demo', purpose: 'FirstAccess', expiresAt: '2030-01-01' });
+      state.token = undefined;
+      return route.fulfill({ status: 204 });
     }
     if (path === '/api/v2/account/me')
       return json({
@@ -121,6 +135,7 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
     const [, id, action] = /^\/api\/v2\/users\/([^/]+)(?:\/(.+))?$/.exec(path) ?? [];
     const user = state.users.find((candidate) => candidate.userId === id);
     if (user && method === 'GET') return json(user);
+    if (user && action === 'access-link') return json(user);
     if (user) {
       const headers = request.headers();
       state.headers.push(headers);
@@ -184,6 +199,8 @@ for (const theme of ['light', 'dark']) {
     await drawer.getByLabel('Usuário', { exact: true }).fill('diego.reis');
     await drawer.getByLabel('Nome', { exact: true }).fill('Diego Reis');
     await drawer.getByLabel(/^Recebedor/).check();
+    await expect(drawer.getByRole('button', { name: 'Criar usuário' })).toBeDisabled();
+    await drawer.getByLabel(/^Gerar senha provisória/).check();
     await expectAccessible(page);
     await drawer.getByRole('button', { name: 'Criar usuário' }).click();
     await expect(drawer.getByRole('heading', { name: 'Senha provisória' })).toBeVisible();
@@ -211,6 +228,42 @@ for (const theme of ['light', 'dark']) {
 
     await drawer.getByRole('button', { name: 'Fechar' }).click();
     await expect(page.getByRole('button', { name: 'Bloqueados 2' })).toBeVisible();
+  });
+
+  test(`a person is invited by link and chooses a password (${theme})`, async ({ page }) => {
+    await useTheme(page, theme);
+    const state = await installFixture(page);
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+    await page.getByLabel('Usuário ou e-mail').fill('ninguem');
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Enviar link' }).click();
+    await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
+    expect(state.requests).toEqual(['ninguem']);
+    await expectAccessible(page);
+
+    await page.goto('/access#link-token-1');
+    await expect(page.getByRole('heading', { name: 'Crie sua senha' })).toBeVisible();
+    await expect(page).toHaveURL(/\/access$/);
+    await expect(page.getByLabel('Usuário')).toHaveValue('admin.demo');
+    await expectAccessible(page);
+    await page.getByLabel('Nova senha', { exact: true }).fill('SoMinha#2027');
+    await page.getByLabel('Repita a nova senha').fill('SoMinha#2027');
+    await page.getByRole('button', { name: 'Salvar e continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+
+    await page.goto('/access#link-token-1');
+    await expect(page.getByRole('heading', { name: 'Este link não funciona mais' })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Bruno Lima' }).click();
+    const drawer = page.locator('app-form-drawer').getByRole('dialog');
+    await drawer.getByRole('button', { name: 'Enviar link de acesso' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Enviar link para Bruno Lima?' });
+    await expectAccessible(page);
+    await dialog.getByRole('button', { name: 'Enviar link' }).click();
+    await expect(drawer.getByText('Link enviado por e-mail.')).toBeInViewport({ ratio: 1 });
   });
 
   test(`a temporary password is changed before anything else (${theme})`, async ({ page }) => {
