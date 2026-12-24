@@ -5,6 +5,8 @@ export interface CurrentUser {
   readonly userName: string;
   readonly displayName: string;
   readonly permissions: ReadonlySet<string>;
+  /** USR-002: signed in with a temporary password; nothing is permitted until it is changed. */
+  readonly mustChangePassword?: boolean;
 }
 
 export type SessionSnapshot =
@@ -15,6 +17,8 @@ export type SessionSnapshot =
 export interface SessionPort {
   login(userName: string, password: string, signal?: AbortSignal): Promise<Result<CurrentUser>>;
   restore(signal?: AbortSignal): Promise<Result<CurrentUser>>;
+  /** Replaces the password of the signed-in user; the server then ends every session, this one included. */
+  changePassword(password: string, signal?: AbortSignal): Promise<Result<void>>;
   logout(all: boolean, signal?: AbortSignal): Promise<Result<void>>;
 }
 
@@ -27,6 +31,10 @@ export class SessionUseCases {
 
   restore(signal?: AbortSignal) {
     return this.port.restore(signal);
+  }
+
+  changePassword(password: string, signal?: AbortSignal) {
+    return this.port.changePassword(password, signal);
   }
 
   logout(all = false, signal?: AbortSignal) {

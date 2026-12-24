@@ -1,13 +1,41 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { defer, firstValueFrom, Subject, throwError } from 'rxjs';
+import { defer, firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { AccountService } from '../api/generated/account/account.service';
 import { AuthSessionsService } from '../api/generated/auth-sessions/auth-sessions.service';
 import { CurrentAccountService } from '../api/generated/current-account/current-account.service';
 import { AccessTokenStore } from './access-token-store';
 import { SessionAdapter } from './session-adapter';
 
 describe('SessionAdapter', () => {
+  it('changes the password and maps a refusal', async () => {
+    const change = vi
+      .fn()
+      .mockReturnValueOnce(of({ success: true }))
+      .mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'validation' } })),
+      );
+    TestBed.configureTestingModule({
+      providers: [
+        SessionAdapter,
+        { provide: AccountService, useValue: { putApiV2AccountChangePassword: change } },
+        { provide: AuthSessionsService, useValue: {} },
+        { provide: CurrentAccountService, useValue: {} },
+      ],
+    });
+    const adapter = TestBed.inject(SessionAdapter);
+    expect(await adapter.changePassword('next')).toEqual({ ok: true, value: undefined });
+    expect(change).toHaveBeenCalledWith(
+      { password: 'next', confirmPassword: 'next' },
+      'application/json',
+    );
+    expect(await adapter.changePassword('next')).toMatchObject({
+      ok: false,
+      error: { kind: 'validation' },
+    });
+  });
+
   it('shares one refresh across concurrent callers and keeps the token only in memory', async () => {
     const response = new Subject<{ accessToken: string }>();
     const refresh = vi.fn(() => response.asObservable());
@@ -17,6 +45,7 @@ describe('SessionAdapter', () => {
         AccessTokenStore,
         { provide: AuthSessionsService, useValue: { postApiV2AuthSessionsRefresh: refresh } },
         { provide: CurrentAccountService, useValue: {} },
+        { provide: AccountService, useValue: {} },
       ],
     });
     const adapter = TestBed.inject(SessionAdapter);
@@ -54,6 +83,7 @@ describe('SessionAdapter', () => {
           { provide: AccessTokenStore, useValue: tokens },
           { provide: AuthSessionsService, useValue: { postApiV2AuthSessionsRefresh: refresh } },
           { provide: CurrentAccountService, useValue: {} },
+          { provide: AccountService, useValue: {} },
         ],
       });
       const result = firstValueFrom(TestBed.inject(SessionAdapter).refresh());
@@ -80,6 +110,7 @@ describe('SessionAdapter', () => {
         AccessTokenStore,
         { provide: AuthSessionsService, useValue: { postApiV2AuthSessionsRefresh: refresh } },
         { provide: CurrentAccountService, useValue: {} },
+        { provide: AccountService, useValue: {} },
       ],
     });
     await expect(firstValueFrom(TestBed.inject(SessionAdapter).refresh())).rejects.toBeInstanceOf(
@@ -105,6 +136,7 @@ describe('SessionAdapter', () => {
           },
         },
         { provide: CurrentAccountService, useValue: {} },
+        { provide: AccountService, useValue: {} },
       ],
     });
     const adapter = TestBed.inject(SessionAdapter);

@@ -17,6 +17,7 @@ describe('SessionUseCases', () => {
         ok: false,
         error: { kind: 'not-authenticated', code: 'auth.session-expired' },
       }),
+      changePassword: async () => ({ ok: true, value: undefined }),
       logout: async () => ({ ok: true, value: undefined }),
     };
     await new SessionUseCases(port).login('  buyer  ', 'secret');
