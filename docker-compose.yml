@@ -51,6 +51,9 @@ services:
       - EmailSettings__FromAddress=${EMAIL_FROM_ADDRESS:-compras@procurement.test}
       - EmailSettings__ReplyToAddress=${EMAIL_REPLY_TO_ADDRESS:-}
       - EmailSettings__IdempotencyHeaderName=${EMAIL_IDEMPOTENCY_HEADER:-}
+      - EmailSettings__ApplicationUrl=${EMAIL_APPLICATION_URL:-http://localhost:${WEBAPP_PORT:-4200}}
+      # Names and addresses of the internal users who receive e-mails (read only).
+      - ConnectionStrings__IdentityConnection=Host=db;Port=5432;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Database=${POSTGRES_IDENTITY_DB_NAME};SearchPath=public
     networks:
       - nw
     healthcheck:
