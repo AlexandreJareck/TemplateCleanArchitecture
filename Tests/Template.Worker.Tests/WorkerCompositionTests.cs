@@ -54,6 +54,13 @@ public sealed class WorkerCompositionTests : IClassFixture<WorkerCompositionTest
             .ShouldBe(Template.Application.Interfaces.Messaging.InboxApplyResult.Duplicate);
     }
 
+    [Fact]
+    public async Task EmailQueue_ResolvesAndFindsNothing_AndTheChannelIsOffByDefault()
+    {
+        factory.Services.GetRequiredService<Template.Application.Interfaces.Email.IEmailSender>().IsEnabled.ShouldBeFalse();
+        (await factory.Services.GetRequiredService<EmailDispatcherService>().RunOnceAsync(CancellationToken.None)).ShouldBe(0);
+    }
+
     /// <summary>Phase 33 (D33-1): both scheduled sweeps resolve their use cases and run without a failure.</summary>
     [Fact]
     public async Task ScheduledSweeps_ResolveAndRun_WithoutFailures()

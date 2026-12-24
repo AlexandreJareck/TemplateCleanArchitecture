@@ -31,6 +31,9 @@ public static class WorkerMetrics
     public static readonly Counter<long> RetentionDeleted = Meter.CreateCounter<long>(
         "worker.retention_deleted", description: "Operational rows removed by the data retention pass, by dataset.");
 
+    public static readonly Counter<long> EmailDeliveries = Meter.CreateCounter<long>(
+        "worker.email_deliveries", description: "E-mail delivery attempts, by outcome.");
+
     public static readonly Counter<long> RetentionFailures = Meter.CreateCounter<long>(
         "worker.retention_failures", description: "Data retention passes that failed for a dataset and will retry at the next interval.");
 }

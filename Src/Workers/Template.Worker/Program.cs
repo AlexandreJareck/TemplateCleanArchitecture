@@ -2,6 +2,8 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Options;
 using Template.Application;
 using Template.Application.Interfaces;
+using Template.Application.Features.Email;
+using Template.Infrastructure.Email;
 using Template.Infrastructure.Files;
 using Template.Infrastructure.Integrations;
 using Template.Infrastructure.Messaging;
@@ -69,6 +71,15 @@ builder.Services.AddOptions<DataRetentionSettings>()
     .ValidateOnStart();
 builder.Services.AddSingleton<DataRetentionService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<DataRetentionService>());
+// E-mail deliveries (SRC-022, PUR-007): SMTP adapter and the queue dispatcher; disabled unless EmailSettings:Enabled.
+builder.Services.AddEmailInfrastructure(builder.Configuration);
+builder.Services.AddScoped<EmailDeliveryProcessor>();
+builder.Services.AddSingleton<IValidateOptions<EmailDispatchSettings>, EmailDispatchSettingsValidator>();
+builder.Services.AddOptions<EmailDispatchSettings>()
+    .Bind(builder.Configuration.GetSection(EmailDispatchSettings.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<EmailDispatcherService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<EmailDispatcherService>());
 // An in-flight report attempt hands its job back on shutdown; allow it to finish that bounded step.
 builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(45));
 
