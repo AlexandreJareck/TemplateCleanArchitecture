@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Template.Application.Common.Concurrency;
 using Template.Application.Common.Paging;
 using Template.Application.Features.Approvals;
+using Template.Application.Features.Files;
 using Template.Application.Features.Requisitions;
 using Template.Application.Features.Sourcing;
 using Template.Application.Interfaces.Integrations;
@@ -101,7 +102,7 @@ internal sealed partial class ProcurementTestDoubles
     public RequisitionDraftCommandHandlers Drafts()
     {
         var writer = NewWriter();
-        return new(Requisitions, Numbers, References, CostCenters, new RequisitionAccess(writer, Scope), writer);
+        return new(Requisitions, Numbers, References, CostCenters, new RequisitionAccess(writer, Scope), new AttachmentFiles(Files, writer), writer);
     }
 
     public RequisitionExpiryHandlers Expiry() => new(Requisitions, Allocations, Rfqs, NewWriter());
@@ -154,7 +155,7 @@ internal sealed partial class ProcurementTestDoubles
     public QuoteCommandHandlers QuoteCommands()
     {
         var writer = NewWriter();
-        return new(Rfqs, new SourcingAccess(writer), writer);
+        return new(Rfqs, new SourcingAccess(writer), new AttachmentFiles(Files, writer), writer);
     }
 
     public RfqQueryHandlers RfqQueries() => new(Rfqs, new SourcingAccess(NewWriter()), DisplayNames);
