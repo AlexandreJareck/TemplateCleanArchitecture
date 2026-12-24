@@ -20,6 +20,7 @@ import { ProcurementApiAdapter } from '@infrastructure/api/adapters/procurement-
 import { ReportApiAdapter } from '@infrastructure/api/adapters/report-api-adapter';
 import { SourcingApiAdapter } from '@infrastructure/api/adapters/sourcing-api-adapter';
 import { AccessLinkApiAdapter } from '@infrastructure/api/adapters/access-link-api-adapter';
+import { TwoStepApiAdapter } from '@infrastructure/api/adapters/two-step-api-adapter';
 import { UserAdministrationApiAdapter } from '@infrastructure/api/adapters/user-administration-api-adapter';
 import { TranslocoHttpLoader } from '@infrastructure/localization/transloco-http-loader';
 import type { RuntimeConfig } from '@infrastructure/runtime/runtime-config';
@@ -37,6 +38,7 @@ import {
   ACCESS_LINK_PORT,
   SESSION_PORT,
   SOURCING_PORT,
+  TWO_STEP_PORT,
   USER_ADMINISTRATION_PORT,
   USER_DIRECTORY_PORT,
 } from '@presentation/state/ports';
@@ -76,6 +78,7 @@ export function createAppConfig(runtimeConfig: RuntimeConfig): ApplicationConfig
         useFactory: (service: DepartmentsService) => new DepartmentApiReader(service),
       },
       { provide: ACCESS_LINK_PORT, useExisting: AccessLinkApiAdapter },
+      { provide: TWO_STEP_PORT, useExisting: TwoStepApiAdapter },
       { provide: SESSION_PORT, useExisting: SessionAdapter },
       { provide: MASTER_DATA_PORT, useExisting: MasterDataApiAdapter },
       { provide: REQUISITION_PORT, useExisting: ProcurementApiAdapter },
