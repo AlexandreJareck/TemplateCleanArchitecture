@@ -52,11 +52,22 @@ public interface IProcurementEventEffectStore
         string consumerName, IntegrationEventEnvelope envelope, DateTime processedAtUtc, CancellationToken cancellationToken);
 }
 
+public enum NotificationChannel
+{
+    /// <summary>Recorded in the database only.</summary>
+    Local,
+
+    /// <summary>Queued for the Worker, which sends it by e-mail.</summary>
+    Email
+}
+
 /// <summary>One notification to queue for a recipient (event catalog §3 <c>NotificationRequested</c>); IDs and template only.</summary>
-public sealed record NotificationRequest(string RecipientType, Guid RecipientId, string Template, string AggregateType, Guid AggregateId);
+public sealed record NotificationRequest(
+    string RecipientType, Guid RecipientId, string Template, string AggregateType, Guid AggregateId,
+    NotificationChannel Channel = NotificationChannel.Local);
 
 /// <summary>
-/// Local notification adapter (Phase 29; Mailpit arrives in Phase 33): atomically acquires the Inbox entry and records
+/// Notification deliveries (Phase 29): atomically acquires the Inbox entry and records or queues
 /// one delivery per (event, recipient, template), so a redelivered event never queues a second notification
 /// (INT-003, SRC-022). Notification failure never changes business state.
 /// </summary>

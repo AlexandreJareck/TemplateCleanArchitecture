@@ -45,7 +45,8 @@ public sealed class ProcurementIntegrationEventContractTests
         var handler = new ProcurementIntegrationEventHandler(effects, new Notifications(),
             new Template.Application.Features.Approvals.ApprovalWorkflowStarter(new Features.Procurement.ApprovalTestDoubles.FakeWorkflow(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<Template.Application.Features.Approvals.ApprovalWorkflowStarter>.Instance),
-            new Features.Procurement.ProcurementTestDoubles().PurchasingEvents(), new Clock());
+            new Features.Procurement.ProcurementTestDoubles().PurchasingEvents(),
+            new Template.Application.Interfaces.Email.DisabledEmailSender(), new Clock());
 
         (await handler.HandleAsync("projection-v1", envelope, CancellationToken.None)).ShouldBe(InboxApplyResult.Applied);
         effects.Calls.ShouldBe(1);

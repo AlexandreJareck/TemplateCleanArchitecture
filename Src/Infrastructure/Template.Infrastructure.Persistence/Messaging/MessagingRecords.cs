@@ -126,19 +126,22 @@ public sealed class ProcurementProjectionState
 }
 
 /// <summary>
-/// Local notification delivery (Phase 29 fake/local adapter, SRC-022): one row per (event, recipient, template),
-/// recorded in the same transaction as the Inbox entry. Phase 33 replaces the local sink with Mailpit.
+/// Notification delivery (SRC-022, PUR-007): one row per (event, recipient, template), written in the same transaction
+/// as the Inbox entry. A local delivery is only recorded; an e-mail delivery is a leased queue entry. The address is
+/// never stored here.
 /// </summary>
 public sealed class NotificationDelivery
 {
     public const string LocalChannel = "Local";
+    public const string EmailChannel = "Email";
     public const string RecordedStatus = "Recorded";
+    public const string PendingStatus = "Pending";
 
     private NotificationDelivery() { }
 
     public NotificationDelivery(
         Guid id, string consumerName, Guid eventId, string eventType, string recipientType, Guid recipientId, string template,
-        string aggregateType, Guid aggregateId, DateTime createdAtUtc)
+        string aggregateType, Guid aggregateId, DateTime createdAtUtc, bool byEmail = false, string? correlationId = null)
     {
         Id = id;
         ConsumerName = consumerName;
@@ -149,9 +152,11 @@ public sealed class NotificationDelivery
         Template = template;
         AggregateType = aggregateType;
         AggregateId = aggregateId;
-        Channel = LocalChannel;
-        Status = RecordedStatus;
+        Channel = byEmail ? EmailChannel : LocalChannel;
+        Status = byEmail ? PendingStatus : RecordedStatus;
         CreatedAtUtc = createdAtUtc;
+        NextAttemptAtUtc = byEmail ? createdAtUtc : null;
+        CorrelationId = correlationId;
     }
 
     public Guid Id { get; private set; }
@@ -166,4 +171,38 @@ public sealed class NotificationDelivery
     public string Channel { get; private set; } = string.Empty;
     public string Status { get; private set; } = string.Empty;
     public DateTime CreatedAtUtc { get; private set; }
+    public string? CorrelationId { get; private set; }
+    public int AttemptCount { get; private set; }
+
+    /// <summary>When the next attempt is due; <c>null</c> once the delivery ended or for a local one.</summary>
+    public DateTime? NextAttemptAtUtc { get; private set; }
+    public string? ClaimOwner { get; private set; }
+    public DateTime? ClaimExpiresAtUtc { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
+    public string? LastFailureCode { get; private set; }
+
+    public void Claim(string owner, DateTime expiresAtUtc)
+    {
+        AttemptCount++;
+        ClaimOwner = owner;
+        ClaimExpiresAtUtc = expiresAtUtc;
+    }
+
+    public void Complete(string status, string? failureCode, DateTime atUtc)
+    {
+        Status = status;
+        LastFailureCode = failureCode;
+        CompletedAtUtc = atUtc;
+        NextAttemptAtUtc = null;
+        ClaimOwner = null;
+        ClaimExpiresAtUtc = null;
+    }
+
+    public void Reschedule(string failureCode, DateTime nextAttemptAtUtc)
+    {
+        LastFailureCode = failureCode;
+        NextAttemptAtUtc = nextAttemptAtUtc;
+        ClaimOwner = null;
+        ClaimExpiresAtUtc = null;
+    }
 }

@@ -28,7 +28,8 @@ namespace Template.Application.Features.Purchasing;
 /// <item><c>procurement.report.ready</c>/<c>failed</c> of a purchase-order document record the stored file or the
 /// visible failure, never unissuing or renumbering the order;</item>
 /// <item><c>procurement.purchase-order.notification-requested</c> delivers the supplier notification through the
-/// <see cref="ISupplierOrderNotifier"/> port and records Sent or Failed.</item>
+/// <see cref="ISupplierOrderNotifier"/> port and records Sent or Failed, or leaves a
+/// queued e-mail pending until it ends.</item>
 /// </list>
 /// Transient database failures propagate so the broker retries with the bounded policy; business no-ops complete the
 /// Inbox entry.
@@ -207,10 +208,13 @@ public sealed class PurchasingEventHandler(
         var now = writer.UtcNow;
         try
         {
-            await notifier.NotifyAsync(
+            var outcome = await notifier.NotifyAsync(
                 new SupplierOrderNotification(envelope.EventId, order.Id, order.Number, order.SupplierId, fileId, attempt, PurchasingAudit.SupplierNotificationTemplate,
                     now),
                 cancellationToken);
+            // A queued e-mail keeps the order pending; EmailDeliveryProcessor records whether it was sent.
+            if (outcome == SupplierNotificationOutcome.Queued)
+                return [];
             if (!order.RecordNotificationSent(attempt, now, writer.CorrelationId))
                 return [];
             writer.Audit(PurchasingAudit.NotificationSent, PurchasingAudit.Resource, order.Id, ruleIds: ["PUR-007"],

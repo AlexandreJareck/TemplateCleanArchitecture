@@ -127,4 +127,10 @@ public static class LogEvents
     // Operational data retention (NFR §5; counts, dataset names and exception types only).
     public static readonly EventId DataRetentionCompleted = new(11510, nameof(DataRetentionCompleted));
     public static readonly EventId DataRetentionFailed = new(11511, nameof(DataRetentionFailed));
+
+    // E-mail deliveries (delivery IDs, templates, attempts and failure codes only; never addresses, names or contents).
+    public static readonly EventId EmailDeliveryEnded = new(11520, nameof(EmailDeliveryEnded));
+    public static readonly EventId EmailDeliveryRetrying = new(11521, nameof(EmailDeliveryRetrying));
+    public static readonly EventId EmailDeliveryFailed = new(11522, nameof(EmailDeliveryFailed));
+    public static readonly EventId EmailDispatchFailed = new(11523, nameof(EmailDispatchFailed));
 }

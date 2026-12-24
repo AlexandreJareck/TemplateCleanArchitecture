@@ -219,18 +219,21 @@ public sealed class TransactionalInbox(ApplicationDbContext context) : ITransact
 }
 
 /// <summary>
-/// Local supplier-notification adapter (Phase 32, D32-5): records one delivery per (event, supplier, template) in the
-/// notification table of the same transaction. No supplier is contacted; contact data is never read. E-mail delivery
-/// arrives in Phase 33 behind the same port.
+/// Supplier-notification adapter (Phase 32, D32-5): writes one delivery per (event, supplier, template) in the
+/// notification table of the same transaction, recorded locally or queued for e-mail. Contact data is never read here.
 /// </summary>
-public sealed class LocalSupplierOrderNotifier(ApplicationDbContext context) : ISupplierOrderNotifier
+public sealed class SupplierOrderNotifier(
+    ApplicationDbContext context,
+    Template.Application.Interfaces.Email.IEmailSender email,
+    Template.Application.Interfaces.IRequestContext requestContext) : ISupplierOrderNotifier
 {
-    public Task NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken)
+    public Task<SupplierNotificationOutcome> NotifyAsync(SupplierOrderNotification notification, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(notification);
         context.Add(new NotificationDelivery(
             Guid.NewGuid(), ProcurementConsumers.Purchasing, notification.EventId, "procurement.purchase-order.notification-requested",
-            "Supplier", notification.SupplierId, notification.Template, nameof(PurchaseOrder), notification.PurchaseOrderId, notification.RequestedAtUtc));
-        return Task.CompletedTask;
+            "Supplier", notification.SupplierId, notification.Template, nameof(PurchaseOrder), notification.PurchaseOrderId, notification.RequestedAtUtc,
+            email.IsEnabled, requestContext.CorrelationId));
+        return Task.FromResult(email.IsEnabled ? SupplierNotificationOutcome.Queued : SupplierNotificationOutcome.Delivered);
     }
 }

@@ -31,7 +31,7 @@ namespace Template.Unit.Tests.ApplicationTests.Features.Procurement;
 /// (18 × 900.00 BRL = 16,200.00 BRL) approved through both levels; the Worker consumer receives the committed Outbox
 /// envelopes in process. All data is synthetic.
 /// </summary>
-public sealed class PurchasingHandlerTests
+public sealed partial class PurchasingHandlerTests
 {
     private const string Reason = "Synthetic reason for the purchasing handler test";
     private const string Address = "Rua Sintética 100, São Paulo - SP";

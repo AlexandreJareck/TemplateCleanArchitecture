@@ -1,0 +1,147 @@
+#nullable enable
+using System.Globalization;
+using System.Net;
+using System.Text;
+using Template.Application.Features.Purchasing;
+using Template.Application.Messaging.Procurement;
+using Template.Domain.Purchasing;
+using Template.Domain.Sourcing;
+
+namespace Template.Application.Features.Email;
+
+public sealed record EmailContent(string Subject, string TextBody, string HtmlBody);
+
+/// <summary>Who writes and who reads: organization name and time zone, contact, supplier and its country.</summary>
+public sealed record EmailContext(string OrganizationName, string TimeZone, string ContactName, string SupplierName, string Country);
+
+/// <summary>
+/// Versioned supplier messages, in Portuguese for suppliers in Brazil and in English for the others. A message never
+/// names another supplier, an estimate or an internal reason. Every value is HTML-encoded.
+/// </summary>
+public static class EmailTemplates
+{
+    private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    public static bool Supports(string template) =>
+        template is RfqNotificationPlanner.InvitationTemplate or RfqNotificationPlanner.DeadlineExtendedTemplate
+            or RfqNotificationPlanner.ReminderTemplate or PurchasingAudit.SupplierNotificationTemplate;
+
+    public static EmailContent Quotation(string template, RequestForQuotation rfq, EmailContext context)
+    {
+        ArgumentNullException.ThrowIfNull(rfq);
+        ArgumentNullException.ThrowIfNull(context);
+        var pt = IsPortuguese(context);
+        var (subject, intro) = template switch
+        {
+            RfqNotificationPlanner.InvitationTemplate => pt
+                ? ($"Convite para cotação {rfq.Number}", $"{context.OrganizationName} convida {context.SupplierName} a enviar uma cotação para os itens abaixo.")
+                : ($"Invitation to quote {rfq.Number}", $"{context.OrganizationName} invites {context.SupplierName} to quote the items below."),
+            RfqNotificationPlanner.DeadlineExtendedTemplate => pt
+                ? ($"Novo prazo da cotação {rfq.Number}", "O prazo para enviar sua cotação foi prorrogado.")
+                : ($"New deadline for quotation {rfq.Number}", "The deadline to send your quotation was extended."),
+            RfqNotificationPlanner.ReminderTemplate => pt
+                ? ($"Lembrete da cotação {rfq.Number}", "O prazo para enviar sua cotação está próximo. Se você já respondeu, desconsidere esta mensagem.")
+                : ($"Reminder of quotation {rfq.Number}", "The deadline to send your quotation is close. If you have already answered, please ignore this message."),
+            _ => throw new ArgumentOutOfRangeException(nameof(template), template, "The template is not a quotation message.")
+        };
+        var details = new List<(string, string)>
+        {
+            (pt ? "Cotação" : "Quotation", rfq.Number),
+            (pt ? "Prazo para resposta" : "Answer by", LocalTime(rfq.DeadlineUtc!.Value, context, pt)),
+            (pt ? "Necessário até" : "Needed by", Date(rfq.NeededBy, pt))
+        };
+        var items = rfq.Lines.OrderBy(line => line.LineNumber)
+            .Select(line => new[]
+            {
+                line.LineNumber.ToString(CultureInfo.InvariantCulture), line.Description,
+                $"{line.Quantity.ToString("#,##0.######", Culture(pt))} {line.UnitCode}"
+            }).ToArray();
+        return Compose(context, pt, subject, intro, details, items,
+            pt
+                ? "Responda a este e-mail com o preço de cada item, frete, descontos, impostos, condições de pagamento, prazo de entrega e validade da proposta."
+                : "Please answer this e-mail with the price of each item, freight, discounts, taxes, payment terms, delivery time and validity of your quotation.");
+    }
+
+    public static EmailContent Order(PurchaseOrder order, EmailContext context)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(context);
+        var pt = IsPortuguese(context);
+        var details = new List<(string, string)>
+        {
+            (pt ? "Pedido" : "Purchase order", order.Number!),
+            (pt ? "Cotação" : "Quotation", order.RfqNumber),
+            (pt ? "Valor total" : "Total", $"{order.Currency} {order.Total.ToString("N2", Culture(pt))}"),
+            (pt ? "Condições de pagamento" : "Payment terms", order.PaymentTerms)
+        };
+        if (!string.IsNullOrWhiteSpace(order.DeliveryAddress))
+            details.Add((pt ? "Endereço de entrega" : "Delivery address", order.DeliveryAddress));
+        return Compose(context, pt,
+            pt ? $"Pedido de compra {order.Number}" : $"Purchase order {order.Number}",
+            pt ? $"{context.OrganizationName} emitiu um pedido de compra para {context.SupplierName}. O documento completo está anexo em PDF."
+                : $"{context.OrganizationName} issued a purchase order to {context.SupplierName}. The complete document is attached as a PDF.",
+            details, [],
+            pt ? "Responda a este e-mail para confirmar o recebimento do pedido." : "Please answer this e-mail to confirm that you received the order.");
+    }
+
+    private static EmailContent Compose(
+        EmailContext context, bool pt, string subject, string intro, IReadOnlyList<(string Label, string Value)> details,
+        IReadOnlyList<string[]> items, string closing)
+    {
+        var greeting = pt ? $"Olá, {context.ContactName}." : $"Hello, {context.ContactName}.";
+        string[] headers = pt ? ["Item", "Descrição", "Quantidade"] : ["Item", "Description", "Quantity"];
+
+        var text = new StringBuilder().AppendLine(greeting).AppendLine().AppendLine(intro).AppendLine();
+        foreach (var (label, value) in details)
+            text.AppendLine($"{label}: {value}");
+        if (items.Count > 0)
+        {
+            text.AppendLine();
+            foreach (var item in items)
+                text.AppendLine($"{item[0]}. {item[1]} - {item[2]}");
+        }
+
+        text.AppendLine().AppendLine(closing).AppendLine().AppendLine(context.OrganizationName);
+
+        const string cell = "padding:8px 12px 8px 0;border-bottom:1px solid #e6dfe8;text-align:left;vertical-align:top";
+        var html = new StringBuilder()
+            .Append($"<!DOCTYPE html><html lang=\"{(pt ? "pt-BR" : "en")}\"><head><meta charset=\"utf-8\"><title>{Encode(subject)}</title></head>")
+            .Append("<body style=\"margin:0;padding:24px;background:#fbf3f9;color:#15121d;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5\">")
+            .Append("<div style=\"max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e6dfe8;border-radius:16px;overflow:hidden\">")
+            .Append($"<div style=\"background:#ff7dbb;padding:16px 24px;font-weight:bold\">{Encode(context.OrganizationName)}</div><div style=\"padding:24px\">")
+            .Append($"<h1 style=\"margin:0 0 16px;font-size:22px\">{Encode(subject)}</h1><p>{Encode(greeting)}</p><p>{Encode(intro)}</p>")
+            .Append("<table role=\"presentation\" style=\"border-collapse:collapse;width:100%\">");
+        foreach (var (label, value) in details)
+            html.Append($"<tr><td style=\"{cell};width:40%\">{Encode(label)}</td><td style=\"{cell}\"><strong>{Encode(value)}</strong></td></tr>");
+        html.Append("</table>");
+        if (items.Count > 0)
+        {
+            html.Append("<table style=\"border-collapse:collapse;width:100%;margin-top:24px\"><tr>");
+            foreach (var header in headers)
+                html.Append($"<th style=\"{cell}\">{Encode(header)}</th>");
+            html.Append("</tr>");
+            foreach (var item in items)
+                html.Append("<tr>").AppendJoin(string.Empty, item.Select(value => $"<td style=\"{cell}\">{Encode(value)}</td>")).Append("</tr>");
+            html.Append("</table>");
+        }
+
+        html.Append($"<p style=\"margin:24px 0 0\">{Encode(closing)}</p></div></div></body></html>");
+        return new EmailContent(subject, text.ToString(), html.ToString());
+    }
+
+    private static bool IsPortuguese(EmailContext context) => string.Equals(context.Country, "BR", StringComparison.OrdinalIgnoreCase);
+
+    private static CultureInfo Culture(bool pt) => pt ? Portuguese : English;
+
+    private static string Date(DateOnly date, bool pt) => date.ToString(pt ? "dd/MM/yyyy" : "d MMMM yyyy", Culture(pt));
+
+    /// <summary>Deadline on the organization calendar with its UTC offset, because the supplier may be elsewhere.</summary>
+    private static string LocalTime(DateTime utc, EmailContext context, bool pt)
+    {
+        var local = TimeZoneInfo.ConvertTime(new DateTimeOffset(utc, TimeSpan.Zero), TimeZoneInfo.FindSystemTimeZoneById(context.TimeZone));
+        return local.ToString(pt ? "dd/MM/yyyy HH:mm" : "d MMMM yyyy HH:mm", Culture(pt)) + $" (UTC{local.ToString("zzz", CultureInfo.InvariantCulture)})";
+    }
+
+    private static string Encode(string value) => WebUtility.HtmlEncode(value);
+}
