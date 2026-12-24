@@ -72,9 +72,8 @@ public static class RfqNotificationPlanner
     public const string ApprovalExpiredTemplate = "approvals.expired.v1";
 
     /// <summary>
-    /// Recipient ID of a role-group delivery (Phase 31): there is one per event and template, so the ID is empty and the
-    /// future delivery adapter (Phase 33) resolves the group from the event's <c>assigneeRole</c> and its members when it
-    /// sends; events never carry member lists.
+    /// Recipient ID of a role-group delivery (Phase 31): there is one per event and template, so the ID is empty. The
+    /// e-mail queue resolves the members of the role when it sends; events never carry member lists.
     /// </summary>
     public static readonly Guid RoleGroupRecipientId = Guid.Empty;
 
@@ -132,7 +131,7 @@ public static class RfqNotificationPlanner
         if (payload.TryGetProperty("assigneeUserId", out var user) && user.ValueKind == JsonValueKind.String)
             return [new NotificationRequest(UserRecipient, user.GetGuid(), template, envelope.AggregateType, envelope.AggregateId)];
         if (payload.TryGetProperty("assigneeRole", out var role) && role.ValueKind == JsonValueKind.String && role.GetString() is { Length: > 0 })
-            return [new NotificationRequest(RoleRecipient, RoleGroupRecipientId, template, envelope.AggregateType, envelope.AggregateId)];
+            return [new NotificationRequest(RoleRecipient, RoleGroupRecipientId, template, envelope.AggregateType, envelope.AggregateId, RecipientRole: role.GetString())];
         throw new JsonException("The approval payload has no recipient.");
     }
 }
