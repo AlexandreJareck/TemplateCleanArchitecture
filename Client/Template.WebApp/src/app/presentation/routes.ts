@@ -182,6 +182,13 @@ export const routes: Routes = [
         title: 'Relatórios',
       },
       {
+        path: 'admin/users',
+        canActivate: [permissionGuard],
+        data: { permission: 'access.users.manage' },
+        loadComponent: () => import('./features/users.page').then((module) => module.UsersPage),
+        title: 'Usuários',
+      },
+      {
         path: 'audit',
         canActivate: [permissionGuard],
         data: { permission: 'audit.read' },

@@ -1,0 +1,270 @@
+<header class="page-head">
+  <div>
+    <h1>{{ 'nav.users' | transloco }}</h1>
+    <p>{{ 'users.intro' | transloco }}</p>
+  </div>
+  <button hlmBtn type="button" (click)="startCreate()">
+    <ng-icon name="lucidePlus" aria-hidden="true" />{{ 'users.new' | transloco }}
+  </button>
+</header>
+<app-filter-pills
+  [options]="filters"
+  [value]="status()"
+  [counts]="counts()"
+  [label]="'fields.status' | transloco"
+  (selected)="filter($event)"
+/>
+<app-problem-feedback [error]="error()" (reload)="load()" />
+<div class="list-card">
+  <form class="search" role="search" (submit)="$event.preventDefault(); search()">
+    <label for="userSearch"
+      >{{ 'users.search' | transloco }}
+      <input
+        id="userSearch"
+        hlmInput
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </label>
+    <label for="roleFilter" class="role-filter"
+      >{{ 'users.role' | transloco }}
+      <hlm-native-select
+        class="w-full"
+        selectId="roleFilter"
+        [value]="role()"
+        (valueChange)="filterRole($any($event))"
+      >
+        <option hlmNativeSelectOption value="">{{ 'common.any' | transloco }}</option>
+        @for (option of roles(); track option) {
+          <option hlmNativeSelectOption [value]="option">{{ roleLabel(option) }}</option>
+        }
+      </hlm-native-select>
+    </label>
+    <button hlmBtn variant="outline" type="submit">
+      <ng-icon name="lucideSearch" aria-hidden="true" />{{ 'common.search' | transloco }}
+    </button>
+  </form>
+  @if (loading()) {
+    <p role="status">{{ 'common.loading' | transloco }}</p>
+  } @else if (page().items.length === 0) {
+    <div class="empty">
+      <h2>{{ 'common.empty' | transloco }}</h2>
+      <p>{{ 'users.noMatch' | transloco }}</p>
+    </div>
+  } @else {
+    <div
+      class="table-scroll"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'nav.users' | transloco"
+    >
+      <table hlmTable>
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh>{{ 'fields.name' | transloco }}</th>
+            <th hlmTh>{{ 'auth.userName' | transloco }}</th>
+            <th hlmTh>{{ 'users.roles' | transloco }}</th>
+            <th hlmTh>{{ 'fields.status' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (user of page().items; track user.id) {
+            <tr hlmTr>
+              <td hlmTd [attr.data-label]="'fields.name' | transloco">
+                <button class="record-link" type="button" (click)="open(user.id)">
+                  {{ user.displayName }}
+                </button>
+              </td>
+              <td hlmTd [attr.data-label]="'auth.userName' | transloco">{{ user.userName }}</td>
+              <td hlmTd class="wrap" [attr.data-label]="'users.roles' | transloco">
+                {{ roleSummary(user) }}
+              </td>
+              <td hlmTd [attr.data-label]="'fields.status' | transloco">
+                <app-status-badge
+                  prefix="userStatuses"
+                  [status]="user.active ? 'Active' : 'Blocked'"
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+<app-pager [page]="page()" (moved)="move($event)" />
+
+<app-form-drawer
+  [open]="drawerOpen()"
+  [wide]="true"
+  [title]="selected()?.displayName ?? ('users.new' | transloco)"
+  [description]="selected()?.userName ?? ('users.newHelp' | transloco)"
+  (closed)="close()"
+>
+  <div class="sections">
+    <div #outcome class="outcome">
+      <app-problem-feedback
+        [error]="drawerError()"
+        [fieldLabels]="{ displayName: 'fields.name', userName: 'auth.userName' }"
+        (reload)="reopen()"
+      />
+      @if (temporaryPassword(); as password) {
+        <section class="password-card" role="status">
+          <h3>{{ 'users.password.title' | transloco }}</h3>
+          <p>{{ 'users.password.help' | transloco }}</p>
+          <div class="password-row">
+            <code>{{ password }}</code>
+            <button hlmBtn variant="outline" type="button" (click)="copyPassword(password)">
+              <ng-icon name="lucideCopy" aria-hidden="true" />{{
+                (copied() ? 'users.password.copied' : 'users.password.copy') | transloco
+              }}
+            </button>
+          </div>
+        </section>
+      }
+      @if (saved(); as what) {
+        <p class="done" role="status">{{ 'users.saved.' + what | transloco }}</p>
+      }
+    </div>
+
+    <form class="section" (submit)="save($event)" novalidate>
+      <h3>{{ 'users.identity' | transloco }}</h3>
+      @if (!selected()) {
+        <div class="field">
+          <label for="newUserName">{{ 'auth.userName' | transloco }}</label>
+          <input
+            id="newUserName"
+            hlmInput
+            autocomplete="off"
+            autocapitalize="none"
+            aria-describedby="newUserNameHint"
+            [formField]="userForm.userName"
+          />
+          <span id="newUserNameHint" class="hint">{{ 'users.userNameHint' | transloco }}</span>
+        </div>
+      }
+      <div class="field">
+        <label for="displayName">{{ 'fields.name' | transloco }}</label>
+        <input id="displayName" hlmInput autocomplete="off" [formField]="userForm.displayName" />
+      </div>
+      <div class="field">
+        <label for="userEmail"
+          >{{ 'problemFields.email' | transloco }} ({{ 'common.optional' | transloco }})</label
+        >
+        <input
+          id="userEmail"
+          hlmInput
+          type="email"
+          autocomplete="off"
+          [formField]="userForm.email"
+        />
+        @if (userForm.email().touched() && userForm.email().invalid()) {
+          <span class="field-error" role="alert">{{ 'validation.format' | transloco }}</span>
+        }
+      </div>
+      @if (selected()) {
+        <div class="actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="submit"
+            [disabled]="userForm().invalid() || busy()"
+          >
+            {{ 'users.saveProfile' | transloco }}
+          </button>
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="roleChoice" />
+        <p class="hint">{{ 'users.passwordNotice' | transloco }}</p>
+        <div class="actions">
+          <button hlmBtn type="submit" [disabled]="userForm().invalid() || busy()">
+            {{ (busy() ? 'common.loading' : 'users.create') | transloco }}
+          </button>
+        </div>
+      }
+    </form>
+
+    @if (selected(); as user) {
+      <section class="section">
+        <ng-container [ngTemplateOutlet]="roleChoice" />
+        @if (!isSelf()) {
+          <div class="actions">
+            <button
+              hlmBtn
+              type="button"
+              [disabled]="!rolesChanged() || busy()"
+              (click)="saveRoles(user)"
+            >
+              {{ 'users.saveRoles' | transloco }}
+            </button>
+          </div>
+        }
+      </section>
+      <section class="section">
+        <h3>{{ 'users.access' | transloco }}</h3>
+        <p class="access-state">
+          <app-status-badge prefix="userStatuses" [status]="user.active ? 'Active' : 'Blocked'" />
+          @if (user.mustChangePassword) {
+            <span>{{ 'users.waitingPassword' | transloco }}</span>
+          }
+        </p>
+        @if (isSelf()) {
+          <p class="hint">{{ 'users.self' | transloco }}</p>
+        } @else {
+          <div class="actions">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="busy()"
+              (click)="pending.set('reset')"
+            >
+              <ng-icon name="lucideKeyRound" aria-hidden="true" />{{ 'users.reset' | transloco }}
+            </button>
+            @if (user.active) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="pending.set('block')"
+              >
+                {{ 'users.block' | transloco }}
+              </button>
+            } @else {
+              <button hlmBtn type="button" [disabled]="busy()" (click)="pending.set('unblock')">
+                {{ 'users.unblock' | transloco }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+</app-form-drawer>
+
+<ng-template #roleChoice>
+  <fieldset class="role-list" [disabled]="isSelf()">
+    <legend>{{ 'users.roles' | transloco }}</legend>
+    @for (option of offeredRoles(); track option) {
+      <label class="role">
+        <input
+          type="checkbox"
+          [value]="option"
+          [checked]="chosenRoles().has(option)"
+          (change)="toggleRole(option, $any($event.target).checked)"
+        />
+        <span
+          ><strong>{{ roleLabel(option) }}</strong
+          ><small>{{ roleHelp(option) }}</small></span
+        >
+      </label>
+    }
+  </fieldset>
+</ng-template>
+
+<app-action-confirmation
+  [request]="confirmation()"
+  (confirmed)="confirm($event)"
+  (cancelled)="pending.set(undefined)"
+/>
