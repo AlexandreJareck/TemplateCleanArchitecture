@@ -8,13 +8,14 @@
 - **No bypass**: authorization answers whether an actor may *attempt* an operation; the use case and domain still enforce every business rule. No role, including `Administrator`, bypasses a rule; exceptions exist only as waivers with their dedicated permission ([business-rules.md](business-rules.md#waiver-catalog)).
 - Effective permissions are returned by `GET /api/v2/account/me` (SEC-009) so the SPA can hide unavailable actions; the API remains authoritative.
 - Changes to role-permission assignments and user roles require `access.roles.manage` / `access.users.manage` and are audited (`access.role.changed`, `access.user.roles-changed`).
+- A user with a temporary password has no effective permission until it is changed (USR-002).
 
 ## 2. Permission catalog
 
 | Permission | Meaning | Phase |
 |---|---|---|
-| `access.users.manage` | Create/deactivate users, assign roles, look up users for manager/head assignment | 25 (seeded in 24) |
-| `access.roles.manage` | Edit role → permission mapping | 25 (seeded in 24) |
+| `access.users.manage` | Create, edit and block users, assign roles, reset passwords, look up users for manager/head assignment | 25 (seeded in 24) |
+| `access.roles.manage` | Edit role → permission mapping (no endpoint yet, D35-9) | 25 (seeded in 24) |
 | `audit.read` | Query the global audit trail | 24 |
 | `organization.settings.manage` | Edit organization settings (ORG-004) | 25 |
 | `organization.manage` | Departments and cost centers | 25 |
