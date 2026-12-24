@@ -8,7 +8,7 @@ import type {
 } from '@application/organization/organization-settings';
 import { firstValueFrom, fromEvent, takeUntil, type Observable } from 'rxjs';
 import type { OrganizationSettingsView } from '../generated/models/organizationSettingsView';
-import type { UserSummary } from '../generated/models/userSummary';
+import type { UserListItem } from '../generated/models/userListItem';
 import { OrganizationSettingsService } from '../generated/organization-settings/organization-settings.service';
 import { UsersService } from '../generated/users/users.service';
 import { mapProblem } from '../../http/problem-mapper';
@@ -41,7 +41,7 @@ export function mapSettings(value: OrganizationSettingsView): OrganizationSettin
   };
 }
 
-function mapUser(value: UserSummary): DirectoryUser {
+function mapUser(value: UserListItem): DirectoryUser {
   return {
     id: value.userId ?? '',
     userName: value.userName ?? '',

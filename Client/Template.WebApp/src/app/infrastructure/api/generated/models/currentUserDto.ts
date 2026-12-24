@@ -15,4 +15,5 @@ export interface CurrentUserDto {
   roles?: string[] | null;
   /** @nullable */
   permissions?: string[] | null;
+  mustChangePassword?: boolean;
 }

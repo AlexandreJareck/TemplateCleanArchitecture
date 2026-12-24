@@ -4,11 +4,11 @@
  * Template.WebApi
  * OpenAPI spec version: 2.0
  */
-import type { UserSummary } from './userSummary';
+import type { UserListItem } from './userListItem';
 
-export interface UserSummaryPagedResult {
+export interface UserListItemPagedResult {
   /** @nullable */
-  items?: UserSummary[] | null;
+  items?: UserListItem[] | null;
   page?: number;
   pageSize?: number;
   totalItems?: number;
