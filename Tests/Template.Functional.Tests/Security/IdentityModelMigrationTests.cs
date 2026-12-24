@@ -14,6 +14,6 @@ public sealed class IdentityModelMigrationTests
         using var context = new IdentityContext(options);
 
         context.Database.HasPendingModelChanges().ShouldBeFalse();
-        context.Database.GetMigrations().ShouldBe(["20250326223511_InitialPostgresMigration"]);
+        context.Database.GetMigrations().ShouldBe(["20250326223511_InitialPostgresMigration", "20261224125658_UserAdministration"]);
     }
 }

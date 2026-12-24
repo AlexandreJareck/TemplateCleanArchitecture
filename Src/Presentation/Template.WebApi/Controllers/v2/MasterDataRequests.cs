@@ -9,6 +9,14 @@ namespace Template.WebApi.Controllers.v2;
 /// <summary>Body of the deactivate/reactivate/suspend/inactivate actions; the reason is 10–500 characters when required.</summary>
 public sealed record ReasonRequest(string? Reason);
 
+public sealed record CreateUserRequest(string? UserName, string? DisplayName, string? Email, string? TemporaryPassword, IReadOnlyList<string>? Roles);
+
+public sealed record UpdateUserRequest(string? DisplayName, string? Email);
+
+public sealed record ChangeUserRolesRequest(IReadOnlyList<string>? Roles);
+
+public sealed record ResetUserPasswordRequest(string? TemporaryPassword);
+
 public sealed record CreateDepartmentRequest(string? Code, string? Name, Guid? HeadUserId);
 
 public sealed record UpdateDepartmentRequest(string? Name, Guid? HeadUserId);
