@@ -14,4 +14,6 @@ export interface ReceiptAttachmentView {
   length?: number;
   addedBy?: string;
   addedAt?: string;
+  /** @nullable */
+  fileId?: string | null;
 }

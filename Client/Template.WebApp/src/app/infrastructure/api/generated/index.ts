@@ -10,6 +10,7 @@ export * from './cost-centers/cost-centers.service';
 export * from './current-account/current-account.service';
 export * from './departments/departments.service';
 export * from './enrichment/enrichment.service';
+export * from './files/files.service';
 export * from './fiscal-periods/fiscal-periods.service';
 export * from './organization-settings/organization-settings.service';
 export * from './product/product.service';
