@@ -894,7 +894,7 @@ $redeemedAgain = Get-Status 'POST' '/api/v2/auth/access-links/redeem' $redeemBod
 Write-Check 'access.link-works-once' ($redeemed.Status -eq 204 -and $redeemedAgain.Status -eq 410) "first=$($redeemed.Status) second=$($redeemedAgain.Status)"
 $unknown = Get-Status 'POST' '/api/v2/auth/access-links' (@{ identifier = 'nobody.here' } | ConvertTo-Json -Compress)
 $forgotten = Get-Status 'POST' '/api/v2/auth/access-links' (@{ identifier = $invitedName } | ConvertTo-Json -Compress)
-Write-Check 'access.same-answer-for-unknown-account' ($unknown.Status -eq 202 -and $forgotten.Status -eq 202 -and $unknown.Content -eq $forgotten.Content) "unknown=$($unknown.Status) known=$($forgotten.Status)"
+Write-Check 'access.same-answer-for-unknown-account' ($unknown.Status -eq 202 -and $forgotten.Status -eq 202 -and [string]$unknown.Content -eq [string]$forgotten.Content) "unknown=$($unknown.Status) known=$($forgotten.Status)"
 $documentPath = Join-Path $outputDirectory 'purchase-order.pdf'
 function Save-OrderDocument([string]$Target) {
     try {
