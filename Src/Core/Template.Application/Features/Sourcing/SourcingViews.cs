@@ -23,7 +23,7 @@ public sealed record RfqInvitationView(
 
 public sealed record QuoteLineView(int RfqLineNumber, string QuantityOffered, MoneyView UnitPrice, MoneyView LineTotal);
 
-public sealed record QuoteAttachmentView(Guid Id, string FileName, string MediaType, long Length, Guid? AddedBy, DateTime AddedAt);
+public sealed record QuoteAttachmentView(Guid Id, string FileName, string MediaType, long Length, Guid? AddedBy, DateTime AddedAt, Guid? FileId);
 
 /// <summary>Immutable revision with its commercial terms and provenance (D23-3); totals are server-computed (CALC-002).</summary>
 public sealed record QuoteRevisionView(
@@ -225,7 +225,7 @@ public sealed record RfqView(
             revision.WithdrawalReason,
             revision.Attachments.OrderBy(attachment => attachment.AddedAtUtc)
                 .Select(attachment => new QuoteAttachmentView(attachment.Id, attachment.FileName, attachment.MediaType, attachment.Length,
-                    attachment.AddedBy, attachment.AddedAtUtc))
+                    attachment.AddedBy, attachment.AddedAtUtc, attachment.FileId))
                 .ToArray()))
             .ToArray());
 

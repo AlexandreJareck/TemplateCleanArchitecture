@@ -28,7 +28,7 @@ public sealed record RequisitionLineView(
     MoneyView LineTotal);
 
 public sealed record RequisitionAttachmentView(
-    Guid Id, string FileName, string MediaType, long Length, string Status, Guid? AddedBy, DateTime AddedAt, int? LockedAtRevision);
+    Guid Id, string FileName, string MediaType, long Length, string Status, Guid? AddedBy, DateTime AddedAt, int? LockedAtRevision, Guid? FileId);
 
 public sealed record RequisitionSubmissionView(
     int Revision,
@@ -95,7 +95,7 @@ public sealed record RequisitionView(
         requisition.Attachments.OrderBy(attachment => attachment.AddedAtUtc)
             .Select(attachment => new RequisitionAttachmentView(
                 attachment.Id, attachment.FileName, attachment.MediaType, attachment.Length, attachment.Status.ToString(), attachment.AddedBy,
-                attachment.AddedAtUtc, attachment.LockedAtRevision))
+                attachment.AddedAtUtc, attachment.LockedAtRevision, attachment.FileId))
             .ToArray(),
         requisition.Submissions.OrderBy(submission => submission.Revision)
             .Select(submission => new RequisitionSubmissionView(
