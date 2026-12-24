@@ -18,7 +18,7 @@ public sealed record UserAccount(
 /// <summary>A role that can be assigned and the permissions it groups.</summary>
 public sealed record RoleSummary(string Name, IReadOnlyList<string> Permissions);
 
-public sealed record NewUserAccount(string UserName, string DisplayName, string? Email, string TemporaryPassword, IReadOnlyList<string> Roles)
+public sealed record NewUserAccount(string UserName, string DisplayName, string? Email, string? TemporaryPassword, IReadOnlyList<string> Roles)
 {
     // Keeps the password out of logs and exception messages that format the record.
     public override string ToString() => nameof(NewUserAccount);
@@ -41,9 +41,16 @@ public interface IUserAdministration
     /// </summary>
     Task<Result<T>> ExecuteAsync<T>(Func<CancellationToken, Task<Result<T>>> change, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// SEC-012: the user with this user name; otherwise the users with this e-mail address, which need not be unique
+    /// (a few at most).
+    /// </summary>
+    Task<IReadOnlyList<UserAccount>> FindForRecoveryAsync(string identifier, CancellationToken cancellationToken);
+
     /// <summary>USR-005: another active user holds <c>access.users.manage</c>.</summary>
     Task<bool> AnyOtherActiveAdministratorAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Without a temporary password nobody can sign in until the owner chooses one with an access link (USR-007).</summary>
     Task<Result<Guid>> CreateAsync(NewUserAccount account, CancellationToken cancellationToken);
 
     Task<ApplicationError?> UpdateProfileAsync(Guid userId, string displayName, string? email, CancellationToken cancellationToken);
@@ -55,4 +62,10 @@ public interface IUserAdministration
 
     /// <summary>Sets a temporary password that must be changed (USR-002) and invalidates every token already issued.</summary>
     Task<ApplicationError?> ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// SEC-011: the password the owner chose with a link sent to the address, which is thereby confirmed. It differs from
+    /// a temporary one (USR-002) and invalidates every token already issued.
+    /// </summary>
+    Task<ApplicationError?> SetPasswordAsync(Guid userId, string password, CancellationToken cancellationToken);
 }

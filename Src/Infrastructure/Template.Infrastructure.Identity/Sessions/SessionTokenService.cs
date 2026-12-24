@@ -23,13 +23,17 @@ public sealed class SessionTokenService(IOptions<JwtSettings> jwtSettings) : ISe
     private readonly Lazy<byte[]> csrfKey = new(() =>
         HKDF.DeriveKey(HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(jwtSettings.Value.Key), 32, salt: [], info: CsrfKeyInfo));
 
-    public GeneratedRefreshToken NewRefreshToken()
+    public GeneratedRefreshToken NewRefreshToken() => NewToken();
+
+    public string? HashRefreshToken(string? token) => HashToken(token);
+
+    internal static GeneratedRefreshToken NewToken()
     {
         var bytes = RandomNumberGenerator.GetBytes(RefreshTokenBytes);
         return new GeneratedRefreshToken(Base64Url.EncodeToString(bytes), Hash(bytes));
     }
 
-    public string? HashRefreshToken(string? token)
+    internal static string? HashToken(string? token)
     {
         if (string.IsNullOrEmpty(token) || token.Length != Base64Url.GetEncodedLength(RefreshTokenBytes) || !IsBase64Url(token))
             return null;

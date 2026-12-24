@@ -22,6 +22,9 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
     /// <summary>Transaction-scoped advisory lock: administration changes are rare and run one at a time (USR-005).</summary>
     private const long AdministrationLock = 7_305_001;
 
+    /// <summary>Most users that one recovery request reaches when they share an address.</summary>
+    private const int MaxRecoveryMatches = 5;
+
     public async Task<UserAccount?> FindAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await identityContext.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);
@@ -44,6 +47,27 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
             roles.OfType<string>().Order(StringComparer.Ordinal).ToArray(),
             DateTime.SpecifyKind(user.Created, DateTimeKind.Utc),
             Version(user.ConcurrencyStamp));
+    }
+
+    public async Task<IReadOnlyList<UserAccount>> FindForRecoveryAsync(string identifier, CancellationToken cancellationToken)
+    {
+        var name = userManager.NormalizeName(identifier);
+        var ids = await identityContext.Users.Where(user => user.NormalizedUserName == name).Select(user => user.Id).ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            var address = userManager.NormalizeEmail(identifier);
+            ids = await identityContext.Users.Where(user => user.NormalizedEmail == address)
+                .OrderBy(user => user.Id).Select(user => user.Id).Take(MaxRecoveryMatches).ToListAsync(cancellationToken);
+        }
+
+        var accounts = new List<UserAccount>();
+        foreach (var id in ids)
+        {
+            if (await FindAsync(id, cancellationToken) is { } account)
+                accounts.Add(account);
+        }
+
+        return accounts;
     }
 
     public async Task<IReadOnlyList<RoleSummary>> ListRolesAsync(CancellationToken cancellationToken)
@@ -101,7 +125,7 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
             Email = account.Email,
             MustChangePassword = true
         };
-        if (Failure(await userManager.CreateAsync(user, account.TemporaryPassword)) is { } error)
+        if (Failure(account.TemporaryPassword is { } password ? await userManager.CreateAsync(user, password) : await userManager.CreateAsync(user)) is { } error)
             return error;
         if (account.Roles.Count > 0 && Failure(await userManager.AddToRolesAsync(user, account.Roles)) is { } roleError)
             return roleError;
@@ -149,6 +173,17 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
             return Failure(await userManager.ResetPasswordAsync(user, token, temporaryPassword));
         }, cancellationToken);
 
+    public Task<ApplicationError?> SetPasswordAsync(Guid userId, string password, CancellationToken cancellationToken) =>
+        ChangeAsync(userId, async user =>
+        {
+            if (user.MustChangePassword && await userManager.CheckPasswordAsync(user, password))
+                return ApplicationError.Validation("password", "The new password must differ from the temporary one.");
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            user.MustChangePassword = false;
+            user.EmailConfirmed = true;
+            return Failure(await userManager.ResetPasswordAsync(user, token, password), "password");
+        }, cancellationToken);
+
     private async Task<ApplicationError?> ChangeAsync(Guid userId, Func<ApplicationUser, Task<ApplicationError?>> change, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -161,7 +196,7 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
         Math.Max(1, BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes(concurrencyStamp ?? string.Empty))) & long.MaxValue);
 
     /// <summary>Maps the Identity error codes an administrator can cause; any other one is a defect.</summary>
-    private static ApplicationError? Failure(IdentityResult result)
+    private static ApplicationError? Failure(IdentityResult result, string passwordField = "temporaryPassword")
     {
         if (result.Succeeded)
             return null;
@@ -174,7 +209,7 @@ public sealed class IdentityUserAdministration(UserManager<ApplicationUser> user
         if (codes.Contains(nameof(IdentityErrorDescriber.InvalidUserName)))
             return ApplicationError.Validation("userName", "The user name has characters that are not allowed.");
         if (codes.All(code => code.StartsWith("Password", StringComparison.Ordinal)))
-            return ApplicationError.Validation("temporaryPassword", string.Join(' ', result.Errors.Select(error => error.Description)));
+            return ApplicationError.Validation(passwordField, string.Join(' ', result.Errors.Select(error => error.Description)));
         throw new InvalidOperationException($"Identity refused the change: {string.Join(", ", codes)}.");
     }
 }

@@ -34,6 +34,7 @@ public static class ServiceRegistration
         services.AddScoped<IAccountDirectory>(provider => provider.GetRequiredService<IdentityAccountDirectory>());
         services.AddScoped<IPermissionReader>(provider => provider.GetRequiredService<IdentityAccountDirectory>());
         services.AddScoped<IUserAdministration, IdentityUserAdministration>();
+        services.AddSingleton<IAccessLinkTokens, AccessLinkTokens>();
         services.AddScoped<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
@@ -98,11 +99,12 @@ public static class ServiceRegistration
         return services;
     }
 
-    /// <summary>User names and addresses for the host that sends e-mails; no sign-in, token or migration service.</summary>
+    /// <summary>User names, addresses and access-link tokens for the host that sends e-mails; no sign-in, token or migration service.</summary>
     public static IServiceCollection AddIdentityRecipientsInfrastructure(this IServiceCollection services, IConfiguration configuration, bool useInMemoryDatabase)
     {
         AddIdentityContext(services, configuration, useInMemoryDatabase);
         services.AddScoped<Template.Application.Interfaces.Email.IInternalRecipients, IdentityInternalRecipients>();
+        services.AddSingleton<IAccessLinkTokens, AccessLinkTokens>();
         return services;
     }
 
