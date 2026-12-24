@@ -257,7 +257,8 @@ public sealed class IdentityComponentTests(CustomWebApplicationFactory<Program> 
         provider.GetRequiredService<SignInManager<ApplicationUser>>(),
         provider.GetRequiredService<JwtTokenFactory>(),
         provider.GetRequiredService<ITranslator>(),
-        provider.GetRequiredService<ISessionRevocationService>());
+        provider.GetRequiredService<ISessionRevocationService>(),
+        provider.GetRequiredService<Template.Application.Interfaces.Access.ITwoStepRepository>());
 
     private sealed record StubCurrentUser(string? UserId) : IAuthenticatedUserService
     {

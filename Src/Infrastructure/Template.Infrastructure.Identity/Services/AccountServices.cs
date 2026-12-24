@@ -3,6 +3,7 @@ using Template.Application.DTOs.Account.Request;
 using Template.Application.DTOs.Account.Response;
 using Template.Application.Helpers;
 using Template.Application.Interfaces;
+using Template.Application.Interfaces.Access;
 using Template.Application.Interfaces.UserInterfaces;
 using Template.Application.Services.Access;
 using Template.Application.Wrappers;
@@ -22,7 +23,8 @@ public class AccountServices(
     SignInManager<ApplicationUser> signInManager,
     JwtTokenFactory tokenFactory,
     ITranslator translator,
-    ISessionRevocationService sessionRevocation
+    ISessionRevocationService sessionRevocation,
+    ITwoStepRepository twoStep
     ) : IAccountServices
 {
     public async Task<BaseResult> ChangePassword(ChangePasswordRequest model, CancellationToken cancellationToken = default)
@@ -80,6 +82,10 @@ public class AccountServices(
         var signInResult = await signInManager.PasswordSignInAsync(user, request.Password, false, lockoutOnFailure: false);
         if (!signInResult.Succeeded)
             return new Error(ErrorCode.FieldDataInvalid, translator.GetString(TranslatorMessages.AccountMessages.Invalid_password()), nameof(request.Password));
+
+        // SEC-016: this route has no field for a code, so it is closed to accounts with a second step.
+        if (await twoStep.IsEnabledAsync(user.Id, cancellationToken))
+            return new Error(ErrorCode.AccessDenied, "This account uses two-step sign-in; create a session with a code instead.", nameof(request.UserName));
 
         return await GetAuthenticationResponse(user, cancellationToken);
     }
