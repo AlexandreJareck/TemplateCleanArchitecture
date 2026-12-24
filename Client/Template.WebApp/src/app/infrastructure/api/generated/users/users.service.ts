@@ -23,8 +23,14 @@ import type {
 } from 'rxjs';
 
 import type {
+  ChangeUserRolesRequest,
+  CreateUserRequest,
   GetApiV2UsersParams,
-  UserSummaryPagedResult
+  ReasonRequest,
+  ResetUserPasswordRequest,
+  UpdateUserRequest,
+  UserListItemPagedResult,
+  UserView
 } from '../models';
 
 import type {
@@ -156,10 +162,10 @@ export class UsersService {
  *
  * Problem codes: `validation`, `auth.session-expired`, `auth.forbidden`.
  */
- getApiV2Users<TData = UserSummaryPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientBodyOptions): Observable<TData>;
- getApiV2Users<TData = UserSummaryPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- getApiV2Users<TData = UserSummaryPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  getApiV2Users<TData = UserSummaryPagedResult>(
+ getApiV2Users<TData = UserListItemPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientBodyOptions): Observable<TData>;
+ getApiV2Users<TData = UserListItemPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getApiV2Users<TData = UserListItemPagedResult>(params?: GetApiV2UsersParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getApiV2Users<TData = UserListItemPagedResult>(
     params?: GetApiV2UsersParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
 
@@ -186,6 +192,289 @@ export class UsersService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `validation`, `user.name-duplicate`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2Users<TData = UserView>(createUserRequest?: CreateUserRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2Users<TData = UserView>(createUserRequest?: CreateUserRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2Users<TData = UserView>(createUserRequest?: CreateUserRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2Users<TData = UserView>(
+    createUserRequest?: CreateUserRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users`,
+      createUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users`,
+      createUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users`,
+      createUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `not-found`, `auth.session-expired`, `auth.forbidden`.
+ */
+ getApiV2UsersId<TData = UserView>(id: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getApiV2UsersId<TData = UserView>(id: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getApiV2UsersId<TData = UserView>(id: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getApiV2UsersId<TData = UserView>(
+    id: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v2/users/${id}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v2/users/${id}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v2/users/${id}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `validation`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `auth.session-expired`, `auth.forbidden`.
+ */
+ putApiV2UsersId<TData = UserView>(id: string,
+    updateUserRequest?: UpdateUserRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ putApiV2UsersId<TData = UserView>(id: string,
+    updateUserRequest?: UpdateUserRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ putApiV2UsersId<TData = UserView>(id: string,
+    updateUserRequest?: UpdateUserRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  putApiV2UsersId<TData = UserView>(
+    id: string,
+    updateUserRequest?: UpdateUserRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v2/users/${id}`,
+      updateUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v2/users/${id}`,
+      updateUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v2/users/${id}`,
+      updateUserRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `validation`, `user.self-administration`, `user.last-administrator`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `auth.session-expired`, `auth.forbidden`.
+ */
+ putApiV2UsersIdRoles<TData = UserView>(id: string,
+    changeUserRolesRequest?: ChangeUserRolesRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ putApiV2UsersIdRoles<TData = UserView>(id: string,
+    changeUserRolesRequest?: ChangeUserRolesRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ putApiV2UsersIdRoles<TData = UserView>(id: string,
+    changeUserRolesRequest?: ChangeUserRolesRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  putApiV2UsersIdRoles<TData = UserView>(
+    id: string,
+    changeUserRolesRequest?: ChangeUserRolesRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.put<TData>(
+      `/api/v2/users/${id}/roles`,
+      changeUserRolesRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.put<TData>(
+      `/api/v2/users/${id}/roles`,
+      changeUserRolesRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.put<TData>(
+      `/api/v2/users/${id}/roles`,
+      changeUserRolesRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `reason-required`, `invalid-transition`, `user.self-administration`, `user.last-administrator`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `idempotency.key-required`, `idempotency.key-reused`, `idempotency.in-progress`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2UsersIdDeactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2UsersIdDeactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2UsersIdDeactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2UsersIdDeactivate<TData = UserView>(
+    id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/deactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/deactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users/${id}/deactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `invalid-transition`, `user.self-administration`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `idempotency.key-required`, `idempotency.key-reused`, `idempotency.in-progress`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2UsersIdReactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2UsersIdReactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2UsersIdReactivate<TData = UserView>(id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2UsersIdReactivate<TData = UserView>(
+    id: string,
+    reasonRequest?: ReasonRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/reactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/reactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users/${id}/reactivate`,
+      reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `validation`, `user.self-administration`, `not-found`, `concurrency.version-mismatch`, `concurrency.precondition-required`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2UsersIdResetPassword<TData = UserView>(id: string,
+    resetUserPasswordRequest?: ResetUserPasswordRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2UsersIdResetPassword<TData = UserView>(id: string,
+    resetUserPasswordRequest?: ResetUserPasswordRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2UsersIdResetPassword<TData = UserView>(id: string,
+    resetUserPasswordRequest?: ResetUserPasswordRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2UsersIdResetPassword<TData = UserView>(
+    id: string,
+    resetUserPasswordRequest?: ResetUserPasswordRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/reset-password`,
+      resetUserPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/reset-password`,
+      resetUserPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users/${id}/reset-password`,
+      resetUserPasswordRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 };

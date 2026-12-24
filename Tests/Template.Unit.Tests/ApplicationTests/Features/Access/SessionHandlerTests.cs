@@ -250,7 +250,7 @@ public sealed class SessionHandlerTests
         result.Value.Roles.ShouldBe(["Auditor", "Buyer"]);
         result.Value.Permissions.ShouldBe(["audit.read", "requisitions.create"]);
         typeof(CurrentUserDto).GetProperties().Select(property => property.Name)
-            .ShouldBe(["UserId", "UserName", "DisplayName", "Roles", "Permissions"], ignoreOrder: true);
+            .ShouldBe(["UserId", "UserName", "DisplayName", "Roles", "Permissions", "MustChangePassword"], ignoreOrder: true);
     }
 
     [Fact]

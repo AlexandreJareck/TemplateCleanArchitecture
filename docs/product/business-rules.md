@@ -74,8 +74,21 @@ Phase 24. Owner: Access module (Infrastructure.Identity implements; Application 
 | SEC-006 | Logout revokes the current family; revoke-all revokes every family of the user; password change and security-stamp change revoke every family. | WF | — | authenticated | none | `security.session.revoked` | — | `-a` (F) each path |
 | SEC-007 | Authentication and refresh endpoints are rate-limited. | POL | login 10/min per IP + user name; refresh 10/min per IP + session and 100/min per IP | — | none | `security.rate-limited` | `auth.rate-limited` 429 + `Retry-After` | `-a` (F) 11th request 429; `-b` (F) other endpoints unaffected |
 | SEC-008 | Endpoints authorize **permissions**; roles only group permissions. No role, including `Administrator`, bypasses a business rule (B23-9). | AUTH | — | per endpoint | none | `security.forbidden` (sampled) | `auth.forbidden` 403 | `-a` (A) controllers use permission policies only; `-b` (F) matrix in [permissions.md](permissions.md) |
-| SEC-009 | `GET /api/v2/account/me` returns user ID, user name, display name, roles and effective permissions only. | AUTH | — | authenticated | none | none | 401 | `-a` (F) shape and no extra claims |
+| SEC-009 | `GET /api/v2/account/me` returns user ID, user name, display name, roles, effective permissions and whether a temporary password must be changed (USR-002) only. | AUTH | — | authenticated | none | none | 401 | `-a` (F) shape and no extra claims |
 | SEC-010 | Max active session families per user; creating one more revokes the oldest. | POL | 5 | — | none | `security.session.revoked` | — | `-a` (P) |
+
+## User administration (USR)
+
+Added on 2026-12-24 (D35-1..9). Owner: Access module.
+
+| ID | Rule | Class | Policy v1 | Permission | Exception | Audit | Failure | Tests |
+|---|---|---|---|---|---|---|---|---|
+| USR-001 | A user has a unique user name (3–100 characters, case-insensitive) that administration never changes, a display name and an optional email. Users are never deleted. | INV | — | `access.users.manage` | none | `access.user.created`, `access.user.updated` (field names only) | `user.name-duplicate` 409, `validation` 400 | `-a` (H) trimmed and audited without personal data; `-b` (H) duplicate and unknown role; `-c` (F) no password in the response |
+| USR-002 | A password set by an administrator is temporary: until its owner changes it, the user has no permission. The new password must differ from it. A reset ends every session. | INV | — | `access.users.manage` (reset); authenticated (change) | none | `access.user.password-reset` | `auth.forbidden` 403 | `-a` (H) reset ends sessions; `-b` (F) no permission until the change |
+| USR-003 | An administrator replaces the whole set of roles; the change is effective on the next request of open sessions. | AUTH | seeded roles | `access.users.manage` | none | `access.user.roles-changed` (added and removed) | `validation` 400 | `-a` (H) difference audited; `-b` (F) effective in the same session |
+| USR-004 | An administrator cannot change their own roles, block or unblock themselves, or reset their own password here. | AUTH | — | — | none | none | `user.self-administration` 403 | `-a` (H) every action |
+| USR-005 | At least one active user keeps `access.users.manage`. Administration changes run one at a time, so concurrent ones cannot break the rule. | INV | 1 | — | none | none | `user.last-administrator` 422 | `-a` (H) block and role change; `-b` (P) two administrators at once |
+| USR-006 | Blocking needs a reason, ends every session at once and refuses sign-in on every route with the same answer as a wrong password. Unblocking restores access. | WF | reason 10–500 | `access.users.manage` | none | `access.user.deactivated`, `access.user.reactivated` | `reason-required` 400, `invalid-transition` 409 | `-a` (H) reason, sessions and audited actor; `-b` (F) open token, refresh and both sign-ins |
 
 ## Audit (AUD)
 

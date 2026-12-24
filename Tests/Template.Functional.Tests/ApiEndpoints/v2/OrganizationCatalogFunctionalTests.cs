@@ -135,7 +135,7 @@ public sealed class OrganizationCatalogFunctionalTests(MasterDataWebApplicationF
         using var users = await admin.GetAsync($"{MasterDataRoutes.Users}?q=syn&pageSize=1");
         users.StatusCode.ShouldBe(HttpStatusCode.OK);
         var user = (await ApiUser.ReadAsync(users)).GetProperty("items")[0];
-        user.EnumerateObject().Select(property => property.Name).ShouldBe(["userId", "userName", "displayName", "isActive"]);
+        user.EnumerateObject().Select(property => property.Name).ShouldBe(["userId", "userName", "displayName", "isActive", "roles"]);
 
         using var assigned = await admin.PostAsync(MasterDataRoutes.CostCenters, new
         {

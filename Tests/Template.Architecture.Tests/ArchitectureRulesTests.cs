@@ -422,7 +422,7 @@ public sealed class ArchitectureRulesTests
             .Where(path => File.ReadAllText(path).Contains("[StableProblemCodes]", StringComparison.Ordinal))
             .ToArray();
 
-        controllers.Length.ShouldBe(22); // Phase 24: 3; Phase 25: +9 master-data, enrichment and user-lookup; Phase 27: +3 budget and requisition controllers; Phase 29: +1 requests for quotation; Phase 30: +1 report jobs; Phase 31: +2 approval instances and policies; Phase 32: +2 purchase orders and receipts; attachment files: +1
+        controllers.Length.ShouldBe(23); // Phase 24: 3; Phase 25: +9 master-data, enrichment and user-lookup; Phase 27: +3 budget and requisition controllers; Phase 29: +1 requests for quotation; Phase 30: +1 report jobs; Phase 31: +2 approval instances and policies; Phase 32: +2 purchase orders and receipts; attachment files: +1; user administration: +1 roles
         foreach (var path in controllers)
             ActionsWithoutExplicitAuthorization(File.ReadAllText(path)).ShouldBe(0, Relative(path));
     }
@@ -442,7 +442,7 @@ public sealed class ArchitectureRulesTests
         // D23-11 / SEC-002: key material, random tokens, HMAC and JWT stay out of Core and Persistence.
         SourceViolations("Src/Core", SessionCryptoMarkers()).ShouldBeEmpty();
         SourceViolations("Src/Infrastructure/Template.Infrastructure.Persistence", SessionCryptoMarkers()).ShouldBeEmpty();
-        SourceViolations("Src", [": ISessionTokenService", ": IAccessTokenIssuer", ": IAccountDirectory"])
+        SourceViolations("Src", [": ISessionTokenService", ": IAccessTokenIssuer", ": IAccountDirectory", ": IUserAdministration"])
             .ShouldAllBe(path => path.StartsWith(IdentityProject, StringComparison.Ordinal));
         SourceViolations("Src", [": ISessionFamilyRepository", "IAuditTrail, IAuditRecordReader", ": IIdempotencyStore"])
             .ShouldAllBe(path => path.StartsWith("Src/Infrastructure/Template.Infrastructure.Persistence/", StringComparison.Ordinal));

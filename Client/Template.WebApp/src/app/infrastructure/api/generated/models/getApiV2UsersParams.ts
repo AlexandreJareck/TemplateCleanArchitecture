@@ -9,4 +9,6 @@ export type GetApiV2UsersParams = {
 page?: number;
 pageSize?: number;
 q?: string;
+isActive?: boolean;
+role?: string;
 };

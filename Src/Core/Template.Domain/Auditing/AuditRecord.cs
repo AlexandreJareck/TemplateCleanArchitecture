@@ -42,7 +42,9 @@ public sealed class AuditRecord
         // Phase 32 (PUR-*, RCV-*): order, receipt, correction and file IDs, totals, quantities, line numbers, discrepancy
         // types and template versions only; never supplier contacts, addresses, notes, discrepancy notes or reasons.
         "purchaseOrderId", "total", "fileId", "templateVersion", "previousReportJobId", "releasedAmount", "shortClosedLines",
-        "completionSequence", "correctionId", "poLineNumber", "acceptedDelta", "lineCount", "receivedOn", "lines", "reasonCode"
+        "completionSequence", "correctionId", "poLineNumber", "acceptedDelta", "lineCount", "receivedOn", "lines", "reasonCode",
+        // User administration (USR-*): role names only; never user names, display names or emails.
+        "roles", "addedRoles", "removedRoles"
     };
 
     private AuditRecord()

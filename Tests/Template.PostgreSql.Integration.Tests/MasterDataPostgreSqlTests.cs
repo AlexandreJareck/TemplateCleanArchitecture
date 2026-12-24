@@ -350,7 +350,7 @@ public sealed class MasterDataPostgreSqlTests(PostgreSqlFixture fixture) : IAsyn
         public Task<AccountProfile?> GetProfileAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<AccountProfile?>(null);
         public Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
 
-        public Task<PagedResult<UserSummary>> SearchUsersAsync(string? search, PageRequest page, CancellationToken cancellationToken) =>
-            Task.FromResult(new PagedResult<UserSummary>([], page.Page, page.PageSize, 0));
+        public Task<PagedResult<UserListItem>> SearchUsersAsync(UserSearch search, PageRequest page, CancellationToken cancellationToken) =>
+            Task.FromResult(new PagedResult<UserListItem>([], page.Page, page.PageSize, 0));
     }
 }

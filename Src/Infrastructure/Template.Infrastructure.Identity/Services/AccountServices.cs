@@ -31,9 +31,14 @@ public class AccountServices(
         if (user is null)
             return CurrentUserUnavailable();
 
+        // USR-002: the temporary password itself never satisfies the change.
+        if (user.MustChangePassword && await userManager.CheckPasswordAsync(user, model.Password))
+            return new Error(ErrorCode.FieldDataInvalid, "The new password must differ from the temporary one.", nameof(model.Password));
+
         cancellationToken.ThrowIfCancellationRequested();
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         cancellationToken.ThrowIfCancellationRequested();
+        user.MustChangePassword = false; // stored by the same update as the new hash
         // ResetPasswordAsync replaces the hash and rotates the security stamp, so tokens issued
         // before this call fail stamp validation afterwards.
         var identityResult = await userManager.ResetPasswordAsync(user, token, model.Password);

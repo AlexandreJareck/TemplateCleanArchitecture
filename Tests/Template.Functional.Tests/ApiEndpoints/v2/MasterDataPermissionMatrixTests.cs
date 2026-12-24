@@ -29,7 +29,15 @@ public sealed class MasterDataPermissionMatrixTests(MasterDataWebApplicationFact
         ("GET", "/api/v2/catalog-items", Permissions.CatalogRead),
         ("POST", "/api/v2/catalog-items", Permissions.CatalogManage),
         ("GET", "/api/v2/enrichment/postal-addresses/01310100", Permissions.SuppliersManage),
-        ("GET", "/api/v2/users", Permissions.AccessUsersManage)
+        ("GET", "/api/v2/users", Permissions.AccessUsersManage),
+        ("GET", "/api/v2/roles", Permissions.AccessUsersManage),
+        ("GET", $"/api/v2/users/{Guid.Empty}", Permissions.AccessUsersManage),
+        ("POST", "/api/v2/users", Permissions.AccessUsersManage),
+        ("PUT", $"/api/v2/users/{Guid.Empty}", Permissions.AccessUsersManage),
+        ("PUT", $"/api/v2/users/{Guid.Empty}/roles", Permissions.AccessUsersManage),
+        ("POST", $"/api/v2/users/{Guid.Empty}/deactivate", Permissions.AccessUsersManage),
+        ("POST", $"/api/v2/users/{Guid.Empty}/reactivate", Permissions.AccessUsersManage),
+        ("POST", $"/api/v2/users/{Guid.Empty}/reset-password", Permissions.AccessUsersManage)
     ];
 
     public static TheoryData<string> Roles => new(SeededRoles.All);

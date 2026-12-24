@@ -5,11 +5,15 @@
  * OpenAPI spec version: 2.0
  */
 
-export interface UserSummary {
-  userId?: string;
+export interface CreateUserRequest {
   /** @nullable */
   userName?: string | null;
   /** @nullable */
   displayName?: string | null;
-  isActive?: boolean;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  temporaryPassword?: string | null;
+  /** @nullable */
+  roles?: string[] | null;
 }

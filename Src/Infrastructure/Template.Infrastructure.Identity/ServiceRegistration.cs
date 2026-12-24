@@ -33,6 +33,7 @@ public static class ServiceRegistration
         services.AddScoped<IdentityAccountDirectory>();
         services.AddScoped<IAccountDirectory>(provider => provider.GetRequiredService<IdentityAccountDirectory>());
         services.AddScoped<IPermissionReader>(provider => provider.GetRequiredService<IdentityAccountDirectory>());
+        services.AddScoped<IUserAdministration, IdentityUserAdministration>();
         services.AddScoped<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
@@ -130,6 +131,10 @@ public static class ServiceRegistration
         await DefaultBasicUser.SeedAsync(services.GetRequiredService<UserManager<ApplicationUser>>());
 
         var configuration = services.GetRequiredService<IConfiguration>();
+        await InitialAdministrator.SeedAsync(
+            services.GetRequiredService<UserManager<ApplicationUser>>(),
+            configuration["InitialAdministrator:UserName"],
+            configuration["InitialAdministrator:Password"]);
         if (configuration.GetValue<bool>("DemoData:Enabled"))
             await DemoIdentityData.SeedAsync(
                 services.GetRequiredService<UserManager<ApplicationUser>>(),

@@ -105,7 +105,7 @@ public sealed class SessionEndpointsFunctionalTests(CustomWebApplicationFactory<
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var me = await SessionClient.ReadJsonAsync(response);
-        me.EnumerateObject().Select(property => property.Name).ShouldBe(["userId", "userName", "displayName", "roles", "permissions"]);
+        me.EnumerateObject().Select(property => property.Name).ShouldBe(["userId", "userName", "displayName", "roles", "permissions", "mustChangePassword"]);
         me.GetProperty("userName").GetString().ShouldBe(userName);
         me.GetProperty("displayName").GetString().ShouldBe("Synthetic Person");
         me.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).ShouldBe([SeededRoles.Auditor, SeededRoles.Receiver]);

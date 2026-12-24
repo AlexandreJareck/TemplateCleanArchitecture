@@ -111,4 +111,9 @@ public static class ProblemCodes
     public const string ReceiptOverReceipt = "receipt.over-receipt";
     public const string ReceiptImmutable = "receipt.immutable";
     public const string ReceiptCorrectionOutOfRange = "receipt.correction-out-of-range";
+
+    // User administration (USR-*).
+    public const string UserNameDuplicate = "user.name-duplicate";
+    public const string UserSelfAdministration = "user.self-administration";
+    public const string UserLastAdministrator = "user.last-administrator";
 }

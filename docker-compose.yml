@@ -90,6 +90,8 @@ services:
       - ApprovalWorkflowSettings__Key=${APPROVAL_WORKFLOW_KEY}
       - DemoData__Enabled=${DEMO_DATA_ENABLED:-false}
       - DemoData__Password=${DEMO_USER_PASSWORD}
+      - InitialAdministrator__UserName=${INITIAL_ADMIN_USER_NAME:-}
+      - InitialAdministrator__Password=${INITIAL_ADMIN_PASSWORD:-}
     networks:
       - nw
 

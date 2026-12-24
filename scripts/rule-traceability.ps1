@@ -26,7 +26,7 @@ $rules = foreach ($line in $catalog) {
         # Capture before the filter below: -match inside Where-Object overwrites $Matches.
         $id = $Matches['id']; $kind = $Matches['kind'].Trim(); $text = $Matches['text'].Trim()
         $codes = [regex]::Matches($line, '`(?<c>[a-z]+(?:[.-][a-z]+)+)`') | ForEach-Object { $_.Groups['c'].Value } |
-            Where-Object { $_ -match '^(approval|auth|budget|catalog|concurrency|file|idempotency|organization|purchase-order|quote|receipt|report|requisition|rfq|session|supplier|validation|award|allocation|cost-center|enrichment)[.-]' -and $_ -notmatch '\.(read|manage|create|decide|enter|issue|request|delegate|change|close-early)$' } |
+            Where-Object { $_ -match '^(approval|auth|budget|catalog|concurrency|file|idempotency|organization|purchase-order|quote|receipt|report|requisition|rfq|session|supplier|validation|award|allocation|cost-center|enrichment|user)[.-]' -and $_ -notmatch '\.(read|manage|create|decide|enter|issue|request|delegate|change|close-early)$' } |
             Sort-Object -Unique
         [pscustomobject]@{ Id = $id; Kind = $kind; Text = $text; Codes = @($codes) }
     }
