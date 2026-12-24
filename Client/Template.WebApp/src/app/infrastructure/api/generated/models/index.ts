@@ -159,6 +159,8 @@ export * from './requisitionTimelineView';
 export * from './requisitionView';
 export * from './resetUserPasswordRequest';
 export * from './rfqAwardView';
+export * from './rfqDeliveriesView';
+export * from './rfqDeliveryView';
 export * from './rfqHistoryEntryView';
 export * from './rfqHistoryView';
 export * from './rfqInvitationView';

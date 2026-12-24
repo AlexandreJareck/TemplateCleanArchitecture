@@ -32,6 +32,7 @@ import type {
   PublishRfqRequest,
   QuoteBody,
   ReasonRequest,
+  RfqDeliveriesView,
   RfqHistoryView,
   RfqSummaryViewPagedResult,
   RfqView,
@@ -302,6 +303,41 @@ export class RequestsForQuotationService {
 
     return this.http.get<TData>(
       `/api/v2/requests-for-quotation/${id}/history`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires an authenticated user.
+ *
+ * Problem codes: `not-found`, `auth.session-expired`, `auth.forbidden`.
+ */
+ getApiV2RequestsForQuotationIdDeliveries<TData = RfqDeliveriesView>(id: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getApiV2RequestsForQuotationIdDeliveries<TData = RfqDeliveriesView>(id: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getApiV2RequestsForQuotationIdDeliveries<TData = RfqDeliveriesView>(id: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getApiV2RequestsForQuotationIdDeliveries<TData = RfqDeliveriesView>(
+    id: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v2/requests-for-quotation/${id}/deliveries`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v2/requests-for-quotation/${id}/deliveries`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v2/requests-for-quotation/${id}/deliveries`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
