@@ -32,6 +32,7 @@ public sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFil
         builder.Property(file => file.DeletionReason).HasMaxLength(StoredFile.DeletionReasonMaxLength);
         builder.HasIndex(file => new { file.OwnerType, file.OwnerId });
         builder.HasIndex(file => new { file.Status, file.CreatedAtUtc });
+        builder.HasIndex(file => file.CreatedBy);
         builder.HasIndex(file => new { file.Status, file.ExpiresAtUtc });
     }
 }

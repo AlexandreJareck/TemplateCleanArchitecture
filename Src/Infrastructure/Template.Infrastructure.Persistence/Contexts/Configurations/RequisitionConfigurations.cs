@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Template.Application.Interfaces.Requisitions;
+using Template.Domain.Files;
 using Template.Domain.Catalog;
 using Template.Domain.Organization;
 using Template.Domain.Requisitions;
@@ -96,6 +97,7 @@ public sealed class RequisitionAttachmentConfiguration : IEntityTypeConfiguratio
         builder.Property(attachment => attachment.MediaType).HasMaxLength(FilePolicy.MediaTypeMaxLength).IsRequired();
         builder.Property(attachment => attachment.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.HasIndex(attachment => attachment.RequisitionId);
+        builder.HasOne<StoredFile>().WithMany().HasForeignKey(attachment => attachment.FileId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Template.Application.Interfaces.Sourcing;
+using Template.Domain.Files;
 using Template.Domain.Common;
 using Template.Domain.Requisitions;
 using Template.Domain.Sourcing;
@@ -177,6 +178,7 @@ public sealed class QuoteAttachmentConfiguration : IEntityTypeConfiguration<Quot
         builder.Property(attachment => attachment.FileName).HasMaxLength(FilePolicy.FileNameMaxLength).IsRequired();
         builder.Property(attachment => attachment.MediaType).HasMaxLength(FilePolicy.MediaTypeMaxLength).IsRequired();
         builder.HasIndex(attachment => attachment.RevisionId);
+        builder.HasOne<StoredFile>().WithMany().HasForeignKey(attachment => attachment.FileId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
