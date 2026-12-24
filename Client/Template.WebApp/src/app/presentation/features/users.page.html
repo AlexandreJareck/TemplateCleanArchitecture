@@ -149,8 +149,11 @@
       </div>
       <div class="field">
         <label for="userEmail"
-          >{{ 'problemFields.email' | transloco }} ({{ 'common.optional' | transloco }})</label
-        >
+          >{{ 'problemFields.email' | transloco }}
+          @if (selected() || firstAccess() === 'password') {
+            ({{ 'common.optional' | transloco }})
+          }
+        </label>
         <input
           id="userEmail"
           hlmInput
@@ -175,7 +178,24 @@
         </div>
       } @else {
         <ng-container [ngTemplateOutlet]="roleChoice" />
-        <p class="hint">{{ 'users.passwordNotice' | transloco }}</p>
+        <fieldset class="role-list">
+          <legend>{{ 'users.firstAccess.title' | transloco }}</legend>
+          @for (option of firstAccessOptions; track option) {
+            <label class="role">
+              <input
+                type="radio"
+                name="firstAccess"
+                [value]="option"
+                [checked]="firstAccess() === option"
+                (change)="firstAccess.set(option)"
+              />
+              <span
+                ><strong>{{ 'users.firstAccess.' + option | transloco }}</strong
+                ><small>{{ 'users.firstAccess.' + option + 'Help' | transloco }}</small></span
+              >
+            </label>
+          }
+        </fieldset>
         <div class="actions">
           <button hlmBtn type="submit" [disabled]="userForm().invalid() || busy()">
             {{ (busy() ? 'common.loading' : 'users.create') | transloco }}
@@ -211,7 +231,21 @@
         @if (isSelf()) {
           <p class="hint">{{ 'users.self' | transloco }}</p>
         } @else {
+          @if (user.active && !user.email) {
+            <p class="hint">{{ 'users.linkNeedsEmail' | transloco }}</p>
+          }
           <div class="actions">
+            @if (user.active && user.email) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="pending.set('link')"
+              >
+                <ng-icon name="lucideMail" aria-hidden="true" />{{ 'users.sendLink' | transloco }}
+              </button>
+            }
             <button
               hlmBtn
               variant="outline"

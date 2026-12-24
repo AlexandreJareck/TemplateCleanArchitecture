@@ -51,6 +51,7 @@ async function render(overrides: Partial<UserAdministrationPort> = {}, detail = 
     changeActive: vi.fn(async (_user: UserDetail, active: boolean) =>
       success({ ...detail, active }),
     ),
+    sendAccessLink: vi.fn(async () => success(detail)),
     resetPassword: vi.fn(async () => success({ ...detail, mustChangePassword: true })),
     ...overrides,
   };
@@ -111,6 +112,9 @@ describe('UsersPage', () => {
     await settle(fixture);
     expect(create.disabled).toBe(true);
     type(root, '#userEmail', '');
+    await settle(fixture);
+    expect(create.disabled).toBe(true); // the link needs an address
+    find(root, 'input[value=password]').click();
     await toggle('Buyer');
     await toggle('Auditor');
     await toggle('Auditor');
@@ -120,9 +124,9 @@ describe('UsersPage', () => {
 
     const sent = vi.mocked(port.create).mock.calls[0]![0];
     expect(sent).toMatchObject({ userName: 'ana.souza', email: '', roles: ['Buyer'] });
-    expect(unmetPasswordRules(sent.temporaryPassword)).toEqual([]);
+    expect(unmetPasswordRules(sent.temporaryPassword!)).toEqual([]);
     expect(text(root.querySelector('.password-card code'))).toBe(sent.temporaryPassword);
-    expect(text(root)).toContain('Ainda não trocou a senha provisória');
+    expect(text(root)).toContain('Ainda não criou a própria senha');
 
     const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
     await press('Copiar senha');
@@ -140,6 +144,32 @@ describe('UsersPage', () => {
     expect(root.innerHTML).not.toContain(sent.temporaryPassword);
   });
 
+  it('invites by link without generating a password, and sends another on request', async () => {
+    const { fixture, root, port, press } = await render();
+    await press('Novo usuário');
+    type(root, '#newUserName', 'ana.souza');
+    type(root, '#displayName', 'Ana Souza');
+    type(root, '#userEmail', 'ana@empresa.test');
+    await settle(fixture);
+    submit(root, '.sections form');
+    await settle(fixture);
+    expect(vi.mocked(port.create).mock.calls[0]![0].temporaryPassword).toBeUndefined();
+    expect(root.querySelector('.password-card')).toBeNull();
+    expect(text(root)).toContain('Link enviado por e-mail.');
+
+    await press('Enviar link de acesso');
+    expect(text(root)).toContain('Enviar link para Ana Souza?');
+    await press('Enviar link');
+    expect(port.sendAccessLink).toHaveBeenCalledOnce();
+  });
+
+  it('asks for an address before a link can be sent', async () => {
+    const { root, press } = await render({}, { ...ana, email: '' });
+    await press('Ana Souza');
+    expect(action(root, 'Enviar link de acesso')).toBeUndefined();
+    expect(text(root)).toContain('Cadastre um e-mail');
+  });
+
   it('keeps the typed data and names a duplicate user', async () => {
     const { fixture, root, press } = await render({
       create: async () => problem('conflict', 'user.name-duplicate'),
@@ -147,6 +177,7 @@ describe('UsersPage', () => {
     await press('Novo usuário');
     type(root, '#newUserName', 'ana.souza');
     type(root, '#displayName', 'Outra Ana');
+    type(root, '#userEmail', 'ana@empresa.test');
     await settle(fixture);
     submit(root, '.sections form');
     await settle(fixture);
@@ -208,7 +239,12 @@ describe('UsersPage', () => {
     const { root, press } = await render({}, { ...ana, id: SELF.toUpperCase() });
     await press('Ana Souza');
     expect(find<HTMLFieldSetElement>(root, 'fieldset.role-list').disabled).toBe(true);
-    for (const label of ['Salvar papéis', 'Gerar nova senha', 'Bloquear acesso'])
+    for (const label of [
+      'Salvar papéis',
+      'Enviar link de acesso',
+      'Gerar nova senha',
+      'Bloquear acesso',
+    ])
       expect(action(root, label)).toBeUndefined();
     expect(text(root)).toContain('Este é o seu usuário.');
     expect(action(root, 'Salvar dados')).toBeDefined();
