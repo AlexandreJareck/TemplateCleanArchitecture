@@ -21,7 +21,7 @@ public sealed record UpdatePurchaseOrderRequest(string? DeliveryAddress, string?
 /// </summary>
 public sealed record ReceiptLineBody(int PoLineNumber, string? Received, string? Accepted, string? Rejected, string? DiscrepancyType, string? DiscrepancyNotes);
 
-public sealed record ReceiptAttachmentBody(string? FileName, string? MediaType, long Length);
+public sealed record ReceiptAttachmentBody(string? FileName, string? MediaType, long Length, Guid? FileId = null);
 
 /// <summary>
 /// Receipt of an issued order (RCV-001..005): the receiver is the authenticated actor; <c>receivedOn</c> is an
@@ -41,7 +41,7 @@ public sealed record PostReceiptRequest(
         PurchaseOrderId, ReceivedOn, Location, DeliveryReference, Notes,
         Lines?.Select(line => new ReceiptLineRequest(line.PoLineNumber, line.Received, line.Accepted, line.Rejected, line.DiscrepancyType, line.DiscrepancyNotes))
             .ToArray(),
-        Attachments?.Select(attachment => new ReceiptAttachmentRequest(attachment.FileName, attachment.MediaType, attachment.Length)).ToArray());
+        Attachments?.Select(attachment => new ReceiptAttachmentRequest(attachment.FileName, attachment.MediaType, attachment.Length, attachment.FileId)).ToArray());
 }
 
 /// <summary>Compensating correction (RCV-007): signed accepted-quantity delta as a decimal string and a 10–500 character reason.</summary>
