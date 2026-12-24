@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { AccessLinkPort } from '@application/access/access-links';
 import type { UserAdministrationPort } from '@application/access/user-administration';
 import type { ApprovalPort } from '@application/approvals/approvals';
 import type { AuditPort } from '@application/auditing/audit';
@@ -15,6 +16,7 @@ import type { SessionPort } from '@application/session/session';
 import type { SourcingPort } from '@application/sourcing/sourcing';
 
 export const SESSION_PORT = new InjectionToken<SessionPort>('SESSION_PORT');
+export const ACCESS_LINK_PORT = new InjectionToken<AccessLinkPort>('ACCESS_LINK_PORT');
 export const FILE_PORT = new InjectionToken<FilePort>('FILE_PORT');
 export const MASTER_DATA_PORT = new InjectionToken<MasterDataPort>('MASTER_DATA_PORT');
 export const REQUISITION_PORT = new InjectionToken<RequisitionPort>('REQUISITION_PORT');

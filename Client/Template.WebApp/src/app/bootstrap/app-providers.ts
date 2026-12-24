@@ -19,6 +19,7 @@ import { MasterDataApiAdapter } from '@infrastructure/api/adapters/master-data-a
 import { ProcurementApiAdapter } from '@infrastructure/api/adapters/procurement-api-adapter';
 import { ReportApiAdapter } from '@infrastructure/api/adapters/report-api-adapter';
 import { SourcingApiAdapter } from '@infrastructure/api/adapters/sourcing-api-adapter';
+import { AccessLinkApiAdapter } from '@infrastructure/api/adapters/access-link-api-adapter';
 import { UserAdministrationApiAdapter } from '@infrastructure/api/adapters/user-administration-api-adapter';
 import { TranslocoHttpLoader } from '@infrastructure/localization/transloco-http-loader';
 import type { RuntimeConfig } from '@infrastructure/runtime/runtime-config';
@@ -33,6 +34,7 @@ import {
   MASTER_DATA_PORT,
   REPORT_PORT,
   REQUISITION_PORT,
+  ACCESS_LINK_PORT,
   SESSION_PORT,
   SOURCING_PORT,
   USER_ADMINISTRATION_PORT,
@@ -73,6 +75,7 @@ export function createAppConfig(runtimeConfig: RuntimeConfig): ApplicationConfig
         deps: [DepartmentsService],
         useFactory: (service: DepartmentsService) => new DepartmentApiReader(service),
       },
+      { provide: ACCESS_LINK_PORT, useExisting: AccessLinkApiAdapter },
       { provide: SESSION_PORT, useExisting: SessionAdapter },
       { provide: MASTER_DATA_PORT, useExisting: MasterDataApiAdapter },
       { provide: REQUISITION_PORT, useExisting: ProcurementApiAdapter },
