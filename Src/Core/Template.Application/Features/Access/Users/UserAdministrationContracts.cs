@@ -20,11 +20,12 @@ public sealed record UserView(
     bool MustChangePassword,
     IReadOnlyList<string> Roles,
     DateTime CreatedAt,
-    string Version)
+    string Version,
+    bool TwoStepEnabled)
 {
-    public static UserView From(UserAccount account) => new(
+    public static UserView From(UserAccount account, bool twoStepEnabled) => new(
         account.UserId, account.UserName, account.DisplayName, account.Email, account.IsActive, account.MustChangePassword,
-        account.Roles, account.CreatedAtUtc, VersionPrecondition.Format(account.Version));
+        account.Roles, account.CreatedAtUtc, VersionPrecondition.Format(account.Version), twoStepEnabled);
 }
 
 public sealed record GetUserQuery(Guid Id) : IRequest<Result<UserView>>;
@@ -51,6 +52,9 @@ public sealed record ReactivateUserCommand(Guid Id, long? ExpectedVersion, strin
 
 /// <summary>USR-007: sends a link with which the user chooses a password; the current password keeps working until then.</summary>
 public sealed record SendAccessLinkCommand(Guid Id) : IRequest<Result<UserView>>;
+
+/// <summary>USR-008: turns off the second step of a person who lost the phone and the recovery codes; ends every session.</summary>
+public sealed record RemoveTwoStepCommand(Guid Id, long? ExpectedVersion, string? Reason) : IRequest<Result<UserView>>;
 
 /// <summary>USR-002: a new temporary password; ends every session of the user.</summary>
 public sealed record ResetUserPasswordCommand(Guid Id, long? ExpectedVersion, string? TemporaryPassword) : IRequest<Result<UserView>>
