@@ -69,7 +69,14 @@
     "pointSourcing": "Transparent quote comparison",
     "pointApprovals": "Traceable multi-level approvals",
     "academic": "Academic environment with fictitious data.",
-    "forgot": "I forgot my password"
+    "forgot": "I forgot my password",
+    "code": {
+      "title": "Confirm it is you",
+      "intro": "Type the code your authenticator app shows now.",
+      "label": "Code",
+      "help": "Without your phone? Use one of your recovery codes.",
+      "back": "Back"
+    }
   },
   "shell": {
     "skip": "Skip to content",
@@ -337,7 +344,10 @@
         "forbidden": "Your role does not allow this action.",
         "rate-limited": "Too many attempts; wait and try again.",
         "access-link-invalid": "The link was already used, replaced or has expired.",
-        "access-link-unavailable": "This installation does not send e-mails. Generate a temporary password or contact the administrator."
+        "access-link-unavailable": "This installation does not send e-mails. Generate a temporary password or contact the administrator.",
+        "two-step-code-invalid": "The code is wrong, expired or already used. Type the one the app shows now.",
+        "two-step-locked": "Too many wrong codes. Wait 15 minutes and try again.",
+        "two-step-unavailable": "Two-step sign-in is not configured in this installation. Contact the administrator."
       },
       "concurrency": {
         "version-mismatch": "Someone else changed this record. Reload to see the current version.",
@@ -1276,7 +1286,8 @@
       "roles": "Roles saved. They apply from the person's next action.",
       "blocked": "Access blocked. Open sessions were ended.",
       "unblocked": "Access restored.",
-      "link": "Link sent by e-mail. It works only once."
+      "link": "Link sent by e-mail. It works only once.",
+      "twoStep": "Two-step sign-in removed. Open sessions were ended."
     },
     "confirm": {
       "block": {
@@ -1298,6 +1309,11 @@
         "title": "Send a link to {{name}}?",
         "description": "The person gets an e-mail to choose another password. The current one works until then, and an earlier link stops working.",
         "action": "Send link"
+      },
+      "twoStep": {
+        "title": "Remove two-step sign-in from {{name}}?",
+        "description": "Use this when the person lost the phone and the recovery codes. First make sure it is really them: afterwards the password alone is enough to sign in. Give a reason of 10 to 500 characters.",
+        "action": "Remove"
       }
     },
     "roleHelp": {
@@ -1320,7 +1336,9 @@
       "passwordHelp": "Shown only once, for you to hand to the person."
     },
     "linkNeedsEmail": "Add an e-mail address to send an access link.",
-    "sendLink": "Send access link"
+    "sendLink": "Send access link",
+    "twoStepOn": "Uses two-step sign-in",
+    "removeTwoStep": "Remove two-step sign-in"
   },
   "accessLink": {
     "forgotTitle": "Forgot your password?",
@@ -1337,5 +1355,52 @@
     "invalidTitle": "This link no longer works",
     "invalid": "It was already used, was replaced by a newer one or has expired.",
     "askAnother": "Ask for another link"
+  },
+  "security": {
+    "title": "Account security",
+    "intro": "How you protect your sign-in.",
+    "twoStep": "Two-step sign-in",
+    "twoStepHelp": "Besides the password, you type a code from the authenticator app on your phone. Whoever finds out your password cannot get in.",
+    "off": "Off. Your account depends on the password alone.",
+    "on": "On since {{date}}.",
+    "unavailable": "Not configured in this installation yet. Contact the administrator.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnedOff": "Two-step sign-in is off.",
+    "newCodes": "Create new recovery codes",
+    "codesLeft": "Recovery codes left: {{count}}.",
+    "fewCodes": "Create new ones before they run out.",
+    "codesTitle": "Keep your recovery codes",
+    "codesHelp": "Each one signs you in once if you are without your phone. They are not shown again: keep them somewhere safe, away from the phone.",
+    "copyCodes": "Copy codes",
+    "copyKey": "Copy key",
+    "copied": "Copied",
+    "codesSaved": "I kept them",
+    "qr": "QR code for the authenticator app",
+    "manual": "Cannot scan the QR code? Type this key in the app:",
+    "appCode": "App code",
+    "anyCode": "App code or recovery code",
+    "steps": {
+      "password": {
+        "title": "Confirm your password",
+        "help": "So nobody turns it on for you.",
+        "action": "Continue"
+      },
+      "scan": {
+        "title": "Scan the QR code with the app",
+        "help": "Use Google Authenticator, Microsoft Authenticator or another one. Then type the 6-digit code it shows.",
+        "action": "Turn on"
+      },
+      "replace": {
+        "title": "Create new recovery codes",
+        "help": "The previous codes stop working.",
+        "action": "Create codes"
+      },
+      "disable": {
+        "title": "Turn off two-step sign-in",
+        "help": "Your account depends on the password alone again.",
+        "action": "Turn off"
+      }
+    }
   }
 }
