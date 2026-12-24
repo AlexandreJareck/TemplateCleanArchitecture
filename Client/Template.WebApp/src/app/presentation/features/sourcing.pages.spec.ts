@@ -2,6 +2,7 @@ import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { success } from '@application/common/result';
+import type { FilePort } from '@application/files/files';
 import type { MasterDataPort } from '@application/master-data/master-data';
 import type { RequisitionPort } from '@application/procurement/procurement';
 import type {
@@ -14,10 +15,12 @@ import type {
 import { MASTER_DATA_PORT, REQUISITION_PORT, SOURCING_PORT } from '../state/ports';
 import {
   action,
+  chooseFiles,
   click,
   find,
   page,
   problem,
+  provideTestFiles,
   provideTestRoute,
   provideTestSession,
   provideTestTransloco,
@@ -138,7 +141,12 @@ function sourcingPort(current: Rfq) {
   };
 }
 
-async function render<T>(component: Type<T>, current: Rfq, permissions: readonly string[] = []) {
+async function render<T>(
+  component: Type<T>,
+  current: Rfq,
+  permissions: readonly string[] = [],
+  upload?: FilePort['upload'],
+) {
   const port = sourcingPort(current);
   const requisitions = {
     list: vi.fn(async () =>
@@ -177,6 +185,7 @@ async function render<T>(component: Type<T>, current: Rfq, permissions: readonly
       ...provideTestTransloco(),
       ...provideTestRoute({ id: 'rfq1' }),
       ...provideTestSession(permissions),
+      provideTestFiles(upload),
       { provide: SOURCING_PORT, useValue: port as unknown as SourcingPort },
       { provide: REQUISITION_PORT, useValue: requisitions as unknown as RequisitionPort },
       { provide: MASTER_DATA_PORT, useValue: masterData },
@@ -291,6 +300,29 @@ describe('RfqDetailPage (SRC-003..022)', () => {
     );
   });
 
+  it('waits for the upload before saving, and closing the drawer cancels it', async () => {
+    const upload = vi.fn(() => new Promise<never>(() => undefined));
+    const { fixture, root, port } = await render(
+      RfqDetailPage,
+      rfq(['enter-quote']),
+      ['files.upload'],
+      upload,
+    );
+    const save = () => find<HTMLButtonElement>(root, '#quote-form button[type=submit]');
+    supplierButton(root, 'A', 'sourcing.enterQuote').click();
+    await settle(fixture);
+    chooseFiles(find(root, '[role=dialog]'), 'proposta.pdf');
+    await settle(fixture);
+    expect(save().disabled).toBe(true);
+    submit(root, '#quote-form');
+    expect(port.enterQuote).not.toHaveBeenCalled();
+    click(root, 'common.cancel');
+    await settle(fixture);
+    supplierButton(root, 'A', 'sourcing.enterQuote').click();
+    await settle(fixture);
+    expect(save().disabled).toBe(false);
+  });
+
   it('shows who answered and offers a revision, never a second first quote (SRC-009)', async () => {
     const revision = {
       id: 'rev1',
@@ -309,6 +341,16 @@ describe('RfqDetailPage (SRC-003..022)', () => {
       source: 'Email' as const,
       receivedAt: '2026-12-02T12:00:00Z',
       enteredAt: '2026-12-02T12:00:00Z',
+      attachments: [
+        {
+          id: 'a1',
+          fileId: 'f1',
+          fileName: 'proposta.pdf',
+          mediaType: 'application/pdf',
+          length: 9,
+        },
+        { id: 'a2', fileName: 'antiga.pdf', mediaType: 'application/pdf', length: 9 },
+      ],
     };
     const current = rfq(['enter-quote', 'revise-quote', 'remind'], {
       quotes: [
@@ -321,7 +363,7 @@ describe('RfqDetailPage (SRC-003..022)', () => {
         },
       ],
     });
-    const { fixture, root, port } = await render(RfqDetailPage, current);
+    const { fixture, root, port } = await render(RfqDetailPage, current, ['files.upload']);
     expect(find(root, '[data-supplier=A]').dataset['state']).toBe('withdrawn');
     expect(find(root, '[data-supplier=B]').dataset['state']).toBe('waiting');
     expect(find(root, '[data-supplier=Z]').dataset['state']).toBe('removed');
@@ -329,13 +371,19 @@ describe('RfqDetailPage (SRC-003..022)', () => {
     supplierButton(root, 'A', 'sourcing.viewQuote').click();
     await settle(fixture);
     expect(text(find(root, '.quote'))).toContain('900,00');
+    expect(text(find(root, '.quote'))).toContain('proposta.pdf');
     supplierButton(root, 'A', 'sourcing.revise').click();
     await settle(fixture);
     type(root, '#price-1', '800');
+    chooseFiles(find(root, '[role=dialog]'), 'nova.pdf');
     await settle(fixture);
     submit(root, '#quote-form');
     await settle(fixture);
-    expect(port.reviseQuote).toHaveBeenCalledWith(current, 'q1', expect.anything());
+    expect(port.reviseQuote).toHaveBeenCalledWith(
+      current,
+      'q1',
+      expect.objectContaining({ fileIds: ['f1', 'file-nova.pdf'] }),
+    );
     expect(port.enterQuote).not.toHaveBeenCalled();
     expect(root.querySelector('[role=dialog]')).toBeNull();
   });

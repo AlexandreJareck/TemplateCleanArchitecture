@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
+import type { FileOwner, StoredFile } from '@application/files/files';
 import type { SupplierSummary } from '@application/master-data/master-data';
 import { RequisitionUseCases } from '@application/procurement/procurement';
 import {
   SourcingUseCases,
   type ComparisonEntry,
   type QuoteInput,
+  type QuoteRevision,
   type QuoteSource,
   type Rfq,
   type RfqAction,
@@ -22,6 +24,7 @@ import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
 import { ActionConfirmation, type ActionConfirmationRequest } from '../shared/action-confirmation';
 import { daysBetween, localDayOf } from '../../domain/date-display';
+import { Attachments } from '../shared/attachments';
 import { FormDrawer } from '../shared/form-drawer';
 import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-ui';
 import { OrganizationContext } from '../state/organization.context';
@@ -54,6 +57,7 @@ interface QuoteForm {
   notes: string;
   source: QuoteSource;
   receivedAt: string;
+  files: readonly StoredFile[];
 }
 
 const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
@@ -85,6 +89,7 @@ const SOURCES: readonly QuoteSource[] = ['Email', 'Phone', 'Document', 'Other'];
     ActionConfirmation,
     MoneyPipe,
     ProblemFeedback,
+    Attachments,
     StatusBadge,
     NgIcon,
     FormDrawer,
@@ -112,6 +117,11 @@ export class RfqDetailPage {
   readonly waiverReason = signal('');
   readonly reason = signal('');
   readonly quoteForm = signal<QuoteForm | undefined>(undefined);
+  readonly uploading = signal(false);
+  readonly owner = computed<FileOwner | undefined>(() => {
+    const rfq = this.rfq();
+    return rfq && { type: 'request-for-quotation', id: rfq.id };
+  });
   readonly withdrawQuoteId = signal('');
   readonly awardEntry = signal<ComparisonEntry | undefined>(undefined);
   readonly justification = signal('');
@@ -358,8 +368,31 @@ export class RfqDetailPage {
     );
   }
 
+  readonly attachFile = (file: StoredFile) => {
+    const form = this.quoteForm();
+    if (form) this.patch({ files: [...form.files, file] });
+    return !!form;
+  };
+
+  removeFile(id: string) {
+    this.patch({ files: this.quoteForm()?.files.filter((file) => file.id !== id) ?? [] });
+  }
+
+  /** A revision starts with the files of the quote it replaces; the buyer removes what no longer applies. */
+  private latestFiles(rfq: Rfq, quoteId: string): readonly StoredFile[] {
+    const revisions = rfq.quotes.find((quote) => quote.id === quoteId)?.revisions ?? [];
+    const latest = revisions.reduce<QuoteRevision | undefined>(
+      (last, item) => (last && last.revisionNumber > item.revisionNumber ? last : item),
+      undefined,
+    );
+    return (latest?.attachments ?? []).flatMap((item) =>
+      item.fileId ? [{ ...item, id: item.fileId }] : [],
+    );
+  }
+
   private resetQuote(quoteId: string, supplierId: string) {
     const rfq = this.rfq();
+    this.uploading.set(false); // closing the drawer cancels an upload
     this.quoteForm.set(
       rfq
         ? {
@@ -380,6 +413,7 @@ export class RfqDetailPage {
             notes: '',
             source: 'Email',
             receivedAt: '',
+            files: this.latestFiles(rfq, quoteId),
           }
         : undefined,
     );
@@ -387,7 +421,7 @@ export class RfqDetailPage {
 
   async saveQuote() {
     const form = this.quoteForm();
-    if (!form) return;
+    if (!form || this.uploading()) return;
     const receivedAt =
       SourcingUseCases.deadlineInstant(form.receivedAt) ?? new Date().toISOString();
     const input: QuoteInput = {
@@ -403,6 +437,7 @@ export class RfqDetailPage {
       notes: form.notes,
       source: form.source,
       receivedAt,
+      fileIds: form.files.map((file) => file.id),
     };
     await this.run(
       (rfq) =>

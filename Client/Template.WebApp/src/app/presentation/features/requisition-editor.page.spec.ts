@@ -16,7 +16,9 @@ import { MASTER_DATA_PORT, REQUISITION_PORT } from '../state/ports';
 import {
   deferred,
   page,
+  provideTestFiles,
   provideTestRoute,
+  provideTestSession,
   provideTestTransloco,
   settle,
 } from '../testing/presentation-test-kit';
@@ -68,6 +70,8 @@ function setup(costCenters: readonly MasterDataItem[]) {
     providers: [
       ...provideTestTransloco(),
       ...provideTestRoute({ id: 'r1' }),
+      ...provideTestSession(['files.upload']),
+      provideTestFiles(),
       { provide: REQUISITION_PORT, useValue: requisitionPort },
       { provide: MASTER_DATA_PORT, useValue: masterData },
     ],

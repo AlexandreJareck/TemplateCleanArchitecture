@@ -375,7 +375,7 @@
       },
       "file": {
         "too-large": "The file exceeds the maximum size.",
-        "type-not-allowed": "File type not allowed.",
+        "type-not-allowed": "The file content does not match an allowed type.",
         "limit-reached": "The attachment limit was reached.",
         "unavailable": "The file is temporarily unavailable."
       },
@@ -455,11 +455,6 @@
     "freeLine": "Free line (no catalog item)",
     "linePreview": "Line total preview",
     "attachments": "Attachments",
-    "attachmentsNotice": "In this version a requisition records only the attachment details (name, type and size); the file itself is not uploaded or stored. Keep the original document for reference.",
-    "fileName": "File name",
-    "mediaType": "Type",
-    "length": "Size (bytes)",
-    "addAttachment": "Record attachment",
     "submit": "Submit",
     "discard": "Discard draft",
     "confirmDiscard": "Discard this draft? This cannot be undone.",
@@ -479,7 +474,6 @@
     "confirmWithdraw": "Withdraw submission",
     "withdrawHelp": "The requisition returns to draft with a new revision and the reservation is released.",
     "linesTable": "Lines table",
-    "lengthHint": "File size in bytes.",
     "listSummary": "{{open}} in progress, {{approval}} in approval",
     "finished": "Finished",
     "noMatch": "No requisition matches these filters. Choose another status or clear the search.",
@@ -933,6 +927,7 @@
     "discrepancyNotesLine": "Discrepancy notes of line {{line}}",
     "discrepancyNotes": "Describe the discrepancy",
     "noLines": "Enter the received quantity of at least one line.",
+    "evidenceHint": "Add the delivery note, the signed slip or photos of what arrived.",
     "receiptHint": "Accepted quantities cannot exceed the order balance ({{policy}}). The receiver is the signed-in user.",
     "postReceipt": "Post receipt",
     "receiptTitle": "Receipt {{number}}",
@@ -1055,17 +1050,27 @@
     "Suspended": "Suspended",
     "Inactive": "Inactive"
   },
-  "attachmentStatuses": {
-    "Pending": "attachment details only"
-  },
-  "mediaTypes": {
-    "pdf": "PDF",
-    "png": "PNG image",
-    "jpeg": "JPEG image",
-    "text": "Text (.txt)",
-    "csv": "CSV spreadsheet",
-    "xlsx": "Excel spreadsheet (.xlsx)",
-    "docx": "Word document (.docx)"
+  "attachments": {
+    "list": "Attached files",
+    "none": "No files attached.",
+    "choose": "Choose files",
+    "drag": "or drag the files here",
+    "rules": "PDF, PNG, JPG, TXT, CSV, Excel (.xlsx) or Word (.docx), up to {{size}} MB each.",
+    "sending": "Uploading…",
+    "download": "Download",
+    "remove": "Remove",
+    "onSave": "will be attached when you save",
+    "detailsOnly": "only the details were recorded, without the file",
+    "full": "The limit of {{count}} attachments was reached.",
+    "optional": "Attachments (optional)",
+    "refused": {
+      "empty": "the file is empty.",
+      "tooLarge": "the file is larger than {{size}} MB.",
+      "typeNotAllowed": "this file type is not accepted.",
+      "tooMany": "at most {{count}} attachments are allowed.",
+      "notLinked": "was not attached; see the message at the top of the screen.",
+      "notSent": "was not uploaded because of the previous problem."
+    }
   },
   "problemFields": {
     "requisitionId": "Requisition",

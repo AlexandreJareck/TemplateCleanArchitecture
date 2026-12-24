@@ -47,7 +47,7 @@ const view = {
       lineTotal: { amount: '300.00', currency: 'BRL' },
     },
   ],
-  attachments: [{ id: 'a1', fileName: 'quote.pdf', lockedAtRevision: 1 }],
+  attachments: [{ id: 'a1', fileName: 'quote.pdf', fileId: 'f1', lockedAtRevision: 1 }],
   submissions: [],
   allowedActions: ['edit', 'submit', 'unknown-action'],
   version: '4',
@@ -62,7 +62,7 @@ describe('ProcurementApiAdapter', () => {
         number: 'REQ-2027-000001',
         estimatedTotal: { amount: '300.00' },
         lines: [{ lineTotal: { amount: '300.00' }, quantity: '2' }],
-        attachments: [{ locked: true }],
+        attachments: [{ id: 'a1', fileId: 'f1', locked: true }],
         allowedActions: ['edit', 'submit'],
         version: '4',
       },
@@ -120,6 +120,16 @@ describe('ProcurementApiAdapter', () => {
       estimatedUnitPrice: { amount: '150.0000', currency: 'BRL' },
       catalogItemId: null,
     });
+  });
+
+  it('attaches an uploaded file by its id, against the version that was read', async () => {
+    const attach = vi.fn<(id: string, body: object, options: Options) => unknown>(() => of(view));
+    await adapter({ postApiV2PurchaseRequisitionsIdAttachments: attach }).addAttachment(
+      { id: 'r1', version: '4' } as Requisition,
+      'f1',
+    );
+    expect(attach).toHaveBeenCalledWith('r1', { fileId: 'f1' }, expect.anything());
+    expect(attach.mock.calls[0]![2].headers?.['If-Match']).toBe('"4"');
   });
 
   it('maps allocations, reservations and availability from server totals', async () => {

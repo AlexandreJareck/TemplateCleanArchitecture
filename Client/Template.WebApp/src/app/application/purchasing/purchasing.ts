@@ -1,5 +1,6 @@
 import type { ApplicationError } from '../common/application-error';
 import type { Result } from '../common/result';
+import type { Attachment } from '../files/files';
 import type { Page } from '../master-data/master-data';
 import type { Money } from '../procurement/procurement';
 
@@ -161,6 +162,7 @@ export interface Receipt {
   readonly postedAt: string;
   readonly lines: readonly ReceiptLine[];
   readonly corrections: readonly ReceiptCorrection[];
+  readonly attachments: readonly Attachment[];
   readonly canCorrect: boolean;
 }
 
@@ -199,6 +201,8 @@ export interface ReceiptDraft {
   readonly deliveryReference?: string;
   readonly notes?: string;
   readonly lines: readonly ReceiptLineDraft[];
+  /** Uploaded evidence: delivery note, photos. */
+  readonly fileIds: readonly string[];
 }
 
 /** Client needs of the purchase-order and receiving screens; every rule is decided again by the API. */

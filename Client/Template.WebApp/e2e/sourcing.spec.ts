@@ -10,7 +10,7 @@ interface SourcingState {
   version: number;
   status: string;
   invitations: { supplierId: string; supplierLegalName: string }[];
-  quotes: { supplierId: string; total: string }[];
+  quotes: { supplierId: string; total: string; fileIds?: string[] }[];
   conflictOnFirstQuote: boolean;
   incomplete: boolean;
   awardAttempts: number;
@@ -30,6 +30,7 @@ const buyer = {
     'requisitions.read-all',
     'sourcing.rfqs.manage',
     'sourcing.rfqs.close-early',
+    'files.upload',
     'sourcing.quotes.enter',
     'sourcing.quotes.read',
     'sourcing.awards.submit',
@@ -164,6 +165,12 @@ function rfq(state: SourcingState) {
           receivedAt: '2027-03-01T13:00:00Z',
           enteredAt: '2027-03-01T13:00:00Z',
           lines: [],
+          attachments: (quote.fileIds ?? []).map((fileId) => ({
+            id: `a-${fileId}`,
+            fileId,
+            fileName: 'proposta-alfa.pdf',
+            length: 2048,
+          })),
         },
       ],
     })),
@@ -335,6 +342,11 @@ async function installFixture(page: Page, overrides: Partial<SourcingState> = {}
       });
     if (path === '/api/v2/requests-for-quotation/rfq1/publish')
       return change(() => (state.status = 'Published'));
+    if (path === '/api/v2/files' && method === 'POST')
+      return json(
+        { id: 'file-1', fileName: 'proposta-alfa.pdf', mediaType: 'x', length: 2048 },
+        201,
+      );
     if (path === '/api/v2/requests-for-quotation/rfq1/quotes') {
       if (state.conflictOnFirstQuote) {
         state.conflictOnFirstQuote = false;
@@ -352,12 +364,14 @@ async function installFixture(page: Page, overrides: Partial<SourcingState> = {}
         const body = request.postDataJSON() as {
           supplierId: string;
           lines: { quantityOffered: string; unitPrice: string }[];
+          attachments: { fileId: string }[];
           total?: unknown;
         };
         expect(body.total).toBeUndefined();
         state.quotes.push({
           supplierId: body.supplierId,
           total: (Number(body.lines[0]!.unitPrice) * 12).toFixed(2),
+          fileIds: body.attachments.map((item) => item.fileId),
         });
       });
     }
@@ -394,7 +408,7 @@ async function login(page: Page) {
   await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
 }
 
-async function enterQuote(page: Page, supplier: string, unitPrice: string) {
+async function enterQuote(page: Page, supplier: string, unitPrice: string, file?: string) {
   // The drawer stays open after a refused quote, with everything that was typed.
   if (!(await page.getByRole('dialog').isVisible()))
     await page.getByRole('button', { name: `Registrar proposta: ${supplier}` }).click();
@@ -402,6 +416,15 @@ async function enterQuote(page: Page, supplier: string, unitPrice: string) {
   await page.getByLabel('Válida até').fill('2027-04-30');
   await page.getByLabel('Prazo de entrega (dias)').fill('7');
   await page.getByLabel('Condições de pagamento').fill('30 dias');
+  if (file) {
+    await page.locator('input[type=file]').setInputFiles({
+      name: file,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+    await expect(page.getByRole('dialog').getByText('será anexado ao salvar')).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  }
   await page.getByRole('button', { name: 'Salvar' }).click();
 }
 
@@ -448,8 +471,10 @@ test('buyer starts an RFQ from the queue, invites, publishes, records quotes aft
   await page.getByRole('button', { name: 'Recarregar versão atual' }).click();
   await enterQuote(page, 'Beta Distribuidora SA', '95');
   await expect(page.getByText('Proposta registrada.', { exact: true })).toBeVisible();
-  await enterQuote(page, 'Alfa Comércio Ltda', '90');
+  await enterQuote(page, 'Alfa Comércio Ltda', '90', 'proposta-alfa.pdf');
   await expect(page.getByText('Proposta registrada.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver proposta: Alfa Comércio Ltda' }).click();
+  await expect(page.getByRole('button', { name: 'Baixar: proposta-alfa.pdf' })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Encerrar antes do prazo' }).click();

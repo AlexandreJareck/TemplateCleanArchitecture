@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, type HttpResponse } from '@angular/common/http';
+import { HttpClient, type HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { failure, success, type Result } from '@application/common/result';
 import {
@@ -18,7 +18,7 @@ import { firstValueFrom, fromEvent, takeUntil, type Observable } from 'rxjs';
 import type { ReportJobView } from '../generated/models/reportJobView';
 import type { ReportTypeView } from '../generated/models/reportTypeView';
 import { ReportJobsService } from '../generated/report-jobs/report-jobs.service';
-import { mapProblem } from '../../http/problem-mapper';
+import { mapProblem, withJsonProblem } from '../../http/problem-mapper';
 import { BrowserFileSaver } from '../../runtime/browser-file-saver';
 import { mapPage } from './procurement-api-adapter';
 
@@ -130,26 +130,6 @@ export class ReportApiAdapter implements ReportPort {
     } catch (error) {
       return failure<U>(mapProblem(error, signal));
     }
-  }
-}
-
-/** Blob responses carry Problem Details as a Blob; parse it so the stable `code` reaches the Application error. */
-async function withJsonProblem(error: unknown): Promise<unknown> {
-  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
-  try {
-    return new HttpErrorResponse({
-      error: JSON.parse(await error.error.text()) as unknown,
-      headers: error.headers,
-      status: error.status,
-      statusText: error.statusText,
-      url: error.url ?? undefined,
-    });
-  } catch {
-    return new HttpErrorResponse({
-      status: error.status,
-      headers: error.headers,
-      statusText: error.statusText,
-    });
   }
 }
 

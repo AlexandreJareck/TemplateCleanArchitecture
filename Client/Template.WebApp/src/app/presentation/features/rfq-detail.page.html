@@ -376,6 +376,13 @@
                       @if (revision.withdrawalReason) {
                         <p>“{{ revision.withdrawalReason }}”</p>
                       }
+                      @if (revision.attachments.length > 0) {
+                        <app-attachments
+                          class="quote-files"
+                          [items]="revision.attachments"
+                          (reload)="load()"
+                        />
+                      }
                     </article>
                   }
                   <div class="actions">
@@ -755,12 +762,26 @@
             />
           </div>
         </div>
+        <section class="quote-files" aria-labelledby="quote-files">
+          <h3 id="quote-files">{{ 'attachments.optional' | transloco }}</h3>
+          <app-attachments
+            [items]="form.files"
+            [owner]="owner()"
+            [attach]="attachFile"
+            [canAdd]="true"
+            [canRemove]="true"
+            [draft]="true"
+            [(busy)]="uploading"
+            (removed)="removeFile($event.id)"
+            (reload)="load()"
+          />
+        </section>
         <p class="hint" data-testid="quote-preview">
           {{ 'sourcing.preview' | transloco }} — {{ 'requisition.previewTotal' | transloco }}:
           {{ quotePreview() }} {{ form.currency }}
         </p>
         <div class="actions">
-          <button hlmBtn type="submit">
+          <button hlmBtn type="submit" [disabled]="uploading()">
             {{ 'common.save' | transloco }}
           </button>
           <button hlmBtn variant="outline" type="button" (click)="closeDrawer()">

@@ -19,6 +19,8 @@ describe('mapProblem', () => {
   it.each([
     [409, 'conflict'],
     [412, 'version-mismatch'],
+    [413, 'business-rule'],
+    [415, 'business-rule'],
     [428, 'version-mismatch'],
     [503, 'unavailable'],
   ] as const)('maps HTTP %s to %s', (status, kind) => {

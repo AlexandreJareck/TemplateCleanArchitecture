@@ -23,12 +23,33 @@ export function mapProblem(error: unknown, signal?: AbortSignal): ApplicationErr
   if (error.status === 409) return { kind: 'conflict', ...common };
   if (error.status === 410) return { kind: 'gone', ...common };
   if (error.status === 412 || error.status === 428) return { kind: 'version-mismatch', ...common };
+  if (error.status === 413 || error.status === 415) return { kind: 'business-rule', ...common };
   if (error.status === 422)
     return { kind: 'business-rule', ...common, fieldErrors: fieldErrors(body['errors']) };
   if (error.status === 429)
     return { kind: 'rate-limited', ...common, retryAfterSeconds: retryAfter(error) };
   if (error.status === 0 || error.status >= 500) return { kind: 'unavailable', ...common };
   return { kind: 'unexpected', ...common };
+}
+
+/** Blob responses carry Problem Details as a Blob; parse it so the stable `code` reaches the Application error. */
+export async function withJsonProblem(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  try {
+    return new HttpErrorResponse({
+      error: JSON.parse(await error.error.text()) as unknown,
+      headers: error.headers,
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined,
+    });
+  } catch {
+    return new HttpErrorResponse({
+      status: error.status,
+      headers: error.headers,
+      statusText: error.statusText,
+    });
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

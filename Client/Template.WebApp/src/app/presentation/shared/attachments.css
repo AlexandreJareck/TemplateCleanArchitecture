@@ -1,0 +1,119 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+.files,
+.refused ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.files li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--status-neutral);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.mark[data-kind='document'],
+.mark[data-kind='sending'] {
+  background: var(--status-active);
+}
+.mark[data-kind='image'] {
+  background: var(--status-info);
+}
+.mark[data-kind='sheet'] {
+  background: var(--status-success);
+}
+.mark ng-icon {
+  font-size: 1.25rem;
+  animation: turn 1s linear infinite;
+}
+.name {
+  flex: 1 1 10rem;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.name span,
+.hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.refused ul {
+  display: grid;
+  gap: var(--space-2);
+}
+.refused {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+.failed-name {
+  margin: 0 0 calc(-1 * var(--space-2));
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px dashed var(--input);
+  border-radius: var(--radius-lg);
+}
+.drop.over {
+  border-color: var(--link);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.drop > ng-icon {
+  color: var(--link);
+  font-size: 1.5rem;
+}
+.drop .hint {
+  flex-basis: 100%;
+}
+.drop.over .hint {
+  color: inherit;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* There is nothing to drag from on a touch screen. */
+@media (hover: none) {
+  .drag-hint {
+    display: none;
+  }
+}

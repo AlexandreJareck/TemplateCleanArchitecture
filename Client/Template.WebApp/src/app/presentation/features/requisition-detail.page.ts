@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
+import type { Result } from '@application/common/result';
+import type { FileOwner, StoredFile } from '@application/files/files';
 import {
   RequisitionUseCases,
   type BudgetAvailability,
@@ -14,13 +16,8 @@ import { MoneyPipe, ProblemFeedback, StatusBadge } from '../shared/procurement-u
 import { SessionFacade } from '../state/session.facade';
 import { REQUISITION_PORT } from '../state/ports';
 import { HlmTableImports } from '@presentation/shared-ui/table';
-import {
-  LocalDatePipe,
-  InstantPipe,
-  ActorName,
-  FileSizePipe,
-  CodeLabelPipe,
-} from '../shared/display';
+import { LocalDatePipe, InstantPipe, ActorName, CodeLabelPipe } from '../shared/display';
+import { Attachments } from '../shared/attachments';
 
 type PendingAction = 'withdraw' | 'cancel' | undefined;
 
@@ -36,7 +33,7 @@ type PendingAction = 'withdraw' | 'cancel' | undefined;
     LocalDatePipe,
     InstantPipe,
     ActorName,
-    FileSizePipe,
+    Attachments,
     ...HlmTableImports,
     RouterLink,
     TranslocoPipe,
@@ -60,6 +57,10 @@ export class RequisitionDetailPage {
   readonly availability = signal<BudgetAvailability | undefined>(undefined);
   readonly error = signal<ApplicationError | undefined>(undefined);
   readonly pending = signal<PendingAction>(undefined);
+  readonly owner = computed<FileOwner | undefined>(() => {
+    const current = this.requisition();
+    return current && { type: 'purchase-requisition', id: current.id };
+  });
   readonly closing = computed(() => RequisitionUseCases.closingReason(this.timeline()));
   readonly confirmation = computed<ActionConfirmationRequest | undefined>(() => {
     const action = this.pending();
@@ -116,6 +117,22 @@ export class RequisitionDetailPage {
       return;
     }
     await this.load();
+  }
+
+  readonly attachFile = async (file: StoredFile) => {
+    const current = this.requisition();
+    return current ? this.changed(await this.port.addAttachment(current, file.id)) : false;
+  };
+
+  async removeAttachment(attachmentId: string) {
+    const current = this.requisition();
+    if (current) this.changed(await this.port.removeAttachment(current, attachmentId));
+  }
+
+  private changed(result: Result<Requisition>) {
+    this.error.set(result.ok ? undefined : result.error);
+    if (result.ok) this.requisition.set(result.value);
+    return result.ok;
   }
 
   async copy() {

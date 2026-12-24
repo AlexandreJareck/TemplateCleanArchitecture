@@ -150,6 +150,7 @@ describe('SourcingApiAdapter', () => {
       notes: ' ',
       source: 'Email',
       receivedAt: '2027-03-01T13:00:00.000Z',
+      fileIds: ['f1', 'f2'],
     });
     expect(headers['If-Match']).toBe('"9"');
     expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
@@ -159,6 +160,7 @@ describe('SourcingApiAdapter', () => {
       freight: null,
       discount: '5.50',
       notes: null,
+      attachments: [{ fileId: 'f1' }, { fileId: 'f2' }],
     });
     expect(body).not.toHaveProperty('total');
   });

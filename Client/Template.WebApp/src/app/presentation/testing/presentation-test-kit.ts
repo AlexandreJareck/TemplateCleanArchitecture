@@ -2,12 +2,13 @@ import { signal, type EnvironmentProviders, type Provider } from '@angular/core'
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import type { ApplicationError } from '@application/common/application-error';
 import { failure, success } from '@application/common/result';
+import type { FilePort } from '@application/files/files';
 import type { Page } from '@application/master-data/master-data';
 import type { CurrentUser } from '@application/session/session';
 import { provideTransloco, type Translation, type TranslocoLoader } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import ptBr from '../../../../public/i18n/pt-BR.json';
-import { ORGANIZATION_SETTINGS_PORT, USER_DIRECTORY_PORT } from '../state/ports';
+import { FILE_PORT, ORGANIZATION_SETTINGS_PORT, USER_DIRECTORY_PORT } from '../state/ports';
 import { SessionFacade } from '../state/session.facade';
 
 /**
@@ -96,6 +97,23 @@ export function provideTestSession(
     },
     { provide: USER_DIRECTORY_PORT, useValue: { list: async () => success([]) } },
   ];
+}
+
+const arrive: FilePort['upload'] = async (file) =>
+  success({ id: `file-${file.name}`, fileName: file.name, mediaType: '', length: file.size });
+
+/** Files that always arrive unless `upload` says otherwise; an uploaded one gets the id `file-` plus its name. */
+export function provideTestFiles(upload = arrive): Provider {
+  const port: FilePort = { upload, download: async () => success(undefined) };
+  return { provide: FILE_PORT, useValue: port };
+}
+
+/** Chooses files in the first file picker under `root`. */
+export function chooseFiles(root: HTMLElement, ...names: string[]) {
+  const input = find<HTMLInputElement>(root, 'input[type=file]');
+  const files = names.map((name) => new File(['abc'], name));
+  Object.defineProperty(input, 'files', { configurable: true, value: files });
+  input.dispatchEvent(new Event('change'));
 }
 
 export interface Deferred<T> {

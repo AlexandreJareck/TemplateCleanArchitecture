@@ -90,6 +90,11 @@
   </section>
   <div class="columns">
     <div class="main-column">
+      <section class="panel" aria-labelledby="receipt-files">
+        <h2 id="receipt-files">{{ 'requisition.attachments' | transloco }}</h2>
+        <app-attachments [items]="current.attachments" (reload)="load()" />
+      </section>
+
       @if (current.corrections.length > 0) {
         <section class="panel" aria-labelledby="receipt-corrections">
           <h2 id="receipt-corrections">{{ 'purchasing.corrections' | transloco }}</h2>

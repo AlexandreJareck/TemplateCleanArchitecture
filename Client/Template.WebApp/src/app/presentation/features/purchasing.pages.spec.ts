@@ -10,10 +10,13 @@ import type {
 } from '@application/purchasing/purchasing';
 import { PURCHASING_PORT } from '../state/ports';
 import {
+  action,
+  chooseFiles,
   click,
   find,
   page,
   problem,
+  provideTestFiles,
   provideTestRoute,
   provideTestSession,
   provideTestTransloco,
@@ -104,6 +107,9 @@ const receipt: Receipt = {
     },
   ],
   corrections: [],
+  attachments: [
+    { id: 'a1', fileId: 'f1', fileName: 'nota.pdf', mediaType: 'application/pdf', length: 2048 },
+  ],
   canCorrect: true,
 };
 
@@ -173,7 +179,8 @@ async function render<T>(
     providers: [
       ...provideTestTransloco(),
       ...provideTestRoute({ id: 'po1' }, data),
-      ...provideTestSession([]),
+      ...provideTestSession(['files.upload']),
+      provideTestFiles(),
       { provide: PURCHASING_PORT, useValue: port as unknown as PurchasingPort },
     ],
   });
@@ -353,6 +360,9 @@ describe('ReceiptEditorPage (RCV-002..005)', () => {
     type(root, '#rejected-1', '1');
     type(root, '#type-1', 'Damaged');
     type(root, '#notes-1', 'Tela quebrada');
+    chooseFiles(root, 'nota.pdf', 'errada.pdf');
+    await settle(fixture);
+    find(root, '[aria-label$="errada.pdf"]').click();
     submit(root);
     await settle(fixture);
     expect(port.postReceipt).toHaveBeenCalledWith({
@@ -370,6 +380,7 @@ describe('ReceiptEditorPage (RCV-002..005)', () => {
           discrepancyNotes: 'Tela quebrada',
         },
       ],
+      fileIds: ['file-nota.pdf'],
     });
     expect(navigate).toHaveBeenCalledWith(['/receiving/receipts', 'rc1'], {
       state: { orderStatus: 'PartiallyReceived' },
@@ -399,6 +410,7 @@ describe('ReceiptDetailPage (RCV-006, RCV-007)', () => {
   it('appends a signed correction with a reason', async () => {
     const { fixture, root, port } = await render(ReceiptDetailPage);
     expect(text(root.querySelector('[data-line="1"]'))).toContain('Tela quebrada');
+    expect(action(root, 'attachments.download')).toBeDefined();
     type(root, '#correctionDelta', '-1');
     submit(root);
     await settle(fixture);

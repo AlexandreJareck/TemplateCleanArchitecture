@@ -180,6 +180,21 @@
     @if (submitted() && active().length === 0) {
       <p class="warning" role="alert">{{ 'purchasing.noLines' | transloco }}</p>
     }
+    <section class="wide" aria-labelledby="receipt-files">
+      <h3 id="receipt-files">{{ 'attachments.optional' | transloco }}</h3>
+      <p class="hint">{{ 'purchasing.evidenceHint' | transloco }}</p>
+      <app-attachments
+        [items]="files()"
+        [owner]="owner()"
+        [attach]="attachFile"
+        [canAdd]="true"
+        [canRemove]="true"
+        [draft]="true"
+        [(busy)]="uploading"
+        (removed)="removeFile($event.id)"
+        (reload)="load()"
+      />
+    </section>
     <p class="hint">
       {{
         'purchasing.receiptHint' | transloco: { policy: (current.receivingPolicy | policyVersion) }
@@ -189,7 +204,7 @@
       <a hlmBtn variant="outline" [routerLink]="['/purchasing/orders', current.id]">{{
         'common.cancel' | transloco
       }}</a>
-      <button hlmBtn type="submit" [disabled]="busy()">
+      <button hlmBtn type="submit" [disabled]="busy() || uploading()">
         {{ 'purchasing.postReceipt' | transloco }}
       </button>
     </div>
