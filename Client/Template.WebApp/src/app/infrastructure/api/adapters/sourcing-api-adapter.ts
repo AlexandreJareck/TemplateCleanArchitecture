@@ -25,6 +25,7 @@ import type { RfqHistoryView } from '../generated/models/rfqHistoryView';
 import type { RfqSummaryView } from '../generated/models/rfqSummaryView';
 import type { RfqView } from '../generated/models/rfqView';
 import { RequestsForQuotationService } from '../generated/requests-for-quotation/requests-for-quotation.service';
+import { mapAttachment } from './file-api-adapter';
 import { mapProblem } from '../../http/problem-mapper';
 import { mapPage } from './procurement-api-adapter';
 
@@ -308,6 +309,7 @@ function mapRevision(value: QuoteRevisionView): QuoteRevision {
     enteredBy: value.enteredBy ?? undefined,
     enteredAt: value.enteredAt ?? '',
     withdrawalReason: value.withdrawalReason ?? undefined,
+    attachments: (value.attachments ?? []).map(mapAttachment),
   };
 }
 
@@ -468,7 +470,7 @@ function quoteBody(quote: QuoteInput): QuoteBody {
     notes: quote.notes.trim() || null,
     source: quote.source,
     receivedAt: quote.receivedAt,
-    attachments: [],
+    attachments: quote.fileIds.map((fileId) => ({ fileId })),
   };
 }
 

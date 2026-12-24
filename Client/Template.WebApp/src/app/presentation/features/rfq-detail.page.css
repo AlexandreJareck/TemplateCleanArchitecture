@@ -233,3 +233,13 @@
     flex: 1 1 auto;
   }
 }
+.quote-files {
+  margin-top: var(--space-5);
+}
+.quote-files h3 {
+  margin: 0 0 var(--space-3);
+  font-weight: 700;
+}
+.quote-files + .hint {
+  margin-top: var(--space-5);
+}

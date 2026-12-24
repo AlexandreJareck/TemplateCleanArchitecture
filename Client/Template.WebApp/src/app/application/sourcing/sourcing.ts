@@ -1,4 +1,5 @@
 import type { Result } from '../common/result';
+import type { Attachment } from '../files/files';
 import type { Page } from '../master-data/master-data';
 import type { Money } from '../procurement/procurement';
 
@@ -84,6 +85,7 @@ export interface QuoteRevision {
   readonly enteredBy?: string;
   readonly enteredAt: string;
   readonly withdrawalReason?: string;
+  readonly attachments: readonly Attachment[];
 }
 
 export interface Quote {
@@ -219,6 +221,8 @@ export interface QuoteInput {
   readonly notes: string;
   readonly source: QuoteSource;
   readonly receivedAt: string;
+  /** Uploaded files; a revision may repeat those of the earlier ones. */
+  readonly fileIds: readonly string[];
 }
 
 export interface AwardInput {
