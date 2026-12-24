@@ -1,0 +1,119 @@
+/* Account security: status, setup with the QR code, and the recovery codes shown once. */
+.security,
+.step,
+.codes,
+.manual {
+  display: grid;
+  gap: var(--space-4);
+}
+.security {
+  max-width: 48rem;
+}
+.security p,
+.security h2,
+.security h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.security h3 {
+  margin: 0;
+}
+.security h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.security h3:focus {
+  outline: none;
+}
+.security-head {
+  display: flex;
+  gap: var(--space-4);
+}
+.security-head > ng-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-lg);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 1.5rem;
+}
+.security-head > ng-icon.on {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.security-head p {
+  color: var(--muted-foreground);
+}
+.state {
+  font-weight: 600;
+}
+.state.on {
+  color: var(--success);
+}
+.warning {
+  color: var(--destructive);
+  font-weight: 600;
+}
+.done {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 24rem;
+}
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+/* A camera needs dark squares on white in both themes. */
+.scan svg {
+  flex: none;
+  width: min(100%, 14rem);
+  border-radius: var(--radius-md);
+  background: #fff;
+  fill: #000;
+}
+.manual {
+  flex: 1 1 14rem;
+  justify-items: start;
+}
+code {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* Shown once, so it is the loudest thing on the page. */
+.codes {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--brand-blue);
+  color: var(--ink);
+}
+.codes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.codes li {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--brand-blue);
+  text-align: center;
+}

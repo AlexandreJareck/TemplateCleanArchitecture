@@ -1,0 +1,148 @@
+<header class="page-title">
+  <h1>{{ 'security.title' | transloco }}</h1>
+  <p>{{ 'security.intro' | transloco }}</p>
+</header>
+
+<section class="panel security" aria-labelledby="two-step-title">
+  <header class="security-head">
+    <ng-icon name="lucideShieldCheck" aria-hidden="true" [class.on]="status()?.enabled" />
+    <div>
+      <h2 id="two-step-title">{{ 'security.twoStep' | transloco }}</h2>
+      <p>{{ 'security.twoStepHelp' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (turnedOff()) {
+    <p class="done" role="status">{{ 'security.turnedOff' | transloco }}</p>
+  }
+
+  @if (codes().length > 0) {
+    <div class="codes">
+      <h3 #codesTitle tabindex="-1">{{ 'security.codesTitle' | transloco }}</h3>
+      <p>{{ 'security.codesHelp' | transloco }}</p>
+      <ul>
+        @for (code of codes(); track code) {
+          <li>
+            <code>{{ code }}</code>
+          </li>
+        }
+      </ul>
+      <div class="actions">
+        <button hlmBtn variant="secondary" type="button" (click)="copy(codes().join('\n'))">
+          <ng-icon name="lucideCopy" aria-hidden="true" />{{
+            (copied() ? 'security.copied' : 'security.copyCodes') | transloco
+          }}
+        </button>
+        <button hlmBtn variant="secondary" type="button" (click)="finish()">
+          {{ 'security.codesSaved' | transloco }}
+        </button>
+      </div>
+    </div>
+  } @else if (step(); as current) {
+    <form class="step" novalidate (submit)="submit($event)">
+      <h3>{{ 'security.steps.' + current + '.title' | transloco }}</h3>
+      <p>{{ 'security.steps.' + current + '.help' | transloco }}</p>
+      @if (setup(); as key) {
+        <div class="scan">
+          <svg
+            role="img"
+            [attr.aria-label]="'security.qr' | transloco"
+            [attr.viewBox]="'0 0 ' + key.qrSize + ' ' + key.qrSize"
+          >
+            <path [attr.d]="key.qrPath" />
+          </svg>
+          <div class="manual">
+            <p>{{ 'security.manual' | transloco }}</p>
+            <code>{{ manualKey() }}</code>
+            <button hlmBtn variant="outline" type="button" (click)="copy(key.manualKey)">
+              <ng-icon name="lucideCopy" aria-hidden="true" />{{
+                (copied() ? 'security.copied' : 'security.copyKey') | transloco
+              }}
+            </button>
+          </div>
+        </div>
+      }
+      <div class="field">
+        @if (current === 'password') {
+          <label for="entry">{{ 'auth.password' | transloco }}</label>
+          <input
+            #entry
+            id="entry"
+            hlmInput
+            type="password"
+            autocomplete="current-password"
+            [value]="value()"
+            (input)="value.set($any($event.target).value)"
+          />
+        } @else {
+          <label for="entry">{{
+            (current === 'scan' ? 'security.appCode' : 'security.anyCode') | transloco
+          }}</label>
+          <input
+            #entry
+            id="entry"
+            hlmInput
+            autocomplete="one-time-code"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.inputmode]="current === 'scan' ? 'numeric' : 'text'"
+            [value]="value()"
+            (input)="value.set($any($event.target).value)"
+          />
+        }
+      </div>
+      <app-problem-feedback [error]="error()" [fieldLabels]="{ password: 'auth.password' }" />
+      <div class="actions">
+        <button
+          hlmBtn
+          type="submit"
+          [variant]="current === 'disable' ? 'destructive' : 'default'"
+          [disabled]="!value().trim() || busy()"
+        >
+          {{ (busy() ? 'common.loading' : 'security.steps.' + current + '.action') | transloco }}
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="begin(undefined)">
+          {{ 'common.cancel' | transloco }}
+        </button>
+      </div>
+    </form>
+  } @else if (status(); as info) {
+    @if (info.enabled) {
+      <p class="state on">
+        {{ 'security.on' | transloco: { date: (info.enabledAt | instant) } }}
+      </p>
+      <p [class.warning]="fewCodes()">
+        {{ 'security.codesLeft' | transloco: { count: info.recoveryCodesLeft } }}
+        @if (fewCodes()) {
+          {{ 'security.fewCodes' | transloco }}
+        }
+      </p>
+      <div class="actions">
+        <button hlmBtn variant="outline" type="button" (click)="begin('replace')">
+          {{ 'security.newCodes' | transloco }}
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="begin('disable')">
+          {{ 'security.turnOff' | transloco }}
+        </button>
+      </div>
+    } @else if (info.available) {
+      <p class="state">{{ 'security.off' | transloco }}</p>
+      <div class="actions">
+        <button hlmBtn type="button" (click)="begin('password')">
+          {{ 'security.turnOn' | transloco }}
+        </button>
+      </div>
+    } @else {
+      <p class="state">{{ 'security.unavailable' | transloco }}</p>
+    }
+  } @else if (error()) {
+    <app-problem-feedback [error]="error()" />
+    <div class="actions">
+      <button hlmBtn variant="outline" type="button" (click)="load()">
+        {{ 'common.retry' | transloco }}
+      </button>
+    </div>
+  } @else {
+    <p role="status">{{ 'common.loading' | transloco }}</p>
+  }
+</section>
