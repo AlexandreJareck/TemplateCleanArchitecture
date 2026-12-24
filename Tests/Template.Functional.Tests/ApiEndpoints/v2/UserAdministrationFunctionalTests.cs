@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Template.Application.Interfaces.Access;
 using Template.Application.Security;
 using Template.Functional.Tests.Common;
 using Template.Functional.Tests.Security;
@@ -215,6 +216,39 @@ public sealed class UserAdministrationFunctionalTests(CustomWebApplicationFactor
         var admin = (await manager.GetUsersInRoleAsync(SeededRoles.Administrator)).ShouldHaveSingleItem();
         admin.UserName.ShouldBe("first.admin");
         admin.MustChangePassword.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task StoreRefusals_BecomeExpectedErrors()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IUserAdministration>();
+        var missing = Guid.NewGuid();
+
+        (await store.CreateAsync(new NewUserAccount(NewName(), "Weak", null, "weak", []), default)).Error!.FieldErrors!.Keys.ShouldBe(["temporaryPassword"]);
+        (await store.FindAsync(missing, default)).ShouldBeNull();
+        foreach (var error in new[]
+        {
+            await store.UpdateProfileAsync(missing, "Name", null, default),
+            await store.SetRolesAsync(missing, [], default),
+            await store.SetActiveAsync(missing, false, default),
+            await store.ResetPasswordAsync(missing, SyntheticPassword, default)
+        })
+            error!.Code.ShouldBe("not-found");
+    }
+
+    [Fact]
+    public async Task AStaleStoredUser_IsAVersionMismatch()
+    {
+        var userName = await SessionUsers.CreateAsync(factory.Services);
+        await using var first = factory.Services.CreateAsyncScope();
+        var tracked = (await first.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByNameAsync(userName))!;
+        await using (var second = factory.Services.CreateAsyncScope())
+            (await second.ServiceProvider.GetRequiredService<IUserAdministration>().UpdateProfileAsync(tracked.Id, "Second", null, default)).ShouldBeNull();
+
+        var error = await first.ServiceProvider.GetRequiredService<IUserAdministration>().UpdateProfileAsync(tracked.Id, "First", null, default);
+
+        error!.Code.ShouldBe("concurrency.version-mismatch");
     }
 
     private static async Task<(string Id, string ETag)> FindAsync(ApiUser admin, string userName)
