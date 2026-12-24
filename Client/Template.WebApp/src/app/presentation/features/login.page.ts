@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@presentation/shared-ui/button';
 import { HlmInput } from '@presentation/shared-ui/input';
@@ -11,7 +11,7 @@ import { SessionFacade } from '../state/session.facade';
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, TranslocoPipe, HlmButton, HlmInput, AuthLayout, BrandLogo],
+  imports: [FormField, RouterLink, TranslocoPipe, HlmButton, HlmInput, AuthLayout, BrandLogo],
   templateUrl: './login.page.html',
   styleUrl: './auth-pages.css',
 })
