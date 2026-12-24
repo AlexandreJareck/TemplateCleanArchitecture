@@ -24,7 +24,7 @@ namespace Template.Unit.Tests.ApplicationTests.Features.Procurement;
 /// a competitive RFQ with three quotes and an award of the leading 16,200.00 BRL quote, which needs L1 (cost-center
 /// manager) and L2 (department head) under policy version 1. All data is synthetic.
 /// </summary>
-public sealed class ApprovalHandlerTests
+public sealed partial class ApprovalHandlerTests
 {
     private const string Reason = "Synthetic reason for the approval handler test";
     private readonly ReportingTestDoubles reporting = new();
@@ -384,6 +384,7 @@ public sealed class ApprovalHandlerTests
         var roleRequest = RfqNotificationPlanner.Plan(role).Single();
         roleRequest.RecipientType.ShouldBe(RfqNotificationPlanner.RoleRecipient);
         roleRequest.RecipientId.ShouldBe(RfqNotificationPlanner.RoleGroupRecipientId);
+        roleRequest.RecipientRole.ShouldBe(SeededRoles.ProcurementManager);
         roleRequest.Template.ShouldBe(RfqNotificationPlanner.ApprovalEscalatedTemplate);
         RfqNotificationPlanner.Plan(outcome).Single().ShouldBe(new Template.Application.Interfaces.Messaging.NotificationRequest(
             RfqNotificationPlanner.UserRecipient, requester, RfqNotificationPlanner.ApprovalApprovedTemplate, "ApprovalInstance", outcome.AggregateId));

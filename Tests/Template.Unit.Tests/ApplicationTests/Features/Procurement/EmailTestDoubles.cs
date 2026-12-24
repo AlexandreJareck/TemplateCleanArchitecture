@@ -12,9 +12,11 @@ internal sealed partial class ProcurementTestDoubles
 
     public FakeEmailQueue EmailQueue { get; } = new();
     public FakeEmailSender Email { get; } = new();
+    public FakeRecipients Recipients { get; } = new();
+    public ApplicationLinks Links { get; set; } = new(new Uri("https://app.example.test/procurement/"));
 
     public EmailDeliveryProcessor EmailDeliveries() =>
-        new(EmailQueue, Email, Rfqs, Orders, SupplierEntities, Storage, NewWriter(), EmailQueue, NullLogger<EmailDeliveryProcessor>.Instance);
+        new(EmailQueue, Email, Rfqs, Orders, SupplierEntities, Approvals, ReportJobs, Recipients, Links, Storage, NewWriter(), EmailQueue, NullLogger<EmailDeliveryProcessor>.Instance);
 
     internal sealed class FakeEmailQueue : IEmailDeliveryQueue, IInboundCorrelation
     {
@@ -24,11 +26,13 @@ internal sealed partial class ProcurementTestDoubles
         public (string FailureCode, DateTime NextAttemptAtUtc)? Rescheduled { get; private set; }
         public string? Adopted { get; private set; }
         public bool LeaseLost { get; set; }
+        public IReadOnlyCollection<Guid>? Members { get; private set; }
 
-        public void Enqueue(string template, Guid supplierId, string aggregateType, Guid aggregateId, int attempt = 1)
+        public void Enqueue(
+            string template, Guid recipientId, string aggregateType, Guid aggregateId, int attempt = 1, string recipientType = "Supplier", string? role = null)
         {
-            next = new EmailDelivery(Guid.NewGuid(), template, supplierId, aggregateType, aggregateId, attempt, "trace-email");
-            (Completed, Rescheduled) = (null, null);
+            next = new EmailDelivery(Guid.NewGuid(), template, recipientId, aggregateType, aggregateId, attempt, "trace-email", recipientType, role);
+            (Completed, Rescheduled, Members) = (null, null, null);
         }
 
         public Task<EmailDelivery?> ClaimNextAsync(string owner, DateTime nowUtc, TimeSpan leaseDuration, CancellationToken cancellationToken)
@@ -46,6 +50,14 @@ internal sealed partial class ProcurementTestDoubles
             return Task.FromResult(!LeaseLost);
         }
 
+        public Task<bool> DistributeAsync(
+            Guid id, string owner, IReadOnlyCollection<Guid> memberIds, DateTime nowUtc, CancellationToken cancellationToken)
+        {
+            if (!LeaseLost)
+                (Members, Completed) = (memberIds, (EmailDeliveryStatus.Distributed, null));
+            return Task.FromResult(!LeaseLost);
+        }
+
         public Task RescheduleAsync(Guid id, string owner, string failureCode, DateTime nextAttemptAtUtc, CancellationToken cancellationToken)
         {
             Rescheduled = (failureCode, nextAttemptAtUtc);
@@ -53,6 +65,21 @@ internal sealed partial class ProcurementTestDoubles
         }
 
         public void Adopt(string correlationId) => Adopted = correlationId;
+    }
+
+    internal sealed class FakeRecipients : IInternalRecipients
+    {
+        public Dictionary<Guid, InternalRecipient> Users { get; } = [];
+        public Dictionary<string, List<Guid>> Roles { get; } = [];
+
+        public void Add(Guid id, string name, string? email = "user@example.invalid", bool isActive = true) =>
+            Users[id] = new InternalRecipient(id, name, email, isActive);
+
+        public Task<InternalRecipient?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Users.GetValueOrDefault(userId));
+
+        public Task<IReadOnlyList<Guid>> ListActiveMembersAsync(string role, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>(Roles.GetValueOrDefault(role) ?? []);
     }
 
     internal sealed class FakeEmailSender : IEmailSender

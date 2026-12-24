@@ -46,7 +46,8 @@ public sealed class ProcurementIntegrationEventContractTests
             new Template.Application.Features.Approvals.ApprovalWorkflowStarter(new Features.Procurement.ApprovalTestDoubles.FakeWorkflow(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<Template.Application.Features.Approvals.ApprovalWorkflowStarter>.Instance),
             new Features.Procurement.ProcurementTestDoubles().PurchasingEvents(),
-            new Template.Application.Interfaces.Email.DisabledEmailSender(), new Clock());
+            new Template.Application.Interfaces.Email.DisabledEmailSender(),
+            new Features.Procurement.ProcurementTestDoubles().Approvals, new Clock());
 
         (await handler.HandleAsync("projection-v1", envelope, CancellationToken.None)).ShouldBe(InboxApplyResult.Applied);
         effects.Calls.ShouldBe(1);
