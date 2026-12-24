@@ -81,10 +81,10 @@
             ],
             "coverageReporters": ["text", "json-summary"],
             "coverageThresholds": {
-              "statements": 77,
-              "branches": 68,
-              "functions": 67,
-              "lines": 79
+              "statements": 81,
+              "branches": 71,
+              "functions": 73,
+              "lines": 83
             }
           }
         }
