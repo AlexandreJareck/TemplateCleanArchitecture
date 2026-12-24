@@ -34,6 +34,7 @@ public sealed class ProcurementPermissionMatrixTests(ProcurementWebApplicationFa
         ("GET", "/api/v2/requests-for-quotation", [Permissions.SourcingRfqsManage, Permissions.SourcingQuotesRead]),
         ("GET", $"/api/v2/requests-for-quotation/{Guid.Empty}", [Permissions.SourcingRfqsManage, Permissions.SourcingQuotesRead]),
         ("GET", $"/api/v2/requests-for-quotation/{Guid.Empty}/history", [Permissions.SourcingRfqsManage, Permissions.SourcingQuotesRead]),
+        ("GET", $"/api/v2/requests-for-quotation/{Guid.Empty}/deliveries", [Permissions.SourcingRfqsManage, Permissions.SourcingQuotesRead]),
         ("POST", "/api/v2/requests-for-quotation", [Permissions.SourcingRfqsManage]),
         ("POST", $"/api/v2/requests-for-quotation/{Guid.Empty}/invitations", [Permissions.SourcingRfqsManage]),
         ("DELETE", $"/api/v2/requests-for-quotation/{Guid.Empty}/invitations/{Guid.Empty}", [Permissions.SourcingRfqsManage]),

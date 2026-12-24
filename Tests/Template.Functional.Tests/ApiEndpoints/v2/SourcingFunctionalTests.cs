@@ -83,6 +83,14 @@ public sealed class SourcingFunctionalTests(ProcurementWebApplicationFactory fac
             "procurement.rfq.closed", "procurement.award.submitted"], ignoreOrder: true);
         var payload = await context.Set<OutboxMessage>().Where(message => message.AggregateId == id && message.EventType == "procurement.quote.recorded")
             .Select(message => message.PayloadJson).FirstAsync();
+        context.Add(new NotificationDelivery(Guid.NewGuid(), "synthetic.v1", Guid.NewGuid(), "procurement.rfq.published", "Supplier", suppliers[0],
+            "sourcing.rfq-invitation.v1", "RequestForQuotation", id, DateTime.UtcNow, byEmail: true));
+        await context.SaveChangesAsync();
+        using var deliveries = await sourcing.Buyer.GetAsync($"{SourcingRoutes.Rfqs}/{id}/deliveries");
+        var delivery = (await ApiUser.ReadAsync(deliveries)).GetProperty("suppliers").EnumerateArray().ShouldHaveSingleItem();
+        delivery.GetProperty("supplierId").GetGuid().ShouldBe(suppliers[0]);
+        delivery.GetProperty("kind").GetString().ShouldBe("Invitation");
+        delivery.GetProperty("status").GetString().ShouldBe("Pending");
         payload.ShouldNotContain("30 days");
         payload.ShouldNotContain("Synthetic quote");
     }
