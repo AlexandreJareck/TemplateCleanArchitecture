@@ -72,6 +72,9 @@ export class PurchaseOrderDetailPage {
 
   readonly reasonError = computed(() => PurchasingUseCases.reasonError(this.reason()));
   readonly showReasonError = computed(() => (this.touched() ? this.reasonError() : undefined));
+  readonly notificationFailureKey = computed(() =>
+    PurchasingUseCases.notificationFailureKey(this.order()?.notificationFailureCode),
+  );
   readonly problemKey = computed(() => {
     const error = this.error();
     return error ? PurchasingUseCases.problemKey(error) : undefined;

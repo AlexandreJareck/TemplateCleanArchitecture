@@ -345,6 +345,20 @@ export class PurchasingUseCases {
     );
   }
 
+  /** Translation key of the reason a supplier e-mail failed; unknown codes use a generic reason. */
+  static notificationFailureKey(code: string | null | undefined): string {
+    const known = [
+      'unavailable',
+      'not-authorized',
+      'rejected',
+      'missing-address',
+      'attachment-unavailable',
+      'disabled',
+    ];
+    const reason = code?.startsWith('email.') ? code.slice('email.'.length) : '';
+    return `purchasing.notificationFailures.${known.includes(reason) ? reason : 'other'}`;
+  }
+
   /** Translation key of a stable purchasing problem code; others use the generic Problem Details message. */
   static problemKey(error: ApplicationError): string | undefined {
     const known = [

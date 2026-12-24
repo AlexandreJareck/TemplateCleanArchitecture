@@ -140,6 +140,14 @@ describe('PurchasingUseCases', () => {
     ).toEqual([3]);
   });
 
+  it('explains a failed supplier e-mail and never shows an unknown code', () => {
+    const key = (code?: string) => PurchasingUseCases.notificationFailureKey(code);
+    expect(key('email.missing-address')).toBe('purchasing.notificationFailures.missing-address');
+    expect(key('email.brand-new')).toBe('purchasing.notificationFailures.other');
+    expect(key('notification.channel-refused')).toBe('purchasing.notificationFailures.other');
+    expect(key()).toBe('purchasing.notificationFailures.other');
+  });
+
   it('classifies stale errors and maps stable problem codes to translation keys', () => {
     expect(
       PurchasingUseCases.isStale({

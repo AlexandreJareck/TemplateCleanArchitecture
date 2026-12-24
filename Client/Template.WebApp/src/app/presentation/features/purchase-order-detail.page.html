@@ -248,7 +248,7 @@
               <dd [attr.data-notification]="current.notificationStatus">
                 {{ 'purchasing.notificationStatuses.' + current.notificationStatus | transloco }}
                 @if (current.notificationFailureCode) {
-                  <span class="warning">{{ current.notificationFailureCode }}</span>
+                  <span class="warning">{{ notificationFailureKey() | transloco }}</span>
                 }
                 · {{ 'purchasing.attempts' | transloco: { count: current.notificationAttempts } }}
               </dd>
