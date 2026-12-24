@@ -197,7 +197,7 @@ export class UsersService {
 /**
  * Requires permission: `access.users.manage`.
  *
- * Problem codes: `validation`, `user.name-duplicate`, `auth.session-expired`, `auth.forbidden`.
+ * Problem codes: `validation`, `user.name-duplicate`, `auth.access-link-unavailable`, `auth.session-expired`, `auth.forbidden`.
  */
  postApiV2Users<TData = UserView>(createUserRequest?: CreateUserRequest, options?: HttpClientBodyOptions): Observable<TData>;
  postApiV2Users<TData = UserView>(createUserRequest?: CreateUserRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
@@ -430,6 +430,44 @@ export class UsersService {
     return this.http.post<TData>(
       `/api/v2/users/${id}/reactivate`,
       reasonRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Requires permission: `access.users.manage`.
+ *
+ * Problem codes: `validation`, `invalid-transition`, `user.self-administration`, `auth.access-link-unavailable`, `not-found`, `idempotency.key-required`, `idempotency.key-reused`, `idempotency.in-progress`, `auth.session-expired`, `auth.forbidden`.
+ */
+ postApiV2UsersIdAccessLink<TData = UserView>(id: string, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiV2UsersIdAccessLink<TData = UserView>(id: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiV2UsersIdAccessLink<TData = UserView>(id: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiV2UsersIdAccessLink<TData = UserView>(
+    id: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/access-link`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `/api/v2/users/${id}/access-link`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `/api/v2/users/${id}/access-link`,
+      undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
