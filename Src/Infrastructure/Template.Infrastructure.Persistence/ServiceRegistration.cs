@@ -52,6 +52,7 @@ public static class ServiceRegistration
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ISessionFamilyRepository, SessionFamilyRepository>();
+        services.AddScoped<IAccessLinkRepository, AccessLinkRepository>();
         services.AddScoped<AuditRecordRepository>();
         services.AddScoped<IAuditTrail>(provider => provider.GetRequiredService<AuditRecordRepository>());
         services.AddScoped<IAuditRecordReader>(provider => provider.GetRequiredService<AuditRecordRepository>());

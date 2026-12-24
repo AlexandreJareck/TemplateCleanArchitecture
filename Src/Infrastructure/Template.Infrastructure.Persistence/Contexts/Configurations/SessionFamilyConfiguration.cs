@@ -30,6 +30,23 @@ public sealed class SessionFamilyConfiguration : IEntityTypeConfiguration<Sessio
     }
 }
 
+/// <summary>One row per user; the version stops a message and a use of the same link from both committing (SEC-011).</summary>
+public sealed class AccessLinkConfiguration : IEntityTypeConfiguration<AccessLink>
+{
+    public void Configure(EntityTypeBuilder<AccessLink> builder)
+    {
+        builder.ToTable("AccessLinks");
+        builder.HasKey(link => link.Id);
+        builder.Property(link => link.Id).HasColumnName("UserId").ValueGeneratedNever();
+        builder.Ignore(link => link.UserId);
+        builder.Property(link => link.Version).IsConcurrencyToken();
+        builder.Property(link => link.Purpose).HasConversion<string>().HasMaxLength(20);
+        builder.Property(link => link.SecurityStampFingerprint).HasMaxLength(SessionFamily.HashLength).IsFixedLength().IsRequired();
+        builder.Property(link => link.TokenHash).HasMaxLength(SessionFamily.HashLength).IsFixedLength();
+        builder.HasIndex(link => link.TokenHash).IsUnique();
+    }
+}
+
 public sealed class RefreshTokenRecordConfiguration : IEntityTypeConfiguration<RefreshTokenRecord>
 {
     public void Configure(EntityTypeBuilder<RefreshTokenRecord> builder)
