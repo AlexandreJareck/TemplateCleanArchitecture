@@ -61,6 +61,17 @@ public sealed class WorkerCompositionTests : IClassFixture<WorkerCompositionTest
         (await factory.Services.GetRequiredService<EmailDispatcherService>().RunOnceAsync(CancellationToken.None)).ShouldBe(0);
     }
 
+    /// <summary>APR-018: the user store answers in the Worker, which has no sign-in or token service.</summary>
+    [Fact]
+    public async Task InternalRecipients_AreReadFromTheUserStore()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var recipients = scope.ServiceProvider.GetRequiredService<Template.Application.Interfaces.Email.IInternalRecipients>();
+        (await recipients.FindAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeNull();
+        (await recipients.ListActiveMembersAsync("ProcurementManager", CancellationToken.None)).ShouldBeEmpty();
+        scope.ServiceProvider.GetService<Template.Application.Interfaces.Access.IAccessTokenIssuer>().ShouldBeNull();
+    }
+
     /// <summary>Phase 33 (D33-1): both scheduled sweeps resolve their use cases and run without a failure.</summary>
     [Fact]
     public async Task ScheduledSweeps_ResolveAndRun_WithoutFailures()

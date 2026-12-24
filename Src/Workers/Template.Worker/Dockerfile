@@ -12,6 +12,7 @@ COPY ["Src/Core/Template.Application/Template.Application.csproj", "Src/Core/Tem
 COPY ["Src/Core/Template.Domain/Template.Domain.csproj", "Src/Core/Template.Domain/"]
 COPY ["Src/Infrastructure/Template.Infrastructure.Email/Template.Infrastructure.Email.csproj", "Src/Infrastructure/Template.Infrastructure.Email/"]
 COPY ["Src/Infrastructure/Template.Infrastructure.Files/Template.Infrastructure.Files.csproj", "Src/Infrastructure/Template.Infrastructure.Files/"]
+COPY ["Src/Infrastructure/Template.Infrastructure.Identity/Template.Infrastructure.Identity.csproj", "Src/Infrastructure/Template.Infrastructure.Identity/"]
 COPY ["Src/Infrastructure/Template.Infrastructure.Integrations/Template.Infrastructure.Integrations.csproj", "Src/Infrastructure/Template.Infrastructure.Integrations/"]
 COPY ["Src/Infrastructure/Template.Infrastructure.Messaging/Template.Infrastructure.Messaging.csproj", "Src/Infrastructure/Template.Infrastructure.Messaging/"]
 COPY ["Src/Infrastructure/Template.Infrastructure.Persistence/Template.Infrastructure.Persistence.csproj", "Src/Infrastructure/Template.Infrastructure.Persistence/"]
