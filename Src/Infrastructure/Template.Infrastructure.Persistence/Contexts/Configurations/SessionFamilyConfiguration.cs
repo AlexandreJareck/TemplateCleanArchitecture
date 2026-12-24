@@ -47,6 +47,22 @@ public sealed class AccessLinkConfiguration : IEntityTypeConfiguration<AccessLin
     }
 }
 
+public sealed class TwoStepSignInConfiguration : IEntityTypeConfiguration<TwoStepSignIn>
+{
+    public void Configure(EntityTypeBuilder<TwoStepSignIn> builder)
+    {
+        builder.ToTable("AccessTwoStepSignIns");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).HasColumnName("UserId").ValueGeneratedNever();
+        builder.Ignore(item => item.UserId);
+        builder.Ignore(item => item.IsEnabled);
+        builder.Property(item => item.Version).IsConcurrencyToken();
+        builder.Property(item => item.ProtectedKey).HasMaxLength(200).IsRequired();
+        builder.Ignore(item => item.RecoveryCodeHashes);
+        builder.PrimitiveCollection<List<string>>("_recoveryCodeHashes").HasColumnName("RecoveryCodeHashes").IsRequired();
+    }
+}
+
 public sealed class RefreshTokenRecordConfiguration : IEntityTypeConfiguration<RefreshTokenRecord>
 {
     public void Configure(EntityTypeBuilder<RefreshTokenRecord> builder)

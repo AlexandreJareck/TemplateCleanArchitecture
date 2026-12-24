@@ -8,6 +8,7 @@ using Npgsql;
 using Shouldly;
 using Template.Application.Common.Results;
 using Template.Application.Features.Access.Links;
+using Template.Application.Features.Access.TwoStep;
 using Template.Application.Features.Access.Users;
 using Template.Application.Interfaces;
 using Template.Application.Interfaces.Access;
@@ -42,7 +43,8 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         {
             ["ConnectionStrings:DefaultConnection"] = fixture.ConnectionString,
             ["ConnectionStrings:IdentityConnection"] = identityConnection,
-            ["IdentitySettings:PasswordRequiredLength"] = "8"
+            ["IdentitySettings:PasswordRequiredLength"] = "8",
+            ["TwoStepSettings:Key"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48))
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
@@ -61,6 +63,8 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         services.AddSingleton(new AccessLinkChannel(true));
         services.AddScoped<AccessLinkService>();
         services.AddScoped<AccessLinkHandlers>();
+        services.AddScoped<TwoStepVerifier>();
+        services.AddScoped<TwoStepHandlers>();
         provider = services.BuildServiceProvider();
 
         await using var scope = provider.CreateAsyncScope();
@@ -113,6 +117,36 @@ public sealed class UserAdministrationPostgreSqlTests(PostgreSqlFixture fixture)
         results.Count(result => result.IsSuccess).ShouldBe(1);
         results.Where(result => !result.IsSuccess).ShouldAllBe(result => result.Error!.Code == ProblemCodes.VersionMismatch);
         await RemoveRolesAsync(actor);
+    }
+
+    [Fact]
+    public async Task T_SEC_014_d_ParallelUsesOfOneCode_HaveOneWinner_AndTheTableRollsBack()
+    {
+        var user = await AddAsync(SeededRoles.Buyer);
+        var codes = provider.GetRequiredService<ITwoStepCodes>();
+        var recovery = codes.CreateRecoveryCodes(user);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var item = TwoStepSignIn.Start(user, codes.CreateKey(user, "synthetic").ProtectedKey, DateTime.UtcNow);
+            item.Enable(1, recovery.Select(code => code.Hash), DateTime.UtcNow);
+            scope.ServiceProvider.GetRequiredService<ITwoStepRepository>().Add(item);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(async _ =>
+        {
+            await using var scope = provider.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<Actor>().UserId = user.ToString();
+            return await scope.ServiceProvider.GetRequiredService<TwoStepHandlers>().Handle(new ReplaceRecoveryCodesCommand(recovery[0].Code), default);
+        }));
+
+        results.Count(result => result.IsSuccess).ShouldBe(1);
+        await using var check = provider.CreateAsyncScope();
+        var context = check.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var stored = await context.Set<TwoStepSignIn>().AsNoTracking().SingleAsync(item => item.Id == user);
+        stored.RecoveryCodeHashes.Count.ShouldBe(TwoStepPolicy.RecoveryCodeCount);
+        stored.RecoveryCodeHashes.ShouldNotContain(recovery[1].Hash);
+        (await context.Set<AuditRecord>().AsNoTracking().CountAsync(record => record.ResourceId == user.ToString() && record.Action == TwoStepVerifier.RecoveryCodesReplaced)).ShouldBe(1);
     }
 
     [Fact]
