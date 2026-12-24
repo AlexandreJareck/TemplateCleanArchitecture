@@ -133,6 +133,8 @@ Todos usam a senha guardada em `DEMO_USER_PASSWORD` no `.env`.
 | `demo.receiver` | Receiver | persona reservada ao fluxo de recebimento da fase 32 |
 | `demo.auditor` | Auditor | auditoria e relatórios globais |
 
+Sem a massa acadêmica, o primeiro administrador é criado por `INITIAL_ADMIN_USER_NAME` e `INITIAL_ADMIN_PASSWORD` no `.env`. A senha é provisória e precisa ser trocada no primeiro acesso.
+
 Os papéis são separados de propósito; não existe um “superusuário” de negócio. Isso demonstra a matriz real de permissões e segregação de funções.
 
 ## Roteiro para conhecer o sistema
