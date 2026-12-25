@@ -376,7 +376,7 @@ foreach ($version in 'v1', 'v2') {
     $response = Get-Status 'GET' "/swagger/$version/swagger.json"
     $captured = Join-Path $outputDirectory "openapi-$version.json"
     [System.IO.File]::WriteAllText($captured, $response.Content)
-    $baseline = [System.IO.File]::ReadAllText((Join-Path $repositoryRoot "docs\refactoring\baseline-two-step-sign-in\openapi-$version.json"))
+    $baseline = [System.IO.File]::ReadAllText((Join-Path $repositoryRoot "docs\refactoring\baseline-attachment-antivirus\openapi-$version.json"))
     $bytesEqual = ($baseline -replace "`r`n", "`n") -ceq ($response.Content -replace "`r`n", "`n")
     $structuralEqual = (($baseline | ConvertFrom-Json) | ConvertTo-Json -Depth 100 -Compress) -ceq (($response.Content | ConvertFrom-Json) | ConvertTo-Json -Depth 100 -Compress)
     Write-Check "openapi.$version.byte-equal-normalized" $bytesEqual ''
@@ -653,6 +653,45 @@ Write-Check 'reports.storage-outage-api-operates' ((Get-Status 'GET' "/api/v2/pu
 Invoke-Compose up -d --no-build --no-recreate --wait --wait-timeout 180 azurite 2>&1 | Out-Null
 $recoveredView = if ($outageJob) { Wait-ReportReady $outageJob $reportHeaders 240 } else { $null }
 Write-Check 'reports.storage-recovery-completes-job' ($recoveredView -and $recoveredView.status -eq 'Ready' -and $recoveredView.attempts -ge 2) "status=$($recoveredView.status) attempts=$($recoveredView.attempts)"
+
+# FIL-006: the real ClamAV decides about every upload. The harmless EICAR test text is assembled in memory and never
+# written to disk, where the antivirus of the machine would react to it.
+Add-Type -AssemblyName System.Net.Http
+function Send-Attachment([string]$Content) {
+    $client = New-Object System.Net.Http.HttpClient
+    $client.Timeout = [timespan]::FromSeconds(60)
+    $form = New-Object System.Net.Http.MultipartFormDataContent
+    try {
+        foreach ($name in $reportHeaders.Keys) { $client.DefaultRequestHeaders.TryAddWithoutValidation($name, [string]$reportHeaders[$name]) | Out-Null }
+        $file = New-Object System.Net.Http.ByteArrayContent -ArgumentList @(, [System.Text.Encoding]::ASCII.GetBytes($Content))
+        $file.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('text/plain')
+        $form.Add($file, 'file', 'synthetic.txt')
+        $form.Add((New-Object System.Net.Http.StringContent('purchase-requisition')), 'ownerType')
+        $form.Add((New-Object System.Net.Http.StringContent([string]$requisitionId)), 'ownerId')
+        $response = $client.PostAsync("$baseUri/api/v2/files", $form).Result
+        $code = ($response.Content.ReadAsStringAsync().Result | ConvertFrom-Json).code
+        return "$([int]$response.StatusCode):$code"
+    }
+    finally { $form.Dispose(); $client.Dispose() }
+}
+$antivirus = $configJson.services.antivirus
+Write-Check 'antivirus.image-1.4.7-pinned' ([string]$antivirus.image -like 'clamav/clamav:1.4.7@sha256:e52e6f29*') ([string]$antivirus.image)
+Write-Check 'antivirus.no-published-port-and-unprivileged' (-not $antivirus.ports -and $antivirus.user -eq 'clamav' -and @($antivirus.cap_drop) -contains 'ALL') ''
+Write-Check 'service.antivirus-healthy' ((Get-ServiceStates) -match 'antivirus\|running\|healthy') ''
+$cleanUpload = Send-Attachment 'synthetic clean file'
+Write-Check 'antivirus.clean-file-accepted' ($cleanUpload -eq '201:') $cleanUpload
+$infectedUpload = Send-Attachment ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-' + 'ANTIVIRUS-TEST-FILE!' + '$H+H*')
+Write-Check 'antivirus.test-malware-refused' ($infectedUpload -eq '422:file.infected') $infectedUpload
+$infectedRow = Invoke-Sql 'POSTGRES_DB_NAME' "SELECT ""Status"" || ':' || ""DeletionReason"" FROM ""FilesStoredFiles"" WHERE ""OwnerId"" = '$requisitionId' AND ""DeletionReason"" IS NOT NULL;"
+Write-Check 'antivirus.test-malware-deleted-and-audited' ($infectedRow -eq 'Deleted:malware' -and (Invoke-Sql 'POSTGRES_DB_NAME' "SELECT count(*) FROM ""AuditRecords"" WHERE ""Action"" = 'file.rejected';") -eq '1') $infectedRow
+Invoke-Compose stop antivirus 2>&1 | Out-Null
+$unscannedUpload = Send-Attachment 'synthetic clean file'
+Write-Check 'antivirus.outage-refuses-uploads-503' ($unscannedUpload -eq '503:file.scan-unavailable') $unscannedUpload
+$readyWithoutAntivirus = Get-Status 'GET' '/health/ready'
+Write-Check 'antivirus.outage-keeps-api-ready-degraded' ($readyWithoutAntivirus.Status -eq 200 -and $readyWithoutAntivirus.Content -match 'Degraded') "status=$($readyWithoutAntivirus.Status)"
+Invoke-Compose up -d --no-build --no-recreate --wait --wait-timeout 180 antivirus 2>&1 | Out-Null
+$recoveredUpload = Send-Attachment 'synthetic clean file'
+Write-Check 'antivirus.recovery-accepts-uploads' ($recoveredUpload -eq '201:') $recoveredUpload
 
 # Phase 31: approval orchestration on the isolated stack. The award submitted through the API reaches the
 # WorkflowFunctions host through the Outbox, RabbitMQ and the Worker; the orchestration creates the instance and assigns
