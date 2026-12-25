@@ -36,7 +36,7 @@ public sealed class FilesController(ISender sender, ApiResultMapper resultMapper
     [Consumes("multipart/form-data")]
     [Produces("application/json")]
     [ProblemCodes(ProblemCodes.Validation, ProblemCodes.NotFound, ProblemCodes.InvalidTransition, ProblemCodes.FileTooLarge, ProblemCodes.FileTypeNotAllowed,
-        ProblemCodes.FileLimitReached, ProblemCodes.FileUnavailable, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
+        ProblemCodes.FileInfected, ProblemCodes.FileScanUnavailable, ProblemCodes.FileLimitReached, ProblemCodes.FileUnavailable, ProblemCodes.SessionExpired, ProblemCodes.Forbidden)]
     [ProducesResponseType(typeof(StoredFileView), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/problem+json")]

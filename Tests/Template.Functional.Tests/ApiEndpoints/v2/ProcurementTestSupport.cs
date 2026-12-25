@@ -11,7 +11,7 @@ namespace Template.Functional.Tests.ApiEndpoints.v2;
 /// Test host for the Phase 27 endpoints. One <c>Open</c> fiscal period around today is created once per host (periods
 /// never overlap, BUD-001); every scenario then gets its own cost center and allocation, so tests stay independent.
 /// </summary>
-public sealed class ProcurementWebApplicationFactory : CustomWebApplicationFactory<Program>
+public class ProcurementWebApplicationFactory : CustomWebApplicationFactory<Program>
 {
     private readonly SemaphoreSlim gate = new(1, 1);
     private Guid? periodId;

@@ -83,7 +83,7 @@ export class FilesService {
 /**
  * Requires permission: `files.upload`.
  *
- * Problem codes: `validation`, `not-found`, `invalid-transition`, `file.too-large`, `file.type-not-allowed`, `file.limit-reached`, `file.unavailable`, `auth.session-expired`, `auth.forbidden`.
+ * Problem codes: `validation`, `not-found`, `invalid-transition`, `file.too-large`, `file.type-not-allowed`, `file.infected`, `file.scan-unavailable`, `file.limit-reached`, `file.unavailable`, `auth.session-expired`, `auth.forbidden`.
  */
  postApiV2Files<TData = StoredFileView>(postApiV2FilesBody?: PostApiV2FilesBody, options?: HttpClientBodyOptions): Observable<TData>;
  postApiV2Files<TData = StoredFileView>(postApiV2FilesBody?: PostApiV2FilesBody, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;

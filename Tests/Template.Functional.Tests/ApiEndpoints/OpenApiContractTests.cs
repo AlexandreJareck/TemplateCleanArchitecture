@@ -11,7 +11,7 @@ namespace Template.Functional.Tests.ApiEndpoints;
 /// </summary>
 public sealed class OpenApiContractTests(CustomWebApplicationFactory<Program> factory) : IClassFixture<CustomWebApplicationFactory<Program>>
 {
-    private const string BaselineDirectory = "docs/refactoring/baseline-two-step-sign-in";
+    private const string BaselineDirectory = "docs/refactoring/baseline-attachment-antivirus";
 
     private readonly HttpClient client = factory.CreateClient();
 
