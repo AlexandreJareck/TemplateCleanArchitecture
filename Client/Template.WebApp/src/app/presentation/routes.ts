@@ -194,6 +194,12 @@ export const routes: Routes = [
         title: 'Relatórios',
       },
       {
+        path: 'account/security',
+        loadComponent: () =>
+          import('./features/account-security.page').then((module) => module.AccountSecurityPage),
+        title: 'Segurança da conta',
+      },
+      {
         path: 'admin/users',
         canActivate: [permissionGuard],
         data: { permission: 'access.users.manage' },

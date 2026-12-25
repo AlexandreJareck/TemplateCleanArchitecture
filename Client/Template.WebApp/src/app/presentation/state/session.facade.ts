@@ -1,5 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { hasPermission, SessionUseCases, type SessionSnapshot } from '@application/session/session';
+import {
+  hasPermission,
+  SessionUseCases,
+  TWO_STEP_REQUIRED,
+  type SessionSnapshot,
+} from '@application/session/session';
 import type { ApplicationError } from '@application/common/application-error';
 import { SESSION_PORT } from './ports';
 
@@ -13,6 +18,14 @@ export class SessionFacade {
   readonly snapshot = signal<SessionSnapshot>({ status: 'checking' });
   readonly busy = signal(false);
   readonly error = signal<ApplicationError | undefined>(undefined);
+  private readonly awaitingCode = signal<{ userName: string; password: string } | undefined>(
+    undefined,
+  );
+  /**
+   * A sign-in stopped at the second step (SEC-013). Its password stays in memory until the code arrives or the person
+   * gives up, so a sign-in that starts on another page can finish on the sign-in page.
+   */
+  readonly codeRequired = computed(() => this.awaitingCode() !== undefined);
   readonly user = computed(() => {
     const snapshot = this.snapshot();
     return snapshot.status === 'authenticated' ? snapshot.user : undefined;
@@ -37,14 +50,35 @@ export class SessionFacade {
     );
   }
 
-  async login(userName: string, password: string) {
+  async login(userName: string, password: string, code?: string) {
     this.busy.set(true);
     this.error.set(undefined);
-    const result = await this.useCases.login(userName, password);
+    const result = await this.useCases.login(userName, password, code);
     this.busy.set(false);
-    if (result.ok) this.snapshot.set({ status: 'authenticated', user: result.value });
-    else this.error.set(result.error);
-    return result.ok;
+    if (result.ok) {
+      this.awaitingCode.set(undefined);
+      this.snapshot.set({ status: 'authenticated', user: result.value });
+      return true;
+    }
+    if (result.error.code === TWO_STEP_REQUIRED) {
+      this.awaitingCode.set({ userName, password });
+      return false;
+    }
+    // The password stopped being valid between the two steps: start over.
+    if (result.error.code === 'auth.invalid-credentials') this.awaitingCode.set(undefined);
+    this.error.set(result.error);
+    return false;
+  }
+
+  /** Finishes the sign-in with a code of the authenticator app or a recovery code. */
+  async confirmCode(code: string) {
+    const credentials = this.awaitingCode();
+    return !!credentials && (await this.login(credentials.userName, credentials.password, code));
+  }
+
+  cancelCode() {
+    this.awaitingCode.set(undefined);
+    this.error.set(undefined);
   }
 
   /**

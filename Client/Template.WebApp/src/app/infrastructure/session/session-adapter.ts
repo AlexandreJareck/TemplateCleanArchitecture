@@ -41,10 +41,10 @@ export class SessionAdapter implements SessionPort {
   private readonly credentials = inject(AccountService);
   private readonly tokens = inject(AccessTokenStore);
 
-  async login(userName: string, password: string, signal?: AbortSignal) {
+  async login(userName: string, password: string, code?: string, signal?: AbortSignal) {
     try {
       const token = await firstValueFrom(
-        this.cancel(this.sessions.postApiV2AuthSessions({ userName, password }), signal),
+        this.cancel(this.sessions.postApiV2AuthSessions({ userName, password, code }), signal),
       );
       this.tokens.set(token.accessToken ?? undefined);
       return success(await this.current(signal));

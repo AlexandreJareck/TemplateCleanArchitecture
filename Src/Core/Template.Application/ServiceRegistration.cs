@@ -61,6 +61,7 @@ public static class ServiceRegistration
         // No e-mail by default; the Worker replaces the sender with the SMTP adapter and runs the delivery queue.
         services.TryAddSingleton(new Interfaces.Access.AccessLinkChannel(false));
         services.AddScoped<Features.Access.Links.AccessLinkService>();
+        services.AddScoped<Services.Access.TwoStepVerifier>();
         services.TryAddSingleton<Interfaces.Email.IEmailSender, Interfaces.Email.DisabledEmailSender>();
         services.AddScoped<ISessionRevocationService, SessionRevocationService>();
         services.AddSingleton<IValidateOptions<SessionSettings>, SessionSettingsValidator>();

@@ -12,6 +12,7 @@ const user: UserDetail = {
   active: true,
   roles: ['Buyer'],
   mustChangePassword: true,
+  twoStepEnabled: false,
   version: '42',
 };
 const view = {

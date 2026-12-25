@@ -69,7 +69,14 @@
     "pointSourcing": "Cotações comparadas com transparência",
     "pointApprovals": "Aprovações rastreáveis em vários níveis",
     "academic": "Ambiente acadêmico com dados fictícios.",
-    "forgot": "Esqueci minha senha"
+    "forgot": "Esqueci minha senha",
+    "code": {
+      "title": "Confirme que é você",
+      "intro": "Digite o código que aparece agora no seu aplicativo autenticador.",
+      "label": "Código",
+      "help": "Sem o celular? Use um dos seus códigos de recuperação.",
+      "back": "Voltar"
+    }
   },
   "shell": {
     "skip": "Ir para o conteúdo",
@@ -337,7 +344,10 @@
         "forbidden": "Seu perfil não permite esta ação.",
         "rate-limited": "Muitas tentativas; aguarde e tente novamente.",
         "access-link-invalid": "O link já foi usado, substituído ou expirou.",
-        "access-link-unavailable": "Esta instalação não envia e-mails. Gere uma senha provisória ou fale com o administrador."
+        "access-link-unavailable": "Esta instalação não envia e-mails. Gere uma senha provisória ou fale com o administrador.",
+        "two-step-code-invalid": "Código errado, vencido ou já usado. Digite o que aparece agora no aplicativo.",
+        "two-step-locked": "Muitos códigos errados. Aguarde 15 minutos e tente de novo.",
+        "two-step-unavailable": "A verificação em duas etapas não está configurada nesta instalação. Fale com o administrador."
       },
       "concurrency": {
         "version-mismatch": "Outra pessoa alterou este registro. Recarregue para ver a versão atual.",
@@ -1276,7 +1286,8 @@
       "roles": "Papéis salvos. Já valem na próxima ação da pessoa.",
       "blocked": "Acesso bloqueado. As sessões abertas foram encerradas.",
       "unblocked": "Acesso liberado.",
-      "link": "Link enviado por e-mail. Ele funciona uma única vez."
+      "link": "Link enviado por e-mail. Ele funciona uma única vez.",
+      "twoStep": "Verificação em duas etapas removida. As sessões abertas foram encerradas."
     },
     "confirm": {
       "block": {
@@ -1298,6 +1309,11 @@
         "title": "Enviar link para {{name}}?",
         "description": "A pessoa recebe um e-mail para escolher outra senha. A atual vale até lá, e um link anterior deixa de funcionar.",
         "action": "Enviar link"
+      },
+      "twoStep": {
+        "title": "Remover a verificação de {{name}}?",
+        "description": "Use quando a pessoa perdeu o celular e os códigos de recuperação. Confirme antes que é ela mesma: depois disso, só a senha basta para entrar. Informe o motivo, de 10 a 500 caracteres.",
+        "action": "Remover"
       }
     },
     "roleHelp": {
@@ -1320,7 +1336,9 @@
       "passwordHelp": "Aparece uma única vez, para você entregar à pessoa."
     },
     "linkNeedsEmail": "Cadastre um e-mail para enviar um link de acesso.",
-    "sendLink": "Enviar link de acesso"
+    "sendLink": "Enviar link de acesso",
+    "twoStepOn": "Usa verificação em duas etapas",
+    "removeTwoStep": "Remover verificação em duas etapas"
   },
   "accessLink": {
     "forgotTitle": "Esqueceu a senha?",
@@ -1337,5 +1355,53 @@
     "invalidTitle": "Este link não funciona mais",
     "invalid": "Ele já foi usado, foi substituído por outro mais novo ou expirou.",
     "askAnother": "Pedir outro link"
+  },
+  "security": {
+    "title": "Segurança da conta",
+    "intro": "Como você protege a sua entrada no sistema.",
+    "twoStep": "Verificação em duas etapas",
+    "twoStepHelp": "Além da senha, você digita um código do aplicativo autenticador do celular. Quem descobrir sua senha não entra.",
+    "off": "Desativada. Sua conta depende só da senha.",
+    "on": "Ativada em {{date}}.",
+    "unavailable": "Ainda não configurada nesta instalação. Fale com o administrador.",
+    "turnOn": "Ativar",
+    "turnOff": "Desativar",
+    "turnedOff": "Verificação em duas etapas desativada.",
+    "newCodes": "Gerar novos códigos de recuperação",
+    "codesLeft": "Códigos de recuperação restantes: {{count}}.",
+    "fewCodes": "Gere novos antes que acabem.",
+    "codesTitle": "Guarde seus códigos de recuperação",
+    "codesHelp": "Cada um serve para entrar uma vez se você ficar sem o celular. Eles não aparecem de novo: guarde em um lugar seguro, fora do celular.",
+    "wrongPassword": "Senha incorreta.",
+    "copyCodes": "Copiar códigos",
+    "copyKey": "Copiar chave",
+    "copied": "Copiado",
+    "codesSaved": "Já guardei",
+    "qr": "QR code para o aplicativo autenticador",
+    "manual": "Não consegue ler o QR code? Digite esta chave no aplicativo:",
+    "appCode": "Código do aplicativo",
+    "anyCode": "Código do aplicativo ou de recuperação",
+    "steps": {
+      "password": {
+        "title": "Confirme sua senha",
+        "help": "Assim ninguém ativa a verificação por você.",
+        "action": "Continuar"
+      },
+      "scan": {
+        "title": "Leia o QR code com o aplicativo",
+        "help": "Use Google Authenticator, Microsoft Authenticator ou outro. Depois digite o código de 6 dígitos que ele mostrar.",
+        "action": "Ativar"
+      },
+      "replace": {
+        "title": "Gerar novos códigos de recuperação",
+        "help": "Os códigos anteriores deixam de funcionar.",
+        "action": "Gerar códigos"
+      },
+      "disable": {
+        "title": "Desativar a verificação em duas etapas",
+        "help": "Sua conta volta a depender só da senha.",
+        "action": "Desativar"
+      }
+    }
   }
 }

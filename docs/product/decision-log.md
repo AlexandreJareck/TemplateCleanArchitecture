@@ -319,6 +319,18 @@ The owner chose standard SMTP, with Mailpit locally and a real provider (Resend)
 | D38-7 | The link ends every session, and the page then signs in with the new password. Checking a link does not use it up. | SEC-011, SEC-006 | Mail scanners open links; only saving a password uses it. |
 | D38-8 | Temporary passwords stay as the alternative, and are the only way when e-mail is off (`503`). | USR-002, USR-007 | An installation without e-mail must still be able to admit people. |
 
+## Two-step sign-in (2026-12-24)
+
+| ID | Decision | Rules | Rationale |
+|---|---|---|---|
+| D39-1 | The second step is optional and each person turns it on. No role requires it. | SEC-013 | Requiring it needs a way to admit people without a phone, which is a decision of its own. |
+| D39-2 | Codes are checked by a small RFC 6238 implementation, not by the ASP.NET Core Identity provider that the deferral named. | SEC-013, SEC-014 | Identity stores the key as plain text and accepts a code again inside its window. The implementation passes the vectors of the RFC. |
+| D39-3 | The key of each app is encrypted with AES-GCM and bound to its user. The encryption key comes from `TwoStepSettings:Key`. | SEC-013 | A copy of the database does not give the codes. |
+| D39-4 | Without that key nobody can turn the second step on, and accounts that have it cannot sign in. | SEC-013 | A lost setting must not quietly remove the protection. |
+| D39-5 | The sign-in request takes the code in the same call as the password. The page keeps the password in memory until the code arrives. | SEC-013 | There is no half-open session to store, expire or attack. |
+| D39-6 | The server draws the QR code (QRCoder 1.6.0, MIT) and sends it as an SVG path. | SEC-013 | The key goes to no other service, and the page needs no new package. Later versions bring `System.Drawing.Common`. |
+| D39-7 | A new password or an access link does not remove the second step; only the person with a code, or an administrator with a reason, does. | SEC-015, USR-008 | Otherwise whoever reads the mailbox would get past it. |
+
 ## Deferrals
 
 The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic study project, and these items stay outside Phases 23–33. The recommendation column records how each one would be approached if it is ever reopened, which needs a new owner decision.
@@ -335,7 +347,7 @@ The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic
 | Malware scanning of attachments | Extension point only (FIL-006) | Optional ClamAV container adapter (Phase 33 at the earliest, separately approved) | Scan port with a no-op adapter |
 | Sample Product/Person/Order removal and API v1 sunset | Requires replacement and a separate sunset decision ([api-guidelines.md](api-guidelines.md#10-compatibility-and-legacy-samples)) | A dedicated post-release sunset phase: announcement, window, new contract baseline | Compatibility policy is written |
 | Multi-tenancy | D23-1 | Do not pursue | — |
-| MFA | D23-11 | First post-release candidate: TOTP through ASP.NET Core Identity | — |
+| Requiring a second step by role | D39-1; the optional one was delivered on 2026-12-24 | A policy per role with a grace period, and a way to sign in without a phone | SEC-013..016 |
 | External identity providers (for example Entra ID) | D23-11 | Optional post-release, only with a real corporate scenario | — |
 | Backend-for-frontend | D23-11 | Not needed: same-origin access with the HttpOnly refresh cookie and CSRF already covers the risk | — |
 

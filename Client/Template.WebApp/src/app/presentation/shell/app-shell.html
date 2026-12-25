@@ -28,6 +28,9 @@
         >
       }
     </nav>
+    <a hlmBtn variant="outline" class="menu-security" routerLink="/account/security">{{
+      'security.title' | transloco
+    }}</a>
     <button hlmBtn variant="outline" type="button" class="menu-logout-all" (click)="logout(true)">
       {{ 'auth.logoutAll' | transloco }}
     </button>
@@ -62,10 +65,11 @@
       >
         <ng-icon [name]="themeIcon()" aria-hidden="true" />
       </button>
-      <div class="user">
+      <a class="user" routerLink="/account/security">
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <span class="user-name">{{ session.user()?.displayName }}</span>
-      </div>
+        <span class="sr-only">: {{ 'security.title' | transloco }}</span>
+      </a>
       <button hlmBtn variant="ghost" type="button" class="logout-all" (click)="logout(true)">
         {{ 'auth.logoutAll' | transloco }}
       </button>

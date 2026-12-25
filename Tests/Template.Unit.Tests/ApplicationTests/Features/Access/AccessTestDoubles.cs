@@ -24,6 +24,8 @@ internal sealed class AccessTestDoubles
     public FakeAccessTokens AccessTokens { get; } = new();
     public FakeAccessLinkTokens AccessLinkTokens { get; } = new();
     public FakeAccessLinks AccessLinks { get; } = new();
+    public FakeTwoStep TwoStep { get; } = new();
+    public FakeTwoStepCodes TwoStepCodes { get; } = new();
     public FakeAuditTrail Audit { get; } = new();
     public FakeUnitOfWork UnitOfWork { get; } = new();
     public SessionSettings Settings { get; } = new();
@@ -137,6 +139,50 @@ internal sealed class AccessTestDoubles
         public void Add(AccessLink link) => Links.Add(link);
 
         public void QueueMessage(AccessLink link, string template) => Messages.Add((link.UserId, link.RequestId, template));
+    }
+
+    internal sealed class FakeTwoStep : ITwoStepRepository
+    {
+        public List<TwoStepSignIn> Items { get; } = [];
+
+        public Task<TwoStepSignIn?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.SingleOrDefault(item => item.UserId == userId));
+
+        public Task<bool> IsEnabledAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.Any(item => item.UserId == userId && item.IsEnabled));
+
+        public void Add(TwoStepSignIn item) => Items.Add(item);
+
+        public void Remove(TwoStepSignIn item) => Items.Remove(item);
+
+        /// <summary>Turned on, with the recovery codes <c>recovery00</c> to <c>recovery09</c>.</summary>
+        public TwoStepSignIn AddEnabled(Guid userId, long step = 1)
+        {
+            var item = TwoStepSignIn.Start(userId, "protected", Start);
+            item.Enable(step, Enumerable.Range(0, TwoStepPolicy.RecoveryCodeCount).Select(index => FakeTokens.Hash($"recovery0{index}")), Start);
+            Items.Add(item);
+            return item;
+        }
+    }
+
+    /// <summary>A code <c>000nnn</c> is the one of time step nnn; <c>999999</c> is always wrong.</summary>
+    internal sealed class FakeTwoStepCodes : ITwoStepCodes
+    {
+        private int counter;
+        public bool IsAvailable { get; set; } = true;
+
+        public TwoStepKey CreateKey(Guid userId, string userName) => new($"protected-{++counter}", "MANUAL", $"otpauth://{userName}", "M0 0h1v1h-1z", 1);
+
+        public long? FindStep(Guid userId, string protectedKey, string code, DateTime nowUtc) =>
+            long.TryParse(code, out var step) && step < 1000 ? step : null;
+
+        public IReadOnlyList<(string Code, string Hash)> CreateRecoveryCodes(Guid userId)
+        {
+            var batch = ++counter;
+            return [.. Enumerable.Range(0, TwoStepPolicy.RecoveryCodeCount).Select(index => $"batch{batch:000}-{index:00}").Select(code => (code, FakeTokens.Hash(code.Replace("-", ""))))];
+        }
+
+        public string? HashRecoveryCode(Guid userId, string code) => code.Length == 10 ? FakeTokens.Hash(code) : null;
     }
 
     internal sealed class FakeAccessTokens : IAccessTokenIssuer

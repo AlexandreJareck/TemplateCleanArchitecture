@@ -32,6 +32,7 @@ const ana: UserDetail = {
   active: true,
   roles: ['Buyer', 'Custom'],
   mustChangePassword: false,
+  twoStepEnabled: false,
   version: '7',
 };
 const SELF = 'd0000000-0000-0000-0000-000000000001';
@@ -52,6 +53,7 @@ async function render(overrides: Partial<UserAdministrationPort> = {}, detail = 
       success({ ...detail, active }),
     ),
     sendAccessLink: vi.fn(async () => success(detail)),
+    removeTwoStep: vi.fn(async () => success({ ...detail, twoStepEnabled: false })),
     resetPassword: vi.fn(async () => success({ ...detail, mustChangePassword: true })),
     ...overrides,
   };
@@ -277,5 +279,20 @@ describe('UsersPage', () => {
     await missing.press('Ana Souza');
     expect(missing.root.querySelector('.panel')).toBeNull();
     expect(text(missing.root)).toContain('Registro não encontrado');
+  });
+
+  it('removes the second step of who lost the phone, with a reason', async () => {
+    const { fixture, root, port, press } = await render({}, { ...ana, twoStepEnabled: true });
+    await press('Ana Souza');
+    expect(text(root)).toContain('Usa verificação em duas etapas');
+    await press('Remover verificação em duas etapas');
+    type(root, '#action-reason', 'Perdeu o celular ontem');
+    await settle(fixture);
+    await press('Remover');
+    expect(port.removeTwoStep).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'u1' }),
+      'Perdeu o celular ontem',
+    );
+    expect(text(root)).toContain('Verificação em duas etapas removida.');
   });
 });

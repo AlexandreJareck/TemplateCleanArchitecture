@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 /**
- * User administration (USR-001..007), access links (SEC-011, SEC-012) and the forced change of a temporary password, against a same-origin fixture of
+ * User administration (USR-001..008), access links (SEC-011, SEC-012), two-step sign-in (SEC-013..015) and the forced change of a temporary password, against a same-origin fixture of
  * the v2 contract. Backend suites prove the rules; these journeys prove the browser experience and accessibility.
  */
 interface User {
@@ -12,6 +12,7 @@ interface User {
   email: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
+  twoStepEnabled: boolean;
   roles: string[];
   version: string;
 }
@@ -36,6 +37,7 @@ const person = (userId: string, userName: string, displayName: string, roles: st
   email: `${userName}@empresa.test`,
   isActive: true,
   mustChangePassword: false,
+  twoStepEnabled: false,
   roles,
   version: '1',
 });
@@ -55,6 +57,7 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
     headers: [] as Record<string, string>[],
     token: 'link-token-1' as string | undefined,
     requests: [] as string[],
+    twoStep: false,
   };
   let loggedIn = false;
   await page.route('**/api/v2/**', async (route: Route) => {
@@ -73,6 +76,10 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
         ? json({ accessToken: 'token' })
         : json({ code: 'auth.session-expired' }, 401);
     if (path === '/api/v2/auth/sessions' && method === 'POST') {
+      const { code } = request.postDataJSON();
+      if (state.twoStep && !code) return json({ code: 'auth.two-step-required' }, 401);
+      if (state.twoStep && code !== '654321')
+        return json({ code: 'auth.two-step-code-invalid' }, 401);
       loggedIn = !options.temporary || request.postDataJSON().password === state.password;
       return loggedIn
         ? json({ accessToken: 'token' })
@@ -99,6 +106,30 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
         permissions: state.temporary ? [] : ['access.users.manage', 'audit.read'],
         mustChangePassword: state.temporary,
       });
+    if (path === '/api/v2/account/two-step')
+      return json({
+        isAvailable: true,
+        isEnabled: state.twoStep,
+        enabledAt: state.twoStep ? '2026-12-24T12:00:00Z' : null,
+        recoveryCodesLeft: state.twoStep ? 10 : 0,
+      });
+    if (path.startsWith('/api/v2/account/two-step/')) {
+      const body = request.postDataJSON();
+      if (path.endsWith('/setup'))
+        return json({
+          manualKey: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+          uri: 'otpauth://totp/x',
+          qrPath: 'M4 4h7v1h-7zM18 4h7v1h-7zM4 18h7v7h-7zM12 12h5v5h-5z',
+          qrSize: 29,
+        });
+      if (body.code !== '654321') return json({ code: 'auth.two-step-code-invalid' }, 422);
+      state.twoStep = !path.endsWith('/disable');
+      return state.twoStep
+        ? json({
+            recoveryCodes: Array.from({ length: 10 }, (_, index) => `abcd${index}-efghj`),
+          })
+        : route.fulfill({ status: 204 });
+    }
     if (path === '/api/v2/account/change-password') {
       const { password } = request.postDataJSON();
       if (password === state.password)
@@ -148,6 +179,7 @@ async function installFixture(page: Page, options: { temporary?: boolean } = {})
         if ((body.reason ?? '').length < 10) return json({ code: 'reason-required' }, 400);
         user.isActive = false;
       }
+      if (action === 'remove-two-step') user.twoStepEnabled = false;
       if (action === 'reactivate') user.isActive = true;
       if (action === 'reset-password') user.mustChangePassword = true;
       user.version = String(Number(user.version) + 1);
@@ -266,6 +298,58 @@ for (const theme of ['light', 'dark']) {
     await expect(drawer.getByText('Link enviado por e-mail.')).toBeInViewport({ ratio: 1 });
   });
 
+  test(`a person protects the account with an authenticator app (${theme})`, async ({ page }) => {
+    await useTheme(page, theme);
+    const state = await installFixture(page);
+    state.users[1]!.twoStepEnabled = true;
+    await signIn(page);
+    await page.getByRole('link', { name: /Alice Administradora.*Segurança da conta/ }).click();
+    await expect(page.getByRole('heading', { name: 'Segurança da conta' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ativar' }).click();
+    await expect(page.getByLabel('Senha')).toBeFocused();
+    await page.getByLabel('Senha').fill('secret');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('img', { name: 'QR code para o aplicativo' })).toBeVisible();
+    await expect(page.getByText('JBSW Y3DP EHPK 3PXP')).toBeVisible();
+    await expectAccessible(page);
+    await page.getByLabel('Código do aplicativo').fill('111111');
+    await page.getByRole('button', { name: 'Ativar' }).click();
+    await expect(page.getByRole('alert')).toContainText('Código errado, vencido ou já usado.');
+    await page.getByLabel('Código do aplicativo').fill('654321');
+    await page.getByRole('button', { name: 'Ativar' }).click();
+    await expect(page.getByRole('heading', { name: 'Guarde seus códigos' })).toBeFocused();
+    await expect(page.locator('.codes li')).toHaveCount(10);
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Já guardei' }).click();
+    await expect(page.getByText('Códigos de recuperação restantes: 10.')).toBeVisible();
+    await expectAccessible(page);
+
+    await signIn(page);
+    await expect(page.getByRole('heading', { name: 'Confirme que é você' })).toBeVisible();
+    await expect(page.getByLabel('Código')).toBeFocused();
+    await expectAccessible(page);
+    await page.getByLabel('Código').fill('000000');
+    await page.getByRole('button', { name: 'Acessar' }).click();
+    await expect(page.getByRole('alert')).toContainText('Código errado, vencido ou já usado.');
+    await page.getByLabel('Código').fill('654321');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Bruno Lima' }).click();
+    const drawer = page.locator('app-form-drawer').getByRole('dialog');
+    await expect(drawer.getByText('Usa verificação em duas etapas')).toBeVisible();
+    await drawer.getByRole('button', { name: 'Remover verificação em duas etapas' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Remover a verificação de Bruno Lima?' });
+    await dialog.getByLabel('Motivo').fill('Perdeu o celular ontem');
+    await expectAccessible(page);
+    await dialog.getByRole('button', { name: 'Remover' }).click();
+    await expect(drawer.getByText('Verificação em duas etapas removida.')).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(drawer.getByText('Usa verificação em duas etapas')).toHaveCount(0);
+  });
+
   test(`a temporary password is changed before anything else (${theme})`, async ({ page }) => {
     await useTheme(page, theme);
     const state = await installFixture(page, { temporary: true });
@@ -305,6 +389,16 @@ test('the own user offers no access change, and the screens fit a phone', async 
   await expect(drawer.getByText('Este é o seu usuário.')).toBeVisible();
   await expect(drawer.getByLabel(/^Administrador/)).toBeDisabled();
   await expect(drawer.getByRole('button', { name: 'Bloquear acesso' })).toHaveCount(0);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await expectAccessible(page);
+
+  await drawer.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('link', { name: 'Segurança da conta', exact: true }).click();
+  await page.getByRole('button', { name: 'Ativar' }).click();
+  await page.getByLabel('Senha').fill('secret');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByLabel('Código do aplicativo')).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await expectAccessible(page);
 });

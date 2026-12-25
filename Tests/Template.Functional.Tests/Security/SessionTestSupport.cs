@@ -44,9 +44,9 @@ internal sealed class SessionClient
     public static SessionClient Create<TFactory>(TFactory factory) where TFactory : WebApplicationFactory<Program> =>
         new(factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(SelfOrigin), HandleCookies = false }));
 
-    public async Task<HttpResponseMessage> LoginAsync(string userName, string password, string? origin = AllowedOrigin)
+    public async Task<HttpResponseMessage> LoginAsync(string userName, string password, string? origin = AllowedOrigin, string? code = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, SessionsRoute) { Content = JsonContent.Create(new { userName, password }) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, SessionsRoute) { Content = JsonContent.Create(new { userName, password, code }) };
         if (origin is not null)
             request.Headers.Add("Origin", origin);
         return await SendAndAbsorbAsync(request);
@@ -72,9 +72,9 @@ internal sealed class SessionClient
         return await SendAndAbsorbAsync(request);
     }
 
-    public async Task<HttpResponseMessage> SendWithBearerAsync(HttpMethod method, string url, string? token = null)
+    public async Task<HttpResponseMessage> SendWithBearerAsync(HttpMethod method, string url, string? token = null, object? body = null)
     {
-        using var request = new HttpRequestMessage(method, url);
+        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
         var bearer = token ?? AccessToken;
         if (bearer is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);

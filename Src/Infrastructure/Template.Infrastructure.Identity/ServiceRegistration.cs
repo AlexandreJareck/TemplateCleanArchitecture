@@ -35,6 +35,9 @@ public static class ServiceRegistration
         services.AddScoped<IPermissionReader>(provider => provider.GetRequiredService<IdentityAccountDirectory>());
         services.AddScoped<IUserAdministration, IdentityUserAdministration>();
         services.AddSingleton<IAccessLinkTokens, AccessLinkTokens>();
+        services.AddSingleton<ITwoStepCodes, TwoStepCodes>();
+        services.AddSingleton<IValidateOptions<TwoStepSettings>, TwoStepSettingsValidator>();
+        services.AddOptions<TwoStepSettings>().Bind(configuration.GetSection(TwoStepSettings.SectionName)).ValidateOnStart();
         services.AddScoped<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();

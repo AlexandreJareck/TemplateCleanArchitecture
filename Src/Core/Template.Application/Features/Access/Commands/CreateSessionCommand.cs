@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Template.Application.Common.Concurrency;
 using Template.Application.Common.Results;
 using Template.Application.Interfaces;
 using Template.Application.Interfaces.Access;
@@ -14,8 +15,11 @@ using Template.Domain.Access;
 
 namespace Template.Application.Features.Access.Commands;
 
-/// <summary>Login (SEC-001): verifies credentials and starts a new session family. Does not rotate the security stamp.</summary>
-public sealed record CreateSessionCommand(string UserName, string Password) : IRequest<Result<SessionIssued>>
+/// <summary>
+/// Login (SEC-001): verifies credentials and, for an account with two-step sign-in, a code (SEC-013); then starts a new
+/// session family. Does not rotate the security stamp.
+/// </summary>
+public sealed record CreateSessionCommand(string UserName, string Password, string? Code = null) : IRequest<Result<SessionIssued>>
 {
     public const int UserNameMaxLength = 256;
     public const int PasswordMaxLength = 128;
@@ -29,6 +33,8 @@ public sealed class CreateSessionCommandHandler(
     ISessionTokenService tokens,
     ISessionFamilyRepository sessions,
     IAccessTokenIssuer accessTokens,
+    ITwoStepRepository twoStep,
+    TwoStepVerifier verifier,
     IUnitOfWork unitOfWork,
     SecurityAuditRecorder audit,
     IClock clock,
@@ -42,6 +48,14 @@ public sealed class CreateSessionCommandHandler(
         {
             logger.LogInformation(LogEvents.SessionLoginRejected, "Session login rejected: invalid credentials");
             return AccessErrors.InvalidCredentials;
+        }
+
+        // The answer "a code is required" reveals only to who knows the password that the account has a second step.
+        var secondStep = await twoStep.FindAsync(account.UserId, cancellationToken) is { IsEnabled: true } item ? item : null;
+        if (secondStep is not null && await verifier.VerifyAsync(secondStep, request.Code, cancellationToken) is { } refusal)
+        {
+            logger.LogInformation(LogEvents.SessionLoginRejected, "Session login stopped at the second step: {ProblemCode}", refusal.Code);
+            return refusal;
         }
 
         var policy = settings.Value.ToPolicy();
@@ -60,7 +74,16 @@ public sealed class CreateSessionCommandHandler(
 
         sessions.Add(family);
         audit.SessionEvent(SecurityAuditActions.SessionCreated, account.UserId, family.Id, toState: "Active");
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException) when (secondStep is not null)
+        {
+            // Another sign-in of the same moment used the code first.
+            unitOfWork.DiscardChanges();
+            return TwoStepVerifier.InvalidCode;
+        }
 
         var accessToken = await accessTokens.IssueAsync(account.UserId, family.Id, cancellationToken);
         logger.LogInformation(LogEvents.SessionCreated, "Session family {SessionFamilyId} created", family.Id);
@@ -81,5 +104,6 @@ public sealed class CreateSessionCommandValidator : AbstractValidator<CreateSess
     {
         RuleFor(command => command.UserName).NotEmpty().MaximumLength(CreateSessionCommand.UserNameMaxLength);
         RuleFor(command => command.Password).NotEmpty().MaximumLength(CreateSessionCommand.PasswordMaxLength);
+        RuleFor(command => command.Code).MaximumLength(TwoStepVerifier.CodeMaxLength);
     }
 }

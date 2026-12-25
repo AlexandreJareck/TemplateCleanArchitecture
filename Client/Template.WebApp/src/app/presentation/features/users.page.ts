@@ -57,7 +57,7 @@ function randomBelow(exclusiveMax: number) {
   return sample[0]! % exclusiveMax;
 }
 
-type AccessAction = 'block' | 'unblock' | 'reset' | 'link';
+type AccessAction = 'block' | 'unblock' | 'reset' | 'link' | 'twoStep';
 /** How a new person gets in: a link by e-mail (USR-007) or a password handed over in person (USR-002). */
 type FirstAccess = 'link' | 'password';
 
@@ -118,9 +118,9 @@ export class UsersPage {
   readonly selected = signal<UserDetail | undefined>(undefined);
   readonly busy = signal(false);
   readonly drawerError = signal<ApplicationError | undefined>(undefined);
-  readonly saved = signal<'profile' | 'roles' | 'unblocked' | 'blocked' | 'link' | undefined>(
-    undefined,
-  );
+  readonly saved = signal<
+    'profile' | 'roles' | 'unblocked' | 'blocked' | 'link' | 'twoStep' | undefined
+  >(undefined);
   /** Only in memory, and only until the drawer closes or shows another person. */
   readonly temporaryPassword = signal<string | undefined>(undefined);
   readonly firstAccess = signal<FirstAccess>('link');
@@ -165,7 +165,7 @@ export class UsersPage {
       title: translate('title'),
       description: translate('description'),
       actionLabel: translate('action'),
-      requireReason: action === 'block',
+      requireReason: action === 'block' || action === 'twoStep',
     };
   });
 
@@ -291,6 +291,8 @@ export class UsersPage {
         this.temporaryPassword.set(temporaryPassword);
     } else if (action === 'link') {
       if (await this.apply(() => this.port.sendAccessLink(user))) this.saved.set('link');
+    } else if (action === 'twoStep') {
+      if (await this.apply(() => this.port.removeTwoStep(user, reason))) this.saved.set('twoStep');
     } else if (await this.apply(() => this.port.changeActive(user, action === 'unblock', reason)))
       this.saved.set(action === 'unblock' ? 'unblocked' : 'blocked');
   }

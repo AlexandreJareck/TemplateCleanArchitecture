@@ -29,6 +29,7 @@ public sealed class UserAdministrationHandlerTests
         users,
         new SessionRevocationService(doubles.Sessions, doubles.UnitOfWork, doubles.Recorder, doubles.Clock),
         new AccessLinkService(doubles.AccessLinks, doubles.Accounts, new AccessLinkChannel(emails), Writer),
+        doubles.TwoStep,
         Writer);
 
     [Fact]
@@ -204,6 +205,30 @@ public sealed class UserAdministrationHandlerTests
     }
 
     [Fact]
+    public async Task T_USR_008_a_AnAdministratorRemovesTheSecondStep_AndEndsTheSessions()
+    {
+        var user = users.Add(SeededRoles.Buyer);
+        doubles.TwoStep.AddEnabled(user);
+        doubles.AddFamily(user, AccessTestDoubles.Sha('f'));
+        (await Handlers.Handle(new UpdateUserCommand(user, 1, "Person", null), default)).Value.TwoStepEnabled.ShouldBeTrue();
+
+        (await Handlers.Handle(new RemoveTwoStepCommand(user, 1, "short"), default)).Error!.Code.ShouldBe(ProblemCodes.ReasonRequired);
+        (await Handlers.Handle(new RemoveTwoStepCommand(user, 9, Reason), default)).Error!.Code.ShouldBe(ProblemCodes.VersionMismatch);
+        (await Handlers.Handle(new RemoveTwoStepCommand(actor, 1, Reason), default)).Error!.Code.ShouldBe(ProblemCodes.UserSelfAdministration);
+        doubles.TwoStep.Items.Count.ShouldBe(1);
+
+        (await Handlers.Handle(new RemoveTwoStepCommand(user, 1, Reason), default)).Value.TwoStepEnabled.ShouldBeFalse();
+        doubles.TwoStep.Items.ShouldBeEmpty();
+        doubles.Sessions.Families.Single().RevocationReason.ShouldBe(SessionRevocationReason.TwoStepRemoved);
+        doubles.Audit.Records.Select(record => record.Action).ShouldBe([SecurityAuditActions.SessionRevoked, TwoStepVerifier.Removed]);
+        doubles.Audit.Records.ShouldAllBe(record => record.ActorId == actor);
+        doubles.Audit.Records[0].Reason.ShouldBe("two-step-removed");
+        doubles.Audit.Records[1].Reason.ShouldBe(Reason);
+
+        (await Handlers.Handle(new RemoveTwoStepCommand(user, 1, Reason), default)).Error!.Code.ShouldBe(ProblemCodes.InvalidTransition);
+    }
+
+    [Fact]
     public async Task Changes_NeedAnExistingUser_AndTheCurrentVersion()
     {
         var user = users.Add();
@@ -231,7 +256,7 @@ public sealed class UserAdministrationHandlerTests
     [Fact]
     public async Task Queries_ReturnTheUserAndTheRoles()
     {
-        var queries = new UserQueryHandlers(users);
+        var queries = new UserQueryHandlers(users, doubles.TwoStep);
         (await queries.Handle(new GetUserQuery(actor), default)).Value.Roles.ShouldBe([SeededRoles.Administrator]);
         (await queries.Handle(new GetUserQuery(Guid.NewGuid()), default)).Error!.Code.ShouldBe(ProblemCodes.NotFound);
         (await queries.Handle(new ListRolesQuery(), default)).Value.Count.ShouldBe(SeededRoles.All.Count);

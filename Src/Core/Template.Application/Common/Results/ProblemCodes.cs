@@ -21,6 +21,12 @@ public static class ProblemCodes
     public const string AccessLinkInvalid = "auth.access-link-invalid";
     public const string AccessLinkUnavailable = "auth.access-link-unavailable";
 
+    // Two-step sign-in (SEC-013..016).
+    public const string TwoStepRequired = "auth.two-step-required";
+    public const string TwoStepCodeInvalid = "auth.two-step-code-invalid";
+    public const string TwoStepLocked = "auth.two-step-locked";
+    public const string TwoStepUnavailable = "auth.two-step-unavailable";
+
     public const string VersionMismatch = "concurrency.version-mismatch";
     public const string PreconditionRequired = "concurrency.precondition-required";
 

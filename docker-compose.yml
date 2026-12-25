@@ -92,6 +92,7 @@ services:
       - RabbitMqSettings__Port=5672
       # Phase 22: the JWT signing key is never committed; it comes from the git-ignored .env (see .env.example).
       - JwtSettings__Key=${JwtSettings__Key}
+      - TwoStepSettings__Key=${TWO_STEP_SIGN_IN_KEY:-}
       - RabbitMqSettings__UserName=${RABBITMQ_DEFAULT_USER}
       - RabbitMqSettings__Password=${RABBITMQ_DEFAULT_PASS}
       # Phase 30: report downloads stream from the private Azurite container (optional dependency, readiness Degraded).

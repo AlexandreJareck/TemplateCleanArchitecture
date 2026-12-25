@@ -22,5 +22,6 @@ export * from './report-jobs/report-jobs.service';
 export * from './requests-for-quotation/requests-for-quotation.service';
 export * from './roles/roles.service';
 export * from './suppliers/suppliers.service';
+export * from './two-step/two-step.service';
 export * from './units-of-measure/units-of-measure.service';
 export * from './users/users.service';

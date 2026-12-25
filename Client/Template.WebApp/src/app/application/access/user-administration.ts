@@ -13,6 +13,8 @@ export interface UserDetail extends UserSummary {
   readonly email: string;
   /** The person has not chosen a password of their own yet (USR-002, USR-007). */
   readonly mustChangePassword: boolean;
+  /** Asks for a code of an authenticator app when signing in (SEC-013). */
+  readonly twoStepEnabled: boolean;
   readonly version: string;
 }
 
@@ -61,6 +63,12 @@ export interface UserAdministrationPort {
   ): Promise<Result<UserDetail>>;
   /** Sends a link to choose a password; the current one keeps working until then (USR-007). */
   sendAccessLink(user: UserDetail, signal?: AbortSignal): Promise<Result<UserDetail>>;
+  /** For who lost the phone and the recovery codes; ends the open sessions (USR-008). */
+  removeTwoStep(
+    user: UserDetail,
+    reason: string,
+    signal?: AbortSignal,
+  ): Promise<Result<UserDetail>>;
   resetPassword(
     user: UserDetail,
     temporaryPassword: string,

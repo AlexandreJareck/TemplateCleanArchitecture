@@ -10,4 +10,6 @@ export interface CreateSessionRequest {
   userName?: string | null;
   /** @nullable */
   password?: string | null;
+  /** @nullable */
+  code?: string | null;
 }

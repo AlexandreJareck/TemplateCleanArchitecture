@@ -20,4 +20,5 @@ export interface UserView {
   createdAt?: string;
   /** @nullable */
   version?: string | null;
+  twoStepEnabled?: boolean;
 }

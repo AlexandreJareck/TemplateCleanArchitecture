@@ -68,6 +68,7 @@ public static class SessionReasons
         SessionRevocationReason.FamilyLimitExceeded => "family-limit-exceeded",
         SessionRevocationReason.AccountDeactivated => "account-deactivated",
         SessionRevocationReason.PasswordReset => "password-reset",
+        SessionRevocationReason.TwoStepRemoved => "two-step-removed",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null)
     };
 }

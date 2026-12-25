@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -21,11 +29,19 @@ export class LoginPage {
   private readonly transloco = inject(TranslocoService);
   private readonly route = inject(ActivatedRoute);
   protected readonly expired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
+  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
   readonly model = signal({ userName: '', password: '' });
   readonly loginForm = form(this.model, (path) => {
     required(path.userName);
     required(path.password);
   });
+
+  protected readonly code = signal('');
+
+  constructor() {
+    // The code replaces the password on the same page, so the focus goes with it.
+    effect(() => this.codeInput()?.nativeElement.focus());
+  }
 
   /** The sentence of a known refusal; an unknown one keeps its stable code for support. */
   protected message(code: string) {
@@ -36,9 +52,30 @@ export class LoginPage {
 
   async submit(event: Event) {
     event.preventDefault();
+    if (this.session.codeRequired()) return this.confirm();
     if (this.loginForm().invalid()) return;
     const value = this.model();
     if (await this.session.login(value.userName, value.password))
       await this.router.navigateByUrl('/');
+    else if (this.session.codeRequired()) this.forgetPassword();
+  }
+
+  protected back() {
+    this.code.set('');
+    this.session.cancelCode();
+  }
+
+  private async confirm() {
+    const code = this.code().trim();
+    if (!code || this.session.busy()) return;
+    if (await this.session.confirmCode(code)) await this.router.navigateByUrl('/');
+    else {
+      this.code.set('');
+      this.codeInput()?.nativeElement.focus();
+    }
+  }
+
+  private forgetPassword() {
+    this.model.update((value) => ({ ...value, password: '' }));
   }
 }

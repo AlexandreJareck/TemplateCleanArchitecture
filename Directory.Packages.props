@@ -58,6 +58,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <!-- Phase 30 test-only: PDF text/page/font assertions (Apache-2.0). -->
     <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="QRCoder" Version="1.6.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
