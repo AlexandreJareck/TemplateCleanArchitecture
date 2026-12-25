@@ -98,6 +98,9 @@ services:
       # Phase 30: report downloads stream from the private Azurite container (optional dependency, readiness Degraded).
       - FileStorageSettings__Enabled=true
       - ConnectionStrings__BlobStorage=DefaultEndpointsProtocol=http;AccountName=${AZURITE_ACCOUNT_NAME};AccountKey=${AZURITE_ACCOUNT_KEY};BlobEndpoint=http://azurite:10000/${AZURITE_ACCOUNT_NAME};
+      # FIL-006: every attachment is scanned before it is accepted; uploads are refused while the antivirus is down.
+      - MalwareScanSettings__Enabled=${ANTIVIRUS_ENABLED:-true}
+      - MalwareScanSettings__Host=antivirus
       # Phase 31 (ADR-0003 §5): approval orchestration client; the internal key comes from the git-ignored .env.
       - ApprovalWorkflowSettings__Enabled=true
       - ApprovalWorkflowSettings__BaseUrl=http://workflow-functions/api/
@@ -160,6 +163,31 @@ services:
       - MP_BLOCK_REMOTE_CSS_AND_FONTS=true
     networks:
       - nw
+
+  antivirus:
+    # ClamAV 1.4 (long-term support line). It holds the signatures in memory: about 1.3 GB, and more for a moment while it
+    # loads the daily update. clamd has no authentication, so its port is never published. The volume starts with the
+    # signatures of the image and keeps the updates. Nothing waits for it: until it answers, only uploads are refused.
+    image: clamav/clamav:1.4.7@sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b
+    container_name: templatecleanarch-antivirus
+    restart: unless-stopped
+    user: clamav
+    entrypoint: ["/init-unprivileged"]
+    mem_limit: 3g
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - antivirus-data:/var/lib/clamav
+    networks:
+      - nw
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
 
   workflow-monitor:
     # Local administrative UI for the TemplateApprovals Durable Task hub. DFM_NONCE's documented standalone value
@@ -391,6 +419,8 @@ volumes:
   redis-insight-data:
   # Phase 30: Azurite blob data (report outputs); report metadata lives in PostgreSQL.
   azurite-data:
+  # ClamAV signatures; they are downloaded again when the volume is new.
+  antivirus-data:
   # Phase 31: Durable Functions task hub (orchestration history, queues, leases); business state lives in PostgreSQL.
   workflow-storage-data:
 
