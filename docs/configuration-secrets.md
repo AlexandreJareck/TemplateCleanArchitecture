@@ -88,6 +88,21 @@ To send for real through Resend: verify the domain in the provider, create an AP
 
 `EmailDispatchSettings` (Worker, no secret) controls the queue: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `FirstRetryDelay` and `MaxRetryDelay`.
 
+## Antivirus for attachments
+
+The WebApi can scan every uploaded file with ClamAV (`MalwareScanSettings`, no secret). It is **disabled in every committed profile**; Compose turns it on and runs ClamAV in the `antivirus` container.
+
+| Configuration key | Compose variable | Default | Meaning |
+|---|---|---|---|
+| `Enabled` | `ANTIVIRUS_ENABLED` | `false` (Compose `true`) | scans uploads; when on, an upload is refused while ClamAV does not answer |
+| `Host`, `Port` | — | empty, `3310` (Compose `antivirus`) | address of `clamd` |
+| `Timeout` | — | `00:00:30` | connection, transfer and verdict of one file, up to 5 minutes |
+| `MaxSignatureAge` | — | `7.00:00:00` | older signatures make `/health/ready` report `malware-scanner` as degraded |
+
+`clamd` has no authentication or encryption: keep its port on a private network. The container needs about 1.3 GB of memory, and more for a moment during the daily signature update, which it downloads from `database.clamav.net`. To run without it, set `ANTIVIRUS_ENABLED=false` and start with `docker compose up -d --scale antivirus=0`.
+
+Files accepted while the antivirus was off are not scanned later.
+
 ## Sources by profile
 
 | Profile | Source |

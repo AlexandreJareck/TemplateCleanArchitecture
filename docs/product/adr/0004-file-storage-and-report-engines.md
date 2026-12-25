@@ -14,7 +14,7 @@ The product needs attachments (requisitions, quotes, receipts) and generated doc
 3. **PDF:** server-side HTML/CSS templates (versioned assets, no user-supplied templates, RPT-008) rendered to PDF by Playwright headless Chromium in the Worker (D23-5). Fonts are embedded from licensed files recorded in the license inventory. QuestPDF is an optional alternative adapter only after explicit license approval.
 4. **XLSX:** ClosedXML (MIT) behind an `ISpreadsheetWriter`-style port (D23-6); Open XML SDK is the low-level fallback. Formula injection is neutralized (RPT-007).
 5. Report generation runs in the Worker from a parameter snapshot and as-of instant (RPT-003); jobs are durable and idempotent (RPT-001, RPT-005).
-6. A malware-scan port exists with a no-op adapter (FIL-006); no protection is claimed.
+6. A malware-scan port exists with a no-op adapter (FIL-006); no protection is claimed. Since 2026-12-25 a ClamAV adapter can be turned on for uploads (D40).
 
 ## Alternatives
 
