@@ -256,6 +256,9 @@ public static class FileErrors
     public static readonly DomainError TypeNotAllowed = new(
         TypeNotAllowedCode, DomainErrorKind.UnsupportedMediaType, "The file type, its extension and its content must match one allowed type.", "FIL-002", "file");
 
+    public static readonly DomainError Infected = new(
+        "file.infected", DomainErrorKind.BusinessRule, "Malware was found in the file, which was deleted.", "FIL-006", "file");
+
     public static readonly DomainError TooManyUnattached = new(
         LimitReachedCode, DomainErrorKind.BusinessRule, $"At most {UploadPolicy.MaxUnattachedPerUser} uploaded files may wait to be attached.", "FIL-002");
 

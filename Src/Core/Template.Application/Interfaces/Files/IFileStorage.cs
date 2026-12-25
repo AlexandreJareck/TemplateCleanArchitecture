@@ -37,6 +37,8 @@ public sealed class FileContentTooLargeException(long maxBytes) : Exception($"Th
     public long MaxBytes { get; } = maxBytes;
 }
 
+public sealed class MalwareScannerUnavailableException(string message, Exception? innerException = null) : Exception(message, innerException);
+
 public enum MalwareScanVerdict
 {
     /// <summary>No scanner is configured; nothing is claimed about the content (FIL-006).</summary>
@@ -45,9 +47,12 @@ public enum MalwareScanVerdict
     Infected
 }
 
-/// <summary>Malware-scan extension point (FIL-006). The default adapter scans nothing and says so.</summary>
+/// <summary>
+/// Malware scan of the stored bytes (FIL-006). The adapter used when no scanner is configured scans nothing and says so.
+/// </summary>
 public interface IMalwareScanner
 {
+    /// <exception cref="MalwareScannerUnavailableException">The configured scanner gave no verdict; the file must not be accepted.</exception>
     Task<MalwareScanVerdict> ScanAsync(Guid fileId, string mediaType, CancellationToken cancellationToken);
 }
 
