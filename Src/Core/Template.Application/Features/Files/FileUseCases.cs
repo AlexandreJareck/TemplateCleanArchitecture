@@ -74,11 +74,15 @@ public sealed class FileHandlers(
         {
             var written = await storage.WriteAsync(file.Id, request.Content, mediaType!, UploadPolicy.MaxBytes, cancellationToken);
             if (await scanner.ScanAsync(file.Id, mediaType!, cancellationToken) == MalwareScanVerdict.Infected)
-                return await RejectInfectedAsync(file, cancellationToken);
+                return await DiscardAsync(file, "malware", audited: true, FileErrors.Infected.ToApplicationError(), cancellationToken);
             if (await FileContent.MeasureAsync(storage, file.Id, cancellationToken) != written)
                 return Unavailable();
             if (file.MarkAvailable(written.Length, written.Sha256, UploadPolicy.MaxBytes, writer.UtcNow) is { } digest)
                 return digest.ToApplicationError();
+        }
+        catch (MalwareScannerUnavailableException)
+        {
+            return await DiscardAsync(file, "not-scanned", audited: false, ScanUnavailable, cancellationToken);
         }
         catch (FileContentTooLargeException)
         {
@@ -127,12 +131,25 @@ public sealed class FileHandlers(
         return new FileDownload(content, file.OriginalName, file.MediaType, file.Length ?? 0);
     }
 
-    private async Task<Result<StoredFileView>> RejectInfectedAsync(StoredFile file, CancellationToken cancellationToken)
+    /// <summary>
+    /// Deletes a file that the scanner did not clear (FIL-006), so it neither stays in the storage nor counts for the
+    /// limit of loose uploads. When the storage fails too, the row stays pending and FIL-005 deletes it.
+    /// </summary>
+    private async Task<ApplicationError> DiscardAsync(StoredFile file, string reason, bool audited, ApplicationError refusal, CancellationToken cancellationToken)
     {
-        await storage.DeleteAsync(file.Id, cancellationToken);
-        file.MarkDeleted("malware", writer.UtcNow);
-        Audit(RejectedAction, file, ["FIL-006"]);
-        return await CommitAsync(cancellationToken) ?? FileErrors.TypeNotAllowed.ToApplicationError();
+        try
+        {
+            await storage.DeleteAsync(file.Id, cancellationToken);
+            file.MarkDeleted(reason, writer.UtcNow);
+        }
+        catch (FileStorageUnavailableException)
+        {
+            logger.LogWarning(LogEvents.FileUploadFailed, "The refused upload {FileId} stays pending because the file storage is unavailable", file.Id);
+        }
+
+        if (audited)
+            Audit(RejectedAction, file, ["FIL-006"]);
+        return await CommitAsync(cancellationToken) ?? refusal;
     }
 
     private Task<ApplicationError?> CommitAsync(CancellationToken cancellationToken) =>
@@ -145,6 +162,9 @@ public sealed class FileHandlers(
                 ["ownerType"] = file.OwnerType,
                 ["length"] = (file.Length ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
             });
+
+    private static readonly ApplicationError ScanUnavailable =
+        new(ProblemCodes.FileScanUnavailable, ErrorCategory.Unavailable, "The file could not be checked for malware; retry later.", "FIL-006");
 
     private static ApplicationError Unavailable() =>
         new(ProblemCodes.FileUnavailable, ErrorCategory.Unavailable, "The file storage is temporarily unavailable.", "FIL-003");

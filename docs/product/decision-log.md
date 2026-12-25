@@ -257,7 +257,7 @@ The owner asked for the attachment feature that D30-13 left out. D30-13 is super
 | D34-3 | A receipt does not exist before it is posted, so its files are uploaded for the purchase order and move to the receipt in the posting commit. A revised quote may keep the files of its earlier revisions. | FIL-002, RCV-001, SRC-008 | No orphan receipt is needed, and immutable revisions can share a file. |
 | D34-4 | Only the uploader can attach a file, once, to the record it was uploaded for. Unattached files expire after 24 hours, at most 20 per user (a soft limit: concurrent uploads may pass it by a few). | FIL-002, FIL-005 | Bounds the storage a user can take without a record and stops one user from claiming another user's file. |
 | D34-5 | Reading follows the record: requisition scope, `sourcing.quotes.read` for quote files, receipt permissions for receipt files. Every other case answers 404. Quote files are `Confidential`, so each download is audited. | FIL-003, SRC-021 | Quote files carry prices; an ID must reveal nothing. |
-| D34-6 | The content check needs no scanner: signature, extension, Office package structure without macros, no binary content in text files. The malware port stays a no-op, and an `Infected` verdict from a future adapter deletes the file. | FIL-002, FIL-006 | Refuses mislabeled files without claiming malware protection. |
+| D34-6 | The content check needs no scanner: signature, extension, Office package structure without macros, no binary content in text files. The malware port stays a no-op, and an `Infected` verdict from a future adapter deletes the file (the adapter was delivered by D40). | FIL-002, FIL-006 | Refuses mislabeled files without claiming malware protection. |
 | D34-7 | One web component (`presentation/shared/attachments`) serves requisitions, quotes and receipts. It uploads files one at a time and takes the media type from the extension. In a quote or receipt form the files are linked only when the form is saved; a revision starts with the files of the quote it replaces. | FIL-002, SRC-008 | Each requisition link needs the version the previous one returned, and browsers report other media types for some allowed files (CSV on Windows). |
 | D34-8 | The web app no longer records attachments without a file. Older ones stay listed with a note and no download. | FIL-002 | The API still accepts metadata only (D34-2), but a description without its document misleads the reader. |
 
@@ -331,6 +331,20 @@ The owner chose standard SMTP, with Mailpit locally and a real provider (Resend)
 | D39-6 | The server draws the QR code (QRCoder 1.6.0, MIT) and sends it as an SVG path. | SEC-013 | The key goes to no other service, and the page needs no new package. Later versions bring `System.Drawing.Common`. |
 | D39-7 | A new password or an access link does not remove the second step; only the person with a code, or an administrator with a reason, does. | SEC-015, USR-008 | Otherwise whoever reads the mailbox would get past it. |
 
+## Antivirus for attachments (2026-12-25)
+
+This closes the deferral "Malware scanning of attachments" and completes D34-6.
+
+| ID | Decision | Rules | Rationale |
+|---|---|---|---|
+| D40-1 | ClamAV 1.4 (the long-term support line) runs in its own container. The API talks to `clamd` over TCP with a small adapter and no new package. | FIL-006 | The files stay inside the environment, and the `INSTREAM` command needs few lines. The GPL applies to the separate program, not to this code. |
+| D40-2 | The scan happens during the upload, after the bytes are stored and before the file becomes available. | FIL-002, FIL-006 | The person learns the result at once and no "waiting for scan" state is needed. A 10 MB file takes well under the 30-second limit. |
+| D40-3 | Without a verdict the upload is refused with `503 file.scan-unavailable`. | FIL-006 | An antivirus that lets files through when it fails gives false confidence. Only uploads stop; everything else keeps working. |
+| D40-4 | An infected file has its own code, `file.infected`. The name of the malware goes to the log only. | FIL-006 | "Type not allowed" would send the person looking for the wrong problem. |
+| D40-5 | The scanner is off in the committed settings and on in Compose. `ANTIVIRUS_ENABLED=false` turns it off. | FIL-006 | It uses about 1.3 GB of memory, which a small machine may not have. |
+| D40-6 | Readiness reports `Degraded` when the scanner does not answer or when its signatures are older than 7 days. | FIL-006 | An antivirus that stopped updating still answers every scan, so the failure would stay invisible. |
+| D40-7 | Reports are not scanned. The Worker keeps the call to the port, but its scanner stays off. | FIL-006, RPT-001 | The system generates those files; nobody outside provides their content. |
+
 ## Deferrals
 
 The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic study project, and these items stay outside Phases 23–33. The recommendation column records how each one would be approached if it is ever reopened, which needs a new owner decision.
@@ -344,7 +358,7 @@ The owner confirmed every deferral on 2026-10-18: Procurement Hub is an academic
 | FX revaluation of committed budget | D23-17 | Keep the commitment fixed by the recorded rate | Exchange-rate snapshots are stored |
 | Holiday/business-day calendars | Durations are calendar hours in policy v1 | Keep calendar hours; B23-11 lengthens step durations instead | Durations are policy data |
 | Category- or cost-center-specific approval chains | D23-13 amount-based only | Add an optional dimension to policy levels, never a rules engine | Policies are versioned and pinned per instance |
-| Malware scanning of attachments | Extension point only (FIL-006) | Optional ClamAV container adapter (Phase 33 at the earliest, separately approved) | Scan port with a no-op adapter |
+| Scanning again the files that were already accepted | Malware can become known after an upload; D40 scans each file once | A Worker sweep over the available files after a signature update, with a quarantine status | Scan port, stored files listed in PostgreSQL |
 | Sample Product/Person/Order removal and API v1 sunset | Requires replacement and a separate sunset decision ([api-guidelines.md](api-guidelines.md#10-compatibility-and-legacy-samples)) | A dedicated post-release sunset phase: announcement, window, new contract baseline | Compatibility policy is written |
 | Multi-tenancy | D23-1 | Do not pursue | — |
 | Requiring a second step by role | D39-1; the optional one was delivered on 2026-12-24 | A policy per role with a grace period, and a way to sign in without a phone | SEC-013..016 |

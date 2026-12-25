@@ -64,6 +64,8 @@ public static class ProblemCodes
     public const string RequisitionImmutable = "requisition.immutable";
     public const string FileTooLarge = "file.too-large";
     public const string FileTypeNotAllowed = "file.type-not-allowed";
+    public const string FileInfected = "file.infected";
+    public const string FileScanUnavailable = "file.scan-unavailable";
     public const string FileLimitReached = "file.limit-reached";
     public const string FileImmutable = "file.immutable";
 

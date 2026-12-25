@@ -69,6 +69,7 @@ Invoke-Step '06q-test-worker' { & $DotNetPath test Tests\Template.Worker.Tests\T
 # Phase 31: deterministic orchestration tests, then the real Functions host on Azurite and PostgreSQL (requires Docker).
 Invoke-Step '06r-test-workflow-functions' { & $DotNetPath test Tests\Template.WorkflowFunctions.Tests\Template.WorkflowFunctions.Tests.csproj --no-restore --verbosity minimal --maxcpucount:1 }
 Invoke-Step '06s-test-workflow-emulator' { & $DotNetPath test Tests\Template.WorkflowFunctions.Integration.Tests\Template.WorkflowFunctions.Integration.Tests.csproj --no-restore --verbosity minimal --maxcpucount:1 }
+Invoke-Step '06t-test-clamav' { & $DotNetPath test Tests\Template.ClamAv.Integration.Tests\Template.ClamAv.Integration.Tests.csproj --no-restore --verbosity minimal --maxcpucount:1 }
 Invoke-Step '06p-test-azurite' { & $DotNetPath test Tests\Template.Azurite.Integration.Tests\Template.Azurite.Integration.Tests.csproj --no-restore --verbosity minimal --maxcpucount:1 }
 if ($ElasticRehearsalWebApi8xPath -and $ElasticRehearsalWebApi9xPath) {
     Invoke-Step '06d-elastic-upgrade-rehearsal' { & (Join-Path $PSScriptRoot 'elastic-upgrade-rehearsal.ps1') -WebApi8xPath $ElasticRehearsalWebApi8xPath -WebApi9xPath $ElasticRehearsalWebApi9xPath -DotNetPath $DotNetPath }

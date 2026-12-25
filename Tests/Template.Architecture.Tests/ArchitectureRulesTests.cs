@@ -116,6 +116,7 @@ public sealed class ArchitectureRulesTests
             "Src/Presentation/Template.WebApi/Template.WebApi.csproj",
             "Src/Workers/Template.Worker/Template.Worker.csproj",
             "Tests/Template.Azurite.Integration.Tests/Template.Azurite.Integration.Tests.csproj",
+            "Tests/Template.ClamAv.Integration.Tests/Template.ClamAv.Integration.Tests.csproj",
             "Tests/Template.Elasticsearch.Integration.Tests/Template.Elasticsearch.Integration.Tests.csproj",
             "Tests/Template.Integration.Tests/Template.Integration.Tests.csproj",
             "Tests/Template.PostgreSql.Integration.Tests/Template.PostgreSql.Integration.Tests.csproj",

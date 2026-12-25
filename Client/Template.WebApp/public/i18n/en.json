@@ -390,6 +390,8 @@
       "file": {
         "too-large": "The file exceeds the maximum size.",
         "type-not-allowed": "The file content does not match an allowed type.",
+        "infected": "The antivirus found a threat in this file. It was not saved.",
+        "scan-unavailable": "The antivirus did not answer, so the file was not saved. Try again in a few minutes.",
         "limit-reached": "The attachment limit was reached.",
         "unavailable": "The file is temporarily unavailable."
       },

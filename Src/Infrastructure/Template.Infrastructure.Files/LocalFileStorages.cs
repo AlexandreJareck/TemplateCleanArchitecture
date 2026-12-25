@@ -53,7 +53,7 @@ public sealed class UnavailableFileStorage : IFileStorage, IFileStorageProbe
     private static FileStorageUnavailableException Unavailable() => new("File storage is disabled.");
 }
 
-/// <summary>FIL-006 extension point: no scanner is configured, so nothing is claimed about the content.</summary>
+/// <summary>Used while <c>MalwareScanSettings:Enabled</c> is false: nothing is claimed about the content (FIL-006).</summary>
 public sealed class NoOpMalwareScanner : IMalwareScanner
 {
     public Task<MalwareScanVerdict> ScanAsync(Guid fileId, string mediaType, CancellationToken cancellationToken) =>

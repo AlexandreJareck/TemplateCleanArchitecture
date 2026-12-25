@@ -33,6 +33,7 @@ jobs:
           - Redis.Integration
           - Elasticsearch.Integration
           - Azurite.Integration
+          - ClamAv.Integration
           - WorkflowFunctions.Integration
           - Performance
     steps:

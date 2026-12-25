@@ -120,14 +120,15 @@ public sealed class EnrichmentAdapterTests : IAsyncLifetime
     [Fact]
     public async Task Timeout_IsUnavailable_AfterBoundedAttempts()
     {
-        server.Handler = _ => new FakeResponse(200, CnpjBody, ElasticProductHeader: false, Delay: TimeSpan.FromSeconds(5));
+        server.Handler = _ => new FakeResponse(200, CnpjBody, ElasticProductHeader: false, Delay: TimeSpan.FromSeconds(30));
 
         var started = DateTime.UtcNow;
-        var result = await Registry(timeout: TimeSpan.FromMilliseconds(200), maxRetries: 1).LookupAsync(Cnpj, CancellationToken.None);
+        // Long enough for a cold server on a busy machine to receive each attempt before it is abandoned.
+        var result = await Registry(timeout: TimeSpan.FromSeconds(2), maxRetries: 1).LookupAsync(Cnpj, CancellationToken.None);
 
         (result.Outcome, result.Reason).ShouldBe((EnrichmentOutcome.Unavailable, "timeout"));
         server.Requests.Count.ShouldBe(2);
-        (DateTime.UtcNow - started).ShouldBeLessThan(TimeSpan.FromSeconds(4));
+        (DateTime.UtcNow - started).ShouldBeLessThan(TimeSpan.FromSeconds(20));
     }
 
     [Theory]

@@ -19,6 +19,12 @@ services:
   mailpit:
     container_name: !reset null
 
+  antivirus:
+    container_name: !reset null
+    # A repeatable run: the signatures of the pinned image, without downloading updates.
+    environment:
+      - CLAMAV_NO_FRESHCLAMD=true
+
   workflow-storage:
     container_name: !reset null
 
@@ -30,6 +36,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_HTTP_PORTS=8080
+      - MalwareScanSettings__MaxSignatureAge=3650.00:00:00
     ports:
       - "127.0.0.1:${P14_WEBAPI_PORT:?P14_WEBAPI_PORT must be set}:8080"
 

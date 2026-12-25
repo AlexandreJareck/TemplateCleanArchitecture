@@ -100,6 +100,7 @@ Todos os serviços são publicados somente em `127.0.0.1`, portanto ficam acess�
 | `templatecleanarch-kibana` | interface do Elasticsearch | `http://localhost:5601` |
 | `templatecleanarch-files` | Azurite Blob para arquivos/relatórios | `http://localhost:10000` |
 | `templatecleanarch-mailpit` | captura os e-mails enviados aos fornecedores e às pessoas da empresa | `http://localhost:8025` |
+| `templatecleanarch-antivirus` | ClamAV, verifica cada anexo antes de aceitá-lo | somente rede interna |
 | `templatecleanarch-workflow-storage` | Azurite do Durable Task | Blob `11000`, Queue `11001`, Table `11002` |
 
 RabbitMQ usa `RABBITMQ_DEFAULT_USER`/`RABBITMQ_DEFAULT_PASS`; PostgreSQL, Redis e os armazenamentos usam as respectivas credenciais do `.env`. Redis Insight solicita a aceitação da licença na primeira abertura. O Durable Functions Monitor é uma ferramenta administrativa local: ele acessa somente o hub `TemplateApprovals`, permite inspecionar e também controlar instâncias, e não deve ser publicado fora de `127.0.0.1`.
@@ -107,6 +108,10 @@ RabbitMQ usa `RABBITMQ_DEFAULT_USER`/`RABBITMQ_DEFAULT_PASS`; PostgreSQL, Redis 
 ### E-mails
 
 O convite de cotação, o novo prazo, o lembrete e o pedido de compra (com o PDF anexado) são enviados por e-mail ao primeiro contato do fornecedor que tenha endereço. Dentro da empresa, quem precisa aprovar recebe o pedido de decisão e o lembrete, solicitante e comprador recebem o resultado, e quem pediu um relatório é avisado quando ele fica pronto ou falha. No ambiente local nada sai da máquina: o Mailpit captura tudo e mostra em [http://localhost:8025](http://localhost:8025). Para enviar de verdade, basta configurar um provedor SMTP no `.env` (veja [configuração e segredos](docs/configuration-secrets.md#e-mail-to-suppliers-and-internal-users)).
+
+### Antivírus
+
+Cada anexo passa pelo ClamAV antes de ser aceito. Um arquivo infectado é apagado e recusado; se o antivírus não responder, o envio é recusado e pode ser refeito depois. O contêiner usa cerca de 1,3 GB de memória e atualiza as assinaturas uma vez por dia. Em uma máquina pequena, defina `ANTIVIRUS_ENABLED=false` no `.env` e suba com `docker compose up -d --scale antivirus=0`: os arquivos passam a ser aceitos sem verificação.
 
 ## Massa de dados acadêmica
 

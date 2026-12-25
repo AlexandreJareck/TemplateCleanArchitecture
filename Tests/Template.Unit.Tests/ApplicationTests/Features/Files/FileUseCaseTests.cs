@@ -7,6 +7,7 @@ using Template.Application.Features.Requisitions;
 using Template.Application.Interfaces.Files;
 using Template.Application.Security;
 using Template.Application.Services.Files;
+using Template.Application.Wrappers;
 using Template.Domain.Files;
 using Template.Domain.Requisitions;
 using Template.Unit.Tests.ApplicationTests.Features.Procurement;
@@ -96,10 +97,42 @@ public sealed class FileUseCaseTests
         var draft = await DraftAsync();
         scanner.Verdict = MalwareScanVerdict.Infected;
 
-        (await UploadAsync(draft.Id)).Error!.Code.ShouldBe(ProblemCodes.FileTypeNotAllowed);
+        (await UploadAsync(draft.Id)).Error!.Code.ShouldBe(ProblemCodes.FileInfected);
 
         doubles.Storage.Objects.ShouldBeEmpty();
         doubles.Files.Items.Single().Status.ShouldBe(StoredFileStatus.Deleted);
+        doubles.Audit.Records.ShouldContain(record => record.Action == "file.rejected");
+    }
+
+    [Fact]
+    public async Task T_FIL_006_b_WithoutAVerdict_NothingIsAccepted_AndRetriesDoNotUseUpTheLimit()
+    {
+        var draft = await DraftAsync();
+        scanner.Unavailable = true;
+        for (var attempt = 0; attempt <= UploadPolicy.MaxUnattachedPerUser; attempt++)
+        {
+            var refusal = (await UploadAsync(draft.Id)).Error!;
+            (refusal.Code, refusal.Category).ShouldBe((ProblemCodes.FileScanUnavailable, ErrorCategory.Unavailable));
+        }
+
+        doubles.Storage.Objects.ShouldBeEmpty();
+        doubles.Files.Items.ShouldAllBe(file => file.Status == StoredFileStatus.Deleted);
+        doubles.Audit.Records.ShouldNotContain(record => record.Action == "file.rejected");
+
+        scanner.Unavailable = false;
+        (await UploadAsync(draft.Id)).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task T_FIL_006_c_WhenTheStorageFailsToo_TheInfectedFileStaysPendingForTheCleanup()
+    {
+        var draft = await DraftAsync();
+        scanner.Verdict = MalwareScanVerdict.Infected;
+        scanner.OnScan = () => doubles.Storage.Unavailable = true;
+
+        (await UploadAsync(draft.Id)).Error!.Code.ShouldBe(ProblemCodes.FileInfected);
+
+        doubles.Files.Items.Single().IsCleanupCandidate(FileRetentionPolicy.V1, ProcurementTestDoubles.Now.AddHours(24)).ShouldBeTrue();
         doubles.Audit.Records.ShouldContain(record => record.Action == "file.rejected");
     }
 
@@ -209,6 +242,14 @@ public sealed class FileUseCaseTests
     {
         public MalwareScanVerdict Verdict { get; set; } = MalwareScanVerdict.NotScanned;
 
-        public Task<MalwareScanVerdict> ScanAsync(Guid fileId, string mediaType, CancellationToken cancellationToken) => Task.FromResult(Verdict);
+        public bool Unavailable { get; set; }
+
+        public Action OnScan { get; set; } = () => { };
+
+        public Task<MalwareScanVerdict> ScanAsync(Guid fileId, string mediaType, CancellationToken cancellationToken)
+        {
+            OnScan();
+            return Unavailable ? throw new MalwareScannerUnavailableException("synthetic") : Task.FromResult(Verdict);
+        }
     }
 }

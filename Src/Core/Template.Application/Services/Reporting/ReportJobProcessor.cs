@@ -191,7 +191,7 @@ public sealed class ReportJobProcessor(
         {
             return await FailAsync(job, owner, ReportFailureCodes.RendererUnavailable, transient: true, policy, pendingFile);
         }
-        catch (FileStorageUnavailableException)
+        catch (Exception exception) when (exception is FileStorageUnavailableException or MalwareScannerUnavailableException)
         {
             return await FailAsync(job, owner, ReportFailureCodes.StorageUnavailable, transient: true, policy, pendingFile);
         }
