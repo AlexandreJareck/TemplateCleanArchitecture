@@ -9,8 +9,8 @@ namespace Template.Infrastructure.Files;
 public static class ServiceRegistration
 {
     /// <summary>
-    /// Registers <see cref="IFileStorage"/>, <see cref="IFileStorageProbe"/> and the no-op <see cref="IMalwareScanner"/>
-    /// (FIL-006). Test uses <see cref="InMemoryFileStorage"/>; otherwise <c>FileStorageSettings:Enabled</c> selects the
+    /// Registers <see cref="IFileStorage"/>, <see cref="IFileStorageProbe"/> and <see cref="IMalwareScanner"/> (FIL-006):
+    /// ClamAV when <c>MalwareScanSettings:Enabled</c>, otherwise an adapter that scans nothing. Test uses <see cref="InMemoryFileStorage"/>; otherwise <c>FileStorageSettings:Enabled</c> selects the
     /// blob adapter (which requires <c>ConnectionStrings:BlobStorage</c>, validated at start) or
     /// <see cref="UnavailableFileStorage"/>.
     /// </summary>
@@ -25,7 +25,18 @@ public static class ServiceRegistration
             .Validate(settings => useInMemoryStorage || !settings.Enabled || !string.IsNullOrWhiteSpace(connectionString),
                 $"ConnectionStrings:{FileStorageSettings.ConnectionStringName} is required when FileStorageSettings:Enabled is true.")
             .ValidateOnStart();
-        services.AddSingleton<IMalwareScanner, NoOpMalwareScanner>();
+        services.AddOptions<MalwareScanSettings>()
+            .Bind(configuration.GetSection(MalwareScanSettings.SectionName))
+            .Validate(MalwareScanSettings.IsValid, "MalwareScanSettings requires a Host, a valid Port, a Timeout up to 5 minutes and a positive MaxSignatureAge when Enabled.")
+            .ValidateOnStart();
+        if (configuration.GetSection(MalwareScanSettings.SectionName).GetValue<bool>(nameof(MalwareScanSettings.Enabled)))
+        {
+            services.AddSingleton<ClamAvMalwareScanner>();
+            services.AddSingleton<IMalwareScanner>(provider => provider.GetRequiredService<ClamAvMalwareScanner>());
+            services.AddSingleton<IMalwareScannerProbe>(provider => provider.GetRequiredService<ClamAvMalwareScanner>());
+        }
+        else
+            services.AddSingleton<IMalwareScanner, NoOpMalwareScanner>();
 
         if (useInMemoryStorage)
             services.AddSingleton<InMemoryFileStorage>();
