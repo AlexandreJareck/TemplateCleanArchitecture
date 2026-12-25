@@ -189,6 +189,10 @@ async function installFixture(page: Page, overrides: Partial<RequisitionState> =
       expect(body).toContain('purchase-requisition');
       if (fileName === 'fora-do-ar.pdf')
         return json({ code: 'file.unavailable', traceId: 'trace-503' }, 503);
+      if (fileName === 'infectado.pdf')
+        return json({ code: 'file.infected', traceId: 'trace-422' }, 422);
+      if (fileName === 'sem-antivirus.pdf')
+        return json({ code: 'file.scan-unavailable', traceId: 'trace-503' }, 503);
       state.uploads.push(fileName);
       return json({ id: `file-${fileName}`, fileName, mediaType: 'x', length: 2048 }, 201);
     }
@@ -456,6 +460,11 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.locator('input[type=file]').setInputFiles([pdf('fora-do-ar.pdf'), pdf('b.pdf')]);
     await expect(page.getByText('O arquivo está temporariamente indisponível.')).toBeVisible();
     await expect(refused.getByText('b.pdf')).toBeVisible();
+    await page.locator('input[type=file]').setInputFiles([pdf('sem-antivirus.pdf')]);
+    await expect(page.getByText('O antivírus não respondeu')).toBeVisible();
+    await page.locator('input[type=file]').setInputFiles([pdf('infectado.pdf')]);
+    await expect(page.getByText('O antivírus encontrou uma ameaça neste arquivo.')).toBeVisible();
+    await expect(files.getByText('infectado.pdf')).toHaveCount(0);
     await page.setViewportSize({ width: 360, height: 780 });
     expect(await axeViolations(page)).toEqual([]);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);

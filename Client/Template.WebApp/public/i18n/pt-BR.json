@@ -390,6 +390,8 @@
       "file": {
         "too-large": "O arquivo excede o tamanho máximo permitido.",
         "type-not-allowed": "O conteúdo do arquivo não corresponde a um tipo permitido.",
+        "infected": "O antivírus encontrou uma ameaça neste arquivo. Ele não foi guardado.",
+        "scan-unavailable": "O antivírus não respondeu, e o arquivo não foi guardado. Tente de novo em alguns minutos.",
         "limit-reached": "O limite de anexos foi atingido.",
         "unavailable": "O arquivo está temporariamente indisponível."
       },
