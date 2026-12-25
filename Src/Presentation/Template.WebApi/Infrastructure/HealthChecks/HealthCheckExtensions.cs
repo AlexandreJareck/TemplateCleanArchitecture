@@ -27,11 +27,13 @@ public static class HealthCheckExtensions
     public const string CacheCheckName = "cache";
     public const string MessageBrokerCheckName = "message-broker";
     public const string FileStorageCheckName = "file-storage";
+    public const string MalwareScannerCheckName = "malware-scanner";
 
     public static readonly TimeSpan DatabaseTimeout = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan CacheTimeout = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan MessageBrokerTimeout = TimeSpan.FromSeconds(3);
     public static readonly TimeSpan FileStorageTimeout = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan MalwareScannerTimeout = TimeSpan.FromSeconds(3);
 
     /// <summary>
     /// Registers the Elasticsearch check. It reads its own options from configuration at registration time
@@ -127,6 +129,17 @@ public static class HealthCheckExtensions
                 HealthStatus.Degraded,
                 [HealthTags.Ready, HealthTags.Optional],
                 FileStorageTimeout));
+        }
+
+        // FIL-006: only uploads depend on the scanner.
+        if (configuration.GetSection(MalwareScanSettings.SectionName).GetValue<bool>(nameof(MalwareScanSettings.Enabled)))
+        {
+            healthChecks.Add(new HealthCheckRegistration(
+                MalwareScannerCheckName,
+                provider => ActivatorUtilities.CreateInstance<MalwareScannerHealthCheck>(provider),
+                HealthStatus.Degraded,
+                [HealthTags.Ready, HealthTags.Optional],
+                MalwareScannerTimeout));
         }
 
         return services;
